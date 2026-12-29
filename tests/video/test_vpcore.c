@@ -1456,6 +1456,43 @@ int main(int argc, char **argv)
           "(BVP_E_STILL)");
     vpc_stop(&V);
 
+    /* 3b. a big picture that takes longer than BVP_DEAD_US, with no beat
+       inside it: the live image is not reloaded; a small one's is */
+    {
+        int big;
+
+        for (big = 0; big < 2; big++)
+        {
+            setup();
+            M.key_us = 400000;
+            run(10, NULL);
+            V.hdr.width = big ? 640 : 320;
+            st = run(60000, NULL);
+            report(big ? "long pictures, 640" : "long pictures, 320");
+            check(big ? st == VPC_DONE && V.stats.recoveries == 0 &&
+                            W.shown > 0 && W.bad_bytes == 0
+                      : V.stats.recoveries > 0,
+                  big ? "long pictures: a live image is not cut above 320"
+                      : "long pictures: at 320 silence is still a loss");
+            vpc_stop(&V);
+        }
+    }
+
+    /* 3c. late key pictures, caught up with in time, drop nothing above
+       320 */
+    setup();
+    M.key_us = 260000;
+    M.decode_us = 15000;
+    run(10, NULL);
+    V.hdr.width = 640;
+    V.eng.drop_late_us = VP_DROP_LATE_BIG_US;
+    st = run(60000, NULL);
+    report("heavy keys, 640");
+    check(st == VPC_DONE && V.eng.stats.dropped_gops == 0 &&
+          V.stats.recoveries == 0 && W.bad_bytes == 0,
+          "heavy keys: caught up with, no GOP dropped");
+    vpc_stop(&V);
+
     /* 4. slow decoding: GOP drops restart the session */
     setup();
     M.decode_us = 50000;

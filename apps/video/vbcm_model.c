@@ -129,8 +129,12 @@ static bool in_flight(struct vbm *m, uint32_t off, uint32_t len,
 
 static void publish_state(struct vbm *m)
 {
-    uint32_t beat = (m->now_us() >> 10) & 0xFF;
+    uint32_t now = m->now_us(), beat;
 
+    if (m->key_us && (int32_t)(now - m->quiet_from) > 0 &&
+        (int32_t)(m->quiet_to - now) > 0)
+        now = m->quiet_from;
+    beat = (now >> 10) & 0xFF;
     SET(HP_STATE, HP_ENC(beat << 8 | m->state));
 }
 
@@ -492,8 +496,16 @@ static void cmd(struct vbm *m, uint32_t op, uint32_t tag, const uint32_t *a,
             uint32_t start = (int32_t)(now - m->last_done) > 0 ? now
                                                                : m->last_done;
 
-            m->last_done = start + vbm_decode_us(m);
-            m->vclk_busy += vbm_decode_us(m);
+            uint32_t us = vbm_decode_us(m);
+
+            if (m->key_us && (a[5] & HP_FEED_KEY))
+            {
+                us = m->key_us;
+                m->quiet_from = start;
+                m->quiet_to = start + us;
+            }
+            m->last_done = start + us;
+            m->vclk_busy += us;
             m->q[m->q_wr % VBM_QUEUE].done_at = m->last_done;
         }
         m->q_wr++;

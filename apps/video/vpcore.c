@@ -1517,6 +1517,7 @@ static void recover(struct vpc *v, int why)
     int rc;
 
     v->failures++;
+    v->healed_at = v->stats.pictures + VPC_HEALED_PICS;
     v->stats.recoveries++;
     say(v, "video: image lost, reloading", why, v->failures);
     if (!v->ub_why)
@@ -1529,7 +1530,9 @@ static void recover(struct vpc *v, int why)
     v->be->cut();
     /* lost on PLL A: the reload runs at 27 MHz, to tell the clock apart
        (session 10) */
-    if (v->pm_fast)
+    /* A big picture can't be decoded in time at 27 MHz: its first reload
+       keeps the clock, and only a second loss ends the pictures */
+    if (v->pm_fast && v->hdr.width <= 320)
     {
         v->open_drop |= HP_OPEN_FAST_CLOCK;
         say(v, "video: reloading at 27 MHz", 0, 0);
@@ -1574,6 +1577,8 @@ enum vpc_state vpc_start(struct vpc *v, int64_t audio_us)
     }
     vp_open(&v->eng, &v->ops, v->hdr.count, v->keys, v->nkeys,
             v->hdr.width > 320 ? VPC_LEAD_BIG_US : VPC_LEAD_US);
+    if (v->hdr.width > 320)
+        v->eng.drop_late_us = VP_DROP_LATE_BIG_US;
     vp_seek(&v->eng, audio_us);
     still_reset(v);
     v->audio_us = audio_us;
@@ -1661,6 +1666,9 @@ static int status(struct vpc *v)
                                                       : r[7];
 
                 v->stats.pictures += moved;
+                if (v->failures &&
+                    (int32_t)(v->stats.pictures - v->healed_at) >= 0)
+                    v->failures = 0;
                 if (v->direct_left && moved >= v->direct_left)
                 {
                     v->direct_left = 0;
@@ -1823,6 +1831,7 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
             return v->state;
         }
         /* every tick: the beat comes round every 262 ms (bcmvp.h) */
+        v->bvp.dead_us = v->hdr.width > 320 ? VPC_DEAD_BIG_US : 0;
         if (!bvp_alive(&v->bvp))
         {
             recover(v, BVP_E_TIMEOUT);

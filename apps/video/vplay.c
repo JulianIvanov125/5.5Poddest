@@ -39,6 +39,7 @@ void vp_open(struct vp *p, const struct vp_ops *ops, uint32_t nsamples,
     p->nkeys = nkeys;
     p->nsamples = nsamples;
     p->lead_us = lead_us;
+    p->drop_late_us = VP_DROP_LATE_US;
     p->speed = 100;
     p->params = true;
     p->catchup_until_us = INT64_MIN;
@@ -253,7 +254,7 @@ bool vp_tick(struct vp *p, int64_t audio_us, const struct vp_status *st)
     if (st->shown_valid && !p->dropping &&
         st->shown_pts_us >= p->catchup_until_us &&
         st->shown_pts_us > p->drop_pts_us &&
-        st->shown_at_us - st->shown_pts_us > VP_DROP_LATE_US)
+        st->shown_at_us - st->shown_pts_us > p->drop_late_us)
     {
         p->dropping = true;
         p->stats.dropped_gops++;

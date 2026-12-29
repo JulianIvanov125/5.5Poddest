@@ -75,6 +75,8 @@
 
 #define VPC_LEAD_US         35000       /* record to screen, 320x240 */
 #define VPC_LEAD_BIG_US     70000       /* 640x480 */
+#define VPC_DEAD_BIG_US     1500000     /* bvp.dead_us above 320 wide: a
+                                           118 KB key picture at 27 MHz */
 /* A seek while playing aims past the audio by the image's catch-up from
    the key (dev32), at this work per picture until STATUS says, at most
    VPC_CATCHUP_MAX_US */
@@ -91,6 +93,8 @@
 /* a still restart that hasn't moved the picture this long after: the
    image is reloaded (session 30) */
 #define VPC_STILL_RELOAD_US 1000000
+#define VPC_HEALED_PICS     900         /* shown since a reload: that loss
+                                           no longer counts (30 s) */
 /* "playing", but the audio's clock has not moved for this long: the
    pictures rightly wait for it, so the still watchdog stands down
    (session 36c: audio that never started read as a still and reloaded
@@ -331,7 +335,9 @@ struct vpc
     bool restart_pending;       /* unposted packets were skipped */
     bool resync;                /* reseek at the next tick */
     bool eos_posted;            /* the last sample's FEED went out */
-    int failures;               /* image deaths this session */
+    int failures;               /* image deaths this session, less those
+                                   VPC_HEALED_PICS pictures ago */
+    uint32_t healed_at;         /* pictures shown that clear failures */
     uint32_t open_drop;         /* HP_OPEN_* bits dropped after OPEN
                                    failed with them (FAST_CLOCK: SDRAM) */
     bool selftest_sent;         /* #325: an OPEN of this session asked

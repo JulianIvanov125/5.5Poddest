@@ -439,7 +439,9 @@ int bvp_overlay_slide(struct bvp *v, uint32_t x, uint32_t y, uint32_t w,
         a[k++] = slide;
     else if (slide & HP_OVL_SLIDE_DOWN)
         a[1] = a[2] = 0;                /* an image without slides: off */
-    return bvp_call(v, HP_OP_OVERLAY, a, k, r, 1, &n, T_SHORT);
+    /* the reply waits for the picture being decoded */
+    return bvp_call(v, HP_OP_OVERLAY, a, k, r, 1, &n,
+                    v->dead_us ? T_OPEN : T_SHORT);
 }
 
 int bvp_overlay(struct bvp *v, uint32_t x, uint32_t y, uint32_t w,
@@ -633,5 +635,6 @@ bool bvp_alive(struct bvp *v)
         else
             v->beat_same++;
     }
-    return v->beat_same < 2 || now - v->beat_at_us < BVP_DEAD_US;
+    return v->beat_same < 2 || now - v->beat_at_us <
+                               (v->dead_us ? v->dead_us : BVP_DEAD_US);
 }

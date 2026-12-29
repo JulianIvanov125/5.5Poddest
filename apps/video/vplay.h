@@ -54,6 +54,9 @@
    constant record-to-screen delay the lead has not yet absorbed: at 50 ms
    a 90 ms panel path reads as slow decoding (test_vplay, 'latency'). */
 #define VP_DROP_LATE_US 150000
+/* Above 320 wide a single key picture takes that long, and a dropped GOP
+   is seconds of a still picture: the chip gets the time to catch up */
+#define VP_DROP_LATE_BIG_US 400000
 
 struct vp_sample
 {
@@ -110,6 +113,8 @@ struct vp
     uint32_t pushed;            /* samples in the FIFO: [posted, pushed) */
     uint32_t posted;            /* next sample to post (or skip) */
     int64_t lead_us;
+    int64_t drop_late_us;       /* VP_DROP_LATE_US, or the caller's own
+                                   after vp_open() */
     int64_t frame_us;           /* nominal frame duration, from the index */
     int64_t catchup_until_us;   /* after a seek: post at once, unshown */
     int64_t next_sync_us;

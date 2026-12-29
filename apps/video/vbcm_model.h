@@ -116,6 +116,9 @@ struct vbm
 
     /* faults */
     bool hang;                  /* stops answering and beating */
+    uint32_t key_us;            /* a key picture, with no beat inside it
+                                   (silicon); 0: as decode_us */
+    uint32_t quiet_from, quiet_to;  /* the last one of those */
     bool no_protocol;           /* the header stays zero */
     uint32_t major;             /* 0: ours */
     uint32_t die_after;         /* hang after this many packets, 0 never */
