@@ -109,6 +109,7 @@
 #include "ipodui/library.h"
 #include "ipodui/dbgen.h"
 #include "ipodui/itdbname.h"
+#include "ipodui/recpath.h"
 #include "ipodui/crcfast.h"
 #include "chaincheck.h"
 #include "ipodui/dbjournal.h"
@@ -10686,6 +10687,10 @@ static bool check_file_refs_walk(bool auto_update)
 #ifdef UI_TIMING
     long ui_start = current_tick;
 #endif
+#ifdef UI_COMMIT
+    /* the recorder's files leave a library that listed them (check_dir()) */
+    const bool rec_kept = file_exists(REC_BASE_DIR "/database.unignore");
+#endif
 
     while (!STOP_REQUESTED())
     {
@@ -10735,6 +10740,10 @@ static bool check_file_refs_walk(bool auto_update)
         }
 
         int idx_id = tfe.idx_id; /* dircache reference clobbers *tfe */
+#ifdef UI_COMMIT
+        if (!rec_kept && rec_path_in(buf, REC_BASE_DIR))
+            goto gone;
+#endif
 #ifdef HAVE_DIRCACHE
         struct index_entry *idx = &tcramcache.hdr->indices[idx_id];
         unsigned int searchflag;
@@ -10777,6 +10786,9 @@ static bool check_file_refs_walk(bool auto_update)
 #endif
 #endif /* HAVE_DIRCACHE */
         {
+#ifdef UI_COMMIT
+        gone:
+#endif
             logf("Entry no longer valid.");
             logf("-> %s / %" PRId32, buf, tfe.tag_length);
 #ifdef UI_COMMIT
@@ -11187,6 +11199,11 @@ static bool check_dir(const char *dirname, int add_files)
     /* check for a database.ignore and database.unignore */
     int ignore, unignore;
     check_ignore(dirname, &ignore, &unignore);
+#ifdef UI_COMMIT
+    /* the recorder's folder: Files has it, the library doesn't */
+    if (!unignore && rec_path_in(dirname, REC_BASE_DIR))
+        add_files = false;
+#endif
     ST_MARK(ST_IGNORE);
 #ifdef SCAN_TRACE
     st_dirs++;

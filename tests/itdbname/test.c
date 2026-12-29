@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "itdbname.h"
+#include "recpath.h"
 static int bad, n;
 #define T(c, w) do { if (!(c)) { if (bad++ < 10) printf("FAIL %d %s\n", __LINE__, w); } } while (0)
 int main(int ac, char **av)
@@ -54,6 +55,11 @@ int main(int ac, char **av)
     T(itdb_name_is_file("/<HDD0>/iPod_Control/Music/F34/HDKF.m4v", "HDKF"), "name");
     T(!itdb_name_is_file("/iPod_Control/Music/F34/HDKF.m4v", "Song"), "title");
     T(!itdb_name_is_file("/Music/HDKF.m4v", "HDKF"), "own file");
+    T(rec_path_in("/<HDD0>/Recordings/R_LINE_1.wav", "/Recordings"), "rec");
+    T(rec_path_in("/recordings/a/b.wav", "/Recordings"), "rec, any case");
+    T(rec_path_in("/<HDD0>/Recordings", "/Recordings"), "rec, the folder");
+    T(!rec_path_in("/<HDD0>/Recordings of 1999/a.mp3", "/Recordings"), "album");
+    T(!rec_path_in("/<HDD0>/Music/Recordings/a.mp3", "/Recordings"), "inside");
     d = fopen(av[1], "rb"); len = fread(db, 1, sizeof db, d); fclose(d);
     srand(1);
     for (i = 0; i < 400; i++)           /* cut and damaged: no crash */
