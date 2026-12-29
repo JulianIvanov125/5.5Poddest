@@ -2576,3 +2576,15 @@ With the ShellCJK companions installed (every 0.9.0 install), opening a note wit
 | `firmware/font.c` (+6) | the sparse miss read (`load_cache_entry()`) is wrapped in `DEVSTATS_FONT_BEGIN()` / `DEVSTATS_FONT_END()`; `devstats.h` included | the commands a glyph-record read costs, booked into the thread's `font_cmds` as `devstats_io()` counts them | `HAVE_IPOD_UI` (the include and the sparse branch); the macros are empty without `HAVE_DEVSTATS` | Yes: the stock build has neither `HAVE_IPOD_UI` nor the include |
 
 Ours: `firmware/export/devstats.h` (`font_cmds` in the per-thread record, `devstats_font()`, the macros), `firmware/common/devstats.c` (`devstats_font()`), `apps/ipodui/modclass.c` (`ds_sample()` subtracts `font_cmds`). Tests: `tests/modclass/run.sh` (glyph reads don't count, a module's own third read in the entry window still breaches; red with the old sample), `tests/ui/ipodui-p12-notes-unicode.script` (`# needs: cjk`, `missing=15`, `nolog: modclass viol`).
+
+## Cyrillic, Music Videos, covers in RAM, names of untagged synced files
+
+New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
+
+| Files | What | Why | Guard | Stock-identical |
+|---|---|---|---|---|
+| `apps/SOURCES` (+1) | `ipodui/itdbname.c` | the name lookup below | `HAVE_IPOD_UI` | Yes |
+| `apps/tagcache.c` (+52) | an untagged synced file takes its title, artist and album from the synced song database (`itdbname.c`); `tagcache_init()` sets `metadata_lookup` | it showed its four-letter file name | `UI_COMMIT` | Yes |
+| `firmware/font.c` (+10), `firmware/include/font_shell_map.h` (+11) | Cyrillic code points map to the shell fonts' glyphs | Cyrillic tags showed missing glyphs | `HAVE_IPOD_UI` | Yes |
+| `lib/rbcodec/metadata/metadata.c` (+40) and `metadata.h` | `metadata_lookup`: a hook the app sets, asked for the title, artist and album when a file has no title | names of untagged synced files, without `lib/rbcodec` including anything of `apps/` | `HAVE_IPOD_UI` | Yes |
+| `lib/rbcodec/metadata/mp4.c` (+1 -1) | any JPEG header (FF D8 FF) marks an MP4 cover as JPEG | covers with other than a JFIF header were skipped | none | No (bug fix) |
