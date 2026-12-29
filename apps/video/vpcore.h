@@ -93,6 +93,10 @@
 /* a still restart that hasn't moved the picture this long after: the
    image is reloaded (session 30) */
 #define VPC_STILL_RELOAD_US 1000000
+#define VPC_GARBLED_ERRS    10          /* decode errors, in half of the
+                                           session's pictures or more: the
+                                           stream was opened wrong */
+#define VPC_GARBLED_MAX     2           /* reloads for that, a play */
 #define VPC_HEALED_PICS     900         /* shown since a reload: that loss
                                            no longer counts (30 s) */
 /* "playing", but the audio's clock has not moved for this long: the
@@ -335,6 +339,7 @@ struct vpc
     bool restart_pending;       /* unposted packets were skipped */
     bool resync;                /* reseek at the next tick */
     bool eos_posted;            /* the last sample's FEED went out */
+    int garbles;                /* reloads for garbled pictures */
     int failures;               /* image deaths this session, less those
                                    VPC_HEALED_PICS pictures ago */
     uint32_t healed_at;         /* pictures shown that clear failures */

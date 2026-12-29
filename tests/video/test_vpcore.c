@@ -908,6 +908,20 @@ static void h_bad(int64_t t)
     }
 }
 
+/* every picture fails while the image is the first (or any) one */
+static bool garble_always;
+static void h_garble(int64_t t)
+{
+    (void)t;
+    M.st_errors = garble_always || M.boots == 1 ? M.decoded : 0;
+}
+
+static void h_damaged(int64_t t)
+{
+    (void)t;
+    M.st_errors = M.decoded / 10;
+}
+
 static int dies;
 static void h_die(int64_t t)
 {
@@ -1794,13 +1808,45 @@ int main(int argc, char **argv)
     V.check_due = true;
     check_calls = check_rc = bad_n = 0;
     check_session = -1;
-    dies = 1;
+    dies = 2;                   /* the check's image is the first boot */
     st = run(30000, h_die);
     dies = 0;
     check(st == VPC_DONE && check_calls == 1 && check_session == 0 &&
           V.stats.recoveries == 1 && bad_n == 1 &&
           bad_why == VCHECK_BAD_FAULT,
           "check: once at the start, none at the reload; the loss reported");
+    vpc_stop(&V);
+    setup();
+    V.check_due = true;
+    check_calls = 0;
+    st = run(30000, NULL);
+    check(st == VPC_DONE && check_calls == 1 && M.boots == 2 &&
+          M.opens == 1 && V.stats.recoveries == 0 && W.bad_bytes == 0,
+          "check: the play gets a fresh image after it");
+    vpc_stop(&V);
+
+    /* every picture garbled (the check's leftovers, 2026-12-29): a fresh
+       image, once if that helps, twice at most; an error now and then is
+       the file's */
+    setup();
+    st = run(30000, h_garble);
+    report("garbled once");
+    check(st == VPC_DONE && V.garbles == 1 && M.boots == 2 &&
+          V.stats.recoveries == 0 && W.bad_bytes == 0,
+          "garbled: reloaded once, then clean to the end");
+    vpc_stop(&V);
+    setup();
+    garble_always = true;
+    st = run(30000, h_garble);
+    garble_always = false;
+    check(st == VPC_DONE && V.garbles == VPC_GARBLED_MAX && M.boots == 3,
+          "garbled for good: two reloads, then left to play");
+    vpc_stop(&V);
+    setup();
+    st = run(30000, h_damaged);
+    M.st_errors = 0;
+    check(st == VPC_DONE && V.garbles == 0 && M.boots == 1,
+          "a damaged file: no reload for an error in ten pictures");
     vpc_stop(&V);
     setup();
     V.check_due = true;

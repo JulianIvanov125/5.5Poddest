@@ -927,6 +927,7 @@ static int bring_up(struct vpc *v)
     v->shown_seen = 0;
     v->first_set = false;
     memset(&v->st, 0, sizeof(v->st));
+    memset(v->st_words, 0, sizeof(v->st_words));
     if (v->be->boot() < 0)
         return BVP_E_PORT;
     v->bvp.wire = &v->wire;
@@ -939,6 +940,18 @@ static int bring_up(struct vpc *v)
            again; then the play's, at the band it found */
         v->check_due = false;
         if ((rc = v->be->check(&v->bvp)) != 0)
+            return rc;
+        /* a fresh image for the play.  In the check's own the first packet
+           read as the test clip's bytes, still seen at the FIFO's start
+           though the host read its own back (a 5.5G, 2026-12-29, two films
+           of two): the film was decoded with the clip's parameter sets,
+           every picture garbled, and the errors dropped the check's token,
+           so that the next play checked, and garbled, again */
+        v->be->cut();
+        if (v->be->boot() < 0)
+            return BVP_E_PORT;
+        if ((rc = bvp_attach(&v->bvp, v->be->port)) ||
+            (rc = bvp_hello(&v->bvp)) != HP_OK)
             return rc;
     }
     if ((rc = open_session(v)) != HP_OK)
@@ -1592,6 +1605,15 @@ enum vpc_state vpc_start(struct vpc *v, int64_t audio_us)
 
 /* The STATUS round trip, never waited on: the reply of the last tick's
    request is read now, and a new one goes out */
+/* Do the session's pictures keep failing to decode (a wrong parameter
+   set)?  A damaged file fails now and then instead. */
+static bool garbled(const struct vpc *v)
+{
+    return v->garbles < VPC_GARBLED_MAX && v->bvp.session &&
+           v->st_words[8] >= VPC_GARBLED_ERRS &&
+           v->st_words[8] >= v->st_words[6] / 2;
+}
+
 static int status(struct vpc *v)
 {
     uint32_t r[BVP_REPLY_WORDS], n;
@@ -1843,6 +1865,24 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
         {
             if (rc != BVP_E_PORT || !ride_out(v))
                 recover(v, rc);
+            return v->state;
+        }
+        if (garbled(v))
+        {
+            /* only another parameter set would end it, and the stream has
+               those at a (re)start alone: a fresh image, from here on */
+            v->garbles++;
+            say(v, "video: garbled, reloading (errors, pictures)",
+                v->st_words[8], v->st_words[6]);
+            v->be->cut();
+            if ((rc = bring_up(v)))
+            {
+                give_up(v, rc);
+                return v->state;
+            }
+            v->resync = false;
+            vp_seek(&v->eng, audio_us + catchup_us(v, audio_us));
+            still_reset(v);
             return v->state;
         }
         if (v->bvp.feed_refused)
