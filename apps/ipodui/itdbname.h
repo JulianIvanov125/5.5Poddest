@@ -1,0 +1,44 @@
+/***************************************************************************
+ *              __________                   __    __________
+ *   Open       \______   \_______    ____  |  | __\______   \  ____  ___  ___
+ *   Source      |     ___/\_  __ \  /  _ \ |  |/ / |    |  _/ /  _ \ \  \/  /
+ *   Player      |    |     |  | \/ (  <_> )|    <  |    |   \(  <_> ) >    <
+ *   Firmware    |____|     |__|     \____/ |__|_ \ |______  / \____/ /__/\_ \
+ *                                               \/        \/               \/
+ *
+ * Custom firmware for the iPod Video, 5th generation (5G and 5.5G).
+ * Not affiliated with or endorsed by Apple Inc.
+ *
+ * Copyright (C) 2026 prokopto-dev
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
+ * KIND, either express or implied.
+ *
+ ****************************************************************************/
+/* iTunes renames what it syncs (iPod_Control/Music/F23/ABCD.m4a). A song or
+ * a video with no title in its own tags was listed as "ABCD"; the song
+ * database iTunes writes beside it has the title. */
+#ifndef IPODUI_ITDBNAME_H
+#define IPODUI_ITDBNAME_H
+#include <stdbool.h>
+#include <stddef.h>
+
+/* The title (artist, ...) iTunes gave the synced file 'path' (with or without the
+ * volume), UTF-8, cut to size. false: not a synced file, not in the
+ * database, or no title there. The first call reads the whole database once
+ * (yielding), later ones a few sectors: only for the rare file with no
+ * title. Any thread but the UI's. */
+enum itdb_text { ITDB_TITLE = 1, ITDB_ALBUM = 3, ITDB_ARTIST = 4,
+                 ITDB_ALBUMARTIST = 22 };    /* the database's own numbers */
+bool itdb_song_text(const char *path, enum itdb_text what, char *buf,
+                    size_t size);
+#define itdb_song_title(path, buf, size) \
+    itdb_song_text(path, ITDB_TITLE, buf, size)
+/* a synced file's 'title' is only its file name without the extension */
+bool itdb_name_is_file(const char *path, const char *title);
+#endif

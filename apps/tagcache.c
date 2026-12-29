@@ -108,6 +108,7 @@
 #include "ipodui/libfile.h"
 #include "ipodui/library.h"
 #include "ipodui/dbgen.h"
+#include "ipodui/itdbname.h"
 #include "ipodui/crcfast.h"
 #include "chaincheck.h"
 #include "ipodui/dbjournal.h"
@@ -3828,6 +3829,34 @@ bool tagcache_ui_resumes(const struct mp3entry *id3)
  * idea, as it uses lots of stack and is called from a recursive function
  * (check_dir).
  */
+#ifdef UI_COMMIT
+/* A synced file listed by its file name ("ABCD": no title in its tags)
+ * whose title iTunes' song database has: read again, once (the title it
+ * gets then is no file name any more). */
+static int ui_title_fd = -1;            /* the scan's title tag file */
+static bool NO_INLINE ui_title_owed(const char *path,
+                                    const struct index_entry *idx,
+                                    char *buf, size_t size)
+{
+    struct tagfile_entry fe;
+    long seek = idx->tag_seek[tag_title];
+    long n;
+
+    if (ui_title_fd < 0 || seek <= 0
+        || lseek(ui_title_fd, seek, SEEK_SET) != (off_t)seek
+        || read_tagfile_entry(ui_build, ui_title_fd, &fe) != sizeof(fe)
+        || fe.tag_length <= 1)
+        return false;
+    n = MIN(fe.tag_length, (long)size - 1);
+    if (read(ui_title_fd, buf, n) != n)
+        return false;
+    buf[n] = '\0';
+    return itdb_name_is_file(path, buf)
+           && itdb_song_title(path, buf, size)
+           && !itdb_name_is_file(path, buf);
+}
+#endif
+
 static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
 {
     #define ADD_TAG(entry, tag, data) \
@@ -3980,11 +4009,23 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
 #endif
             /* No changes to file. */
 #ifdef UI_COMMIT
+            if (ui_title_owed(path, &idx, ui_title, sizeof(ui_title)))
+            {
+                if (ui_probe)
+                {
+                    ui_probe_found = true;
+                    return;
+                }
+                goto changed;
+            }
             ui_probe_hits++;
 #endif
             return ;
         }
 
+#ifdef UI_COMMIT
+    changed:
+#endif
         /* Metadata might have been changed. Delete the entry. */
         logf("Re-adding: %s", path);
         DB_LOG("info", "re-adding");
@@ -11405,6 +11446,12 @@ static void do_tagcache_scan(const char *path[])
 
     filenametag_fd = open_tag_fd(TC_CTX_ARG(ui_build) &header, tag_filename, false);
 #ifdef UI_COMMIT
+    {
+        struct tagcache_header th;
+        ui_title_fd = open_tag_fd(TC_CTX_ARG(ui_build) &th, tag_title, false);
+    }
+#endif
+#ifdef UI_COMMIT
     /* scan speed (1019): lookups by a table of the names, built in one
      * pass (a miss walked the whole file), and one master fd for the
      * index entries of a context without RAM cache (an open per track).
@@ -11590,6 +11637,11 @@ static void do_tagcache_scan(const char *path[])
            ret ? "done" : "stopped", total_entry_count, ui_scan_misses,
            ui_scan_lookups, ui_scan_reads, ui_master_opens - ui_opens0,
            ui_scan.handle > 0 ? "" : " (no table)");
+#endif
+#ifdef UI_COMMIT
+    if (ui_title_fd >= 0)
+        close(ui_title_fd);
+    ui_title_fd = -1;
 #endif
 
     if (filenametag_fd >= 0)
@@ -14541,6 +14593,22 @@ void tagcache_usb_finish(void)
 #endif /* !__PCTOOL__ */
 
 
+#ifdef UI_COMMIT
+/* metadata.h metadata_lookup: from the synced song database */
+static bool ui_metadata_lookup(const char *path, int what, char *buf,
+                               size_t size)
+{
+    static const unsigned char id[] = {
+        [METADATA_LOOKUP_TITLE] = ITDB_TITLE,
+        [METADATA_LOOKUP_ARTIST] = ITDB_ARTIST,
+        [METADATA_LOOKUP_ALBUM] = ITDB_ALBUM,
+        [METADATA_LOOKUP_ALBUMARTIST] = ITDB_ALBUMARTIST,
+    };
+
+    return itdb_song_text(path, (enum itdb_text)id[what], buf, size);
+}
+#endif
+
 void tagcache_init(void)
 {
     memset(&tc_stat, 0, sizeof(struct tagcache_stat));
@@ -14557,6 +14625,7 @@ void tagcache_init(void)
     mutex_init(&command_queue_mutex);
 #ifdef UI_COMMIT
     mutex_init(&ui_stamp_mtx);      /* npfix review L4 */
+    metadata_lookup = ui_metadata_lookup;
 #endif
     queue_init(&tagcache_queue, true);
 #ifdef UI_COMMIT

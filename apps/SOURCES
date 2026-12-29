@@ -203,6 +203,7 @@ ipodui/artblur.c
 ipodui/artcache.c
 /* #225 S3: covers from the stock firmware's cover database (read only) */
 ipodui/syncart.c
+ipodui/itdbname.c
 ipodui/artdb_core.c
 ipodui/rowart.c
 ipodui/nav_core.c
