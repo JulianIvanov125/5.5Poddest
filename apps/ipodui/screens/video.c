@@ -146,6 +146,8 @@
 #define BAR_W       (LCD_WIDTH - 2 * BAR_X)
 #define BAR_H       8
 #define BAR_Y       (STRIP_Y + 18)
+#define GROUND_TOP  60          /* the strip's greys, 0..255 */
+#define GROUND_BOT  12
 
 #define VOL_SHOW    (2 * HZ)    /* the volume bar's life after a click */
 #define OV_SHOW     (4 * HZ)    /* playing: the overlay's life after a key */
@@ -408,17 +410,65 @@ static void put_text(int x, int y_base, int align, const char *s)
     lcd_putsxy(align < 0 ? x - w : x, y_base - h, s);
 }
 
+/* The strip's ground: grey, darker downwards.  The panel has only six
+ * greys between its ends, which showed as stripes: dithered 2 x 2. */
+static void draw_ground(void)
+{
+    static const uint8_t level[2][2] = { { 1, 5 }, { 7, 3 } };
+    int x, y;
+
+    for (y = 0; y < STRIP_H; y++)
+    {
+        int v = GROUND_TOP - (GROUND_TOP - GROUND_BOT) * y / (STRIP_H - 1);
+        fb_data *d = FBADDR(0, STRIP_Y + y);
+        fb_data px[2];
+
+        for (x = 0; x < 2; x++)
+        {
+            int k = (v >> 3) + ((v & 7) >= level[y & 1][x]);
+
+            px[x] = FB_SCALARPACK(LCD_RGBPACK(k << 3, k << 3, k << 3));
+        }
+        for (x = 0; x < LCD_WIDTH; x += 2)
+        {
+            d[x] = px[0];
+            d[x + 1] = px[1];
+        }
+    }
+}
+
+/* Now Playing's materials for a dark ground: a recessed track in a frame,
+ * the fill a blue gel with its light on top */
 static void draw_bar(int fill_px, const struct audiobook_chapters *ab,
                      unsigned long length)
 {
+    static const uint8_t gel[BAR_H][3] = {
+        { 176, 208, 255 }, { 144, 188, 252 }, { 120, 170, 246 },
+        { 96, 150, 238 }, { 48, 108, 212 }, { 48, 106, 208 },
+        { 64, 124, 220 }, { 92, 150, 236 },
+    };
+    static const uint8_t groove[BAR_H] = { 24, 32, 40, 48, 56, 56, 64, 72 };
     int i;
 
-    lcd_set_foreground(LCD_RGBPACK(70, 70, 74));            /* track */
-    lcd_fillrect(BAR_X, BAR_Y, BAR_W, BAR_H);
-    if (fill_px > 0)
-        lcd_gradient_fillrect(BAR_X, BAR_Y, fill_px, BAR_H,
-                              LCD_RGBPACK(120, 170, 245),
-                              LCD_RGBPACK(40, 90, 200));
+    lcd_set_foreground(LCD_RGBPACK(8, 8, 8));               /* the frame */
+    lcd_drawrect(BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2);
+    lcd_set_foreground(LCD_RGBPACK(80, 80, 80));            /* its lit lip */
+    lcd_hline(BAR_X - 1, BAR_X + BAR_W, BAR_Y + BAR_H + 1);
+    for (i = 0; i < BAR_H; i++)
+    {
+        if (fill_px > 0)
+        {
+            lcd_set_foreground(LCD_RGBPACK(gel[i][0], gel[i][1],
+                                           gel[i][2]));
+            lcd_hline(BAR_X, BAR_X + fill_px - 1, BAR_Y + i);
+        }
+        if (fill_px < BAR_W)
+        {
+            lcd_set_foreground(LCD_RGBPACK(groove[i], groove[i],
+                                           groove[i]));
+            lcd_hline(BAR_X + MAX(fill_px, 0), BAR_X + BAR_W - 1, BAR_Y + i);
+        }
+    }
     if (ab && length)
     {
         lcd_set_foreground(LCD_RGBPACK(200, 200, 205));
@@ -469,8 +519,7 @@ static void draw_strip_pixels(void)
     int px;
 
     lcd_set_viewport(NULL);
-    lcd_gradient_fillrect(0, STRIP_Y, LCD_WIDTH, STRIP_H,
-                          LCD_RGBPACK(58, 58, 62), LCD_RGBPACK(12, 12, 14));
+    draw_ground();
     lcd_setfont(ui_theme->font_title);
     lcd_set_drawmode(DRMODE_FG);
     lcd_set_foreground(LCD_RGBPACK(235, 235, 240));
