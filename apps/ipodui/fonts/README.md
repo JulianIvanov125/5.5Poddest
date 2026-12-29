@@ -4,12 +4,12 @@ Bitmap fonts for the iPod UI shell, installed to `/.rockbox/fonts/` by `make ins
 
 | File | Source | Size | Role | Bytes (= RAM) |
 |---|---|---|---|---|
-| `15-ShellSans-Bold.fnt` | texgyreheros-bold.otf | 15 px (cap 11, x-height 9) | list rows | 45 068 |
-| `12-ShellSans-Bold.fnt` | texgyreheros-bold.otf | 12 px (cap 9, x-height 7) | header, Now Playing secondary | 29 022 |
-| `12-ShellSans.fnt` | texgyreheros-regular.otf | 12 px (cap 9) | small text | 28 024 |
+| `15-ShellSans-Bold.fnt` | texgyreheros-bold.otf | 15 px (cap 11, x-height 9) | list rows | 58 768 |
+| `12-ShellSans-Bold.fnt` | texgyreheros-bold.otf | 12 px (cap 9, x-height 7) | header, Now Playing secondary | 38 226 |
+| `12-ShellSans.fnt` | texgyreheros-regular.otf | 12 px (cap 9) | small text | 36 688 |
 | `35-ShellSans-Letters.fnt` | texgyreheros-bold.otf | 35 px, A-Z only, cells cropped to the ink and trimmed to the caps (cap 26) plus one row for Q's tail | quick-scroll letter, drawn scaled to a 35 px cap (bilinear, `qscroll.c`); loaded once at shell start | 7 990 |
 
-Total 110,104 B of files, about 110,850 B resident (108.3 KiB: **over** the 100 KB font budget of `docs/hardware.md` by about 8.3 KiB; +7,316 B for the wider character set of 2026-11-06, below; it was 102,788 B, and 103,188 B before the left-bearing fix, Phase 8a), since the curly quotes and the heavier list weight were added; the owner accepts a little over for readability (2026-10-08); it was 101,354 B / 99.7 KiB). The letters were a 48 px cut (17,066 B) loaded per browse screen until the Phase 4 review.
+Total 141,672 B of files with Cyrillic (+31,568 B; the figures that follow are from before it). Before: 110,104 B of files, about 110,850 B resident (108.3 KiB: **over** the 100 KB font budget of `docs/hardware.md` by about 8.3 KiB; +7,316 B for the wider character set of 2026-11-06, below; it was 102,788 B, and 103,188 B before the left-bearing fix, Phase 8a), since the curly quotes and the heavier list weight were added; the owner accepts a little over for readability (2026-10-08); it was 101,354 B / 99.7 KiB). The letters were a 48 px cut (17,066 B) loaded per browse screen until the Phase 4 review.
 
 All three keep Heros' natural proportions at a 73/72 em (15.2 / 12.2 px), where the hinter puts caps and x-height on the 7G's rows, and get the 7G's word widths from letter-spacing (tracking) rather than from wider glyphs. The list font's stems are 0.1 px heavier (`CONVTTF_WEIGHT=0.1`, owner pick 2026-10-08; Round 4 had -0.15): 2.2 px with a grey side column, like the 7G's. See `docs/design/fonts.md`, Rounds 4 and 5.
 
@@ -23,6 +23,7 @@ What the three text fonts draw (Bold 15, Bold 12 and Regular 12 cover the same s
 |---|---|---|
 | ASCII, Latin-1 Supplement, Latin Extended-A in full | U+0020..U+017F (ĸ ŉ Ŧ ŧ new: Heros lacks them) | nl, de, fr, es, it, pt, the Nordic languages, pl, cs, hu, tr; mis-tagged libraries |
 | Latin Extended-B, as far as Heros has it | 51 glyphs in U+0180..U+0237, among them ș ț Ș Ț (U+0218..U+021B, ro), ƒ, Ǻ..ǿ, the pinyin vowels | ro and odd tags |
+| Cyrillic | U+0401..U+045F but Ѐ Ѝ ѐ ѝ, and Ґ ґ (U+0490, U+0491) | Russian, Ukrainian, Belarusian, Bulgarian, Serbian and Macedonian tags; Heros glyphs where the letter looks the same (`cyr_same[]`), DejaVu Sans Condensed for the rest |
 | Music symbols | ♩ ♪ ♫ ♬ (U+2669..U+266C) | subtitle cues ("♪ The Simpsons ♪"), track and podcast titles |
 | Typographic punctuation | ‘ ’ ‚ “ ” „ ‹ › « » – — … • · † ‡ ′ ″ ‰, thin space (U+2009) | tags and subtitles typed in word processors; `«»` `„“` `‹›` for fr/de/nl quotes |
 | Signs | © ® ™ ° № € £ ¥ ¢ § ¶ ¡ ¿ × ÷ ± ½ ¼ ¾ ¹ ² ³ − ← → ˆ ˜ | prices, ordinals, credits, Spanish punctuation |
