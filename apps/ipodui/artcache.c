@@ -3799,6 +3799,27 @@ static bool poster_file(struct bwork *w)
 }
 #endif
 
+#ifdef HAVE_BCMFW_VIDEO
+/* A synced video's poster: its folder holds no image files (S1 below) and a
+ * sync renames it, so <file size in hex>.jpg in /.rockbox/posters, which a
+ * computer fills. One open and one lookup, only for a video with no other art. */
+static bool synced_poster(struct bwork *w)
+{
+    int fd = open(w->path, O_RDONLY);
+    off_t size;
+
+    if (fd < 0)
+        return false;
+    size = ffilesize(fd);
+    close(fd);
+    if (size <= 0)
+        return false;
+    snprintf(w->src, sizeof(w->src), ROCKBOX_DIR "/posters/%08lx.jpg",
+             (unsigned long)size);
+    return file_exists(w->src);
+}
+#endif
+
 /* #225 S1: a track a sync app copied in (under iPod_Control/Music, not
  * our own link folder, which is never indexed): its folders (F00..F49)
  * never hold image files, by construction, so the image-file search is
@@ -3818,7 +3839,11 @@ static bool synced_track(const char *path)
 static bool find_file(struct bwork *w, bool from_tags)
 {
     if (synced_track(w->path))
+#ifdef HAVE_BCMFW_VIDEO
+        return w->vid && synced_poster(w);
+#else
         return false;
+#endif
     if (from_tags)
     {
         memset(&w->id3, 0, sizeof(w->id3));
@@ -5191,12 +5216,23 @@ static bool source_unchanged(struct bwork *w, const struct artcache_rec *old)
 
         if (old->src_kind == ARTSRC_SYNCDB)
             return syn && syn_same(w, old);
+#ifdef HAVE_BCMFW_VIDEO
+        /* a video with no usable art so far: its poster may have come, or
+         * its covr may be one an older version refused */
+        if (w->vid && !syn && old->src_kind == ARTSRC_FILE)
+            goto image_file;
+        if (w->vid && old->state != ARTREC_OK)
+            return false;
+#endif
         /* embedded or none: a synced cover found now wins (an image
          * file never: S1) */
         return !syn && old->src_kind != ARTSRC_FILE;
     }
     if (old->src_kind == ARTSRC_EMBEDDED && prefer_emb)
         return true;                /* no file would win: no search */
+#ifdef HAVE_BCMFW_VIDEO
+image_file:
+#endif
     ART_PACE();
     found = find_file(w, true);
     ART_PACE();
@@ -5482,6 +5518,8 @@ static int source_decode(struct bwork *w, struct artcache_rec *rec)
      * panel set's 300 px panels, which take the embedded art when there
      * is some (w->panel_emb); the other one if the first fails */
     syn = syn_find(w);
+    if (syn)
+        file = false;               /* w->src names the synced image now */
     if (syn && !(w->panel_emb && emb))
     {
         ok = try_syncdb(w, rec, emb);

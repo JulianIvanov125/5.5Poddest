@@ -93,6 +93,7 @@
 #include "ipodui/menu.h"
 #include "ipodui/qscroll.h"
 #include "ipodui/anim.h"
+#include "ipodui/artcache.h"
 #include "ipodui/rowart.h"
 #include "ipodui/npmark.h"
 #include "ipodui/paint.h"
@@ -119,6 +120,8 @@ struct browse {
     bool vmark;                 /* Podcasts: some episode is a video */
     int  all_count;             /* "All Songs": tracks under it, -1 unknown */
     long next_art_poll;         /* tick of the next art builder check */
+    int  pf_top, pf_seq, pf_d;  /* prefetch_art(): around this top row, at
+                                 * this index commit, this many rows out */
     bool ready;                 /* lib_state() was LIB_READY at open */
     int  generation;            /* lib_generation() of the view */
     int  pin_gen;               /* #67: lib_pin_generation() at open */
@@ -564,6 +567,7 @@ static int browse_enter(struct ui_screen *s, const void *arg)
     ui_list_set_count(&b->list, total_rows(b));
     count_all(b);
     b->next_art_poll = current_tick + STATE_POLL;
+    b->pf_top = -1;
     return 0;
 }
 
@@ -636,6 +640,7 @@ static void reopen(struct ui_screen *s)
     ui_list_set_count(&b->list, total_rows(b));
     count_all(b);
     ui_rowart_flush();                  /* a rebuild may change art */
+    b->pf_top = -1;
     ui_invalidate(UI_DIRTY_BODY);
     logf("ipodui: browse reopened, %d rows", lib_rows(b));
 }
@@ -685,6 +690,46 @@ static void poll_art(struct browse *b)
         ui_invalidate_band(b->list.vp.y, b->list.vp.height);
 }
 
+/* Reads the covers around the visible rows ahead, nearest first, at rest
+ * only and a tick's worth at a time, so scrolling finds them in RAM.
+ * Returns true while there is more. */
+static bool prefetch_art(struct browse *b)
+{
+    int vis, most, total = b->list.count, seq = artcache_commit_seq();
+    long t0 = current_tick;
+
+    if (!b->art || !b->ready || ui_anim_active())
+        return false;
+    if (b->pf_top != b->list.top || b->pf_seq != seq)
+    {
+        b->pf_top = b->list.top;
+        b->pf_seq = seq;
+        b->pf_d = 0;
+    }
+    vis = ui_theme->list_rows_art + 2;
+    most = (ui_rowart_capacity() - vis) / 2 - 1;
+    if (most < vis)
+        return false;                   /* the small table: as before */
+    while (b->pf_d < most)
+    {
+        int side, d = b->pf_d++;
+
+        if (b->list.top - d <= 0 && b->list.top + vis + d >= total)
+            b->pf_d = most;             /* the whole list is in */
+        for (side = 0; side < 2; side++)
+        {
+            int row = side ? b->list.top - 1 - d : b->list.top + d;
+            int i = row >= 0 && row < total ? lib_idx(b, row) : -1;
+
+            if (i >= 0 && !ui_rowart_prefetch(lib_art_key(b->view, i)))
+                b->pf_d = most;         /* not built yet: after a commit */
+        }
+        if (current_tick != t0 && b->pf_d < most)
+            return true;
+    }
+    return false;
+}
+
 static int min_wait(int a, int b)
 {
     if (a == TIMEOUT_BLOCK)
@@ -723,6 +768,9 @@ static int browse_tick(struct ui_screen *s)
      * notice a background commit */
     if (!b->ready && wait != UI_TICK_ANIM)
         wait = min_wait(wait, STATE_POLL);
+    if (wait != UI_TICK_ANIM && !ui_list_gliding(&b->list)
+        && !b->list.fill_due && prefetch_art(b))
+        wait = min_wait(wait, 1);
     lib_trace_frame();
     return wait;
 }
