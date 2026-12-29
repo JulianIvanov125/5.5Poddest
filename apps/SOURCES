@@ -316,6 +316,7 @@ video/mp4demux.c
 video/vix.c
 video/vix_file.c
 video/vplay.c
+video/h264nf.c
 video/bcmvp.c
 video/vpcore.c
 video/vclk.c
