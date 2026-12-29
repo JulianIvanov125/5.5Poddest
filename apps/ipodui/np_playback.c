@@ -756,7 +756,7 @@ static const char *seq_track_why(uint32_t seq)
     return NULL;
 }
 
-bool np_pb_seek(unsigned long ms, uint32_t seq)
+bool np_pb_seek_pause(unsigned long ms UNUSED_ATTR, uint32_t seq)
 {
     const char *why = seq_track_why(seq);
 
@@ -769,6 +769,13 @@ bool np_pb_seek(unsigned long ms, uint32_t seq)
                  (unsigned long)pb_track, 1);
     /* as every other seek path: pause the PCM and mark ff/rw first */
     audio_pre_ff_rewind();
+    return true;
+}
+
+bool np_pb_seek(unsigned long ms, uint32_t seq)
+{
+    if (!np_pb_seek_pause(ms, seq))
+        return false;
     audio_ff_rewind((long)ms);
     return true;
 }

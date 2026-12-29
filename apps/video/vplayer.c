@@ -76,12 +76,18 @@ extern struct codec_api ci;     /* the codec's handle on the playing file */
 #define VQ_STOP     1
 #define VQ_SEEK     2
 #define VQ_OVERLAY  3
+#define VQ_HOLD     4
 
 /* vplayer_overlay()'s request to the thread, and its answer: the caller
    (the shell, on the COP in 19-9) writes the request and polls ovl_done;
    the thread (CPU) reads it and answers, so all four are uncached */
 static volatile bool ovl_done XCORE_BSS;
 static int ovl_rc XCORE_BSS;
+/* vplayer_seek_hold(): the place, while the audio isn't there yet */
+static volatile bool seek_pend XCORE_BSS;
+static volatile unsigned long seek_to XCORE_BSS;
+static unsigned long start_at;  /* the next play's, vplayer_start_at() */
+static unsigned long started_at XCORE_BSS;
 static uint32_t ovl_rect[4] XCORE_BSS;
 static uint32_t ovl_slide XCORE_BSS;    /* HP_OVL_SLIDE_* | ms, or 0 */
 /* day 4e: the last play's long-play record (vplayer_prog_get): the
@@ -155,6 +161,9 @@ struct vblock
     uint32_t late_said, late_at;
     bool held;                  /* the backlight is held on */
     int64_t last_a;             /* the clock at the last tick */
+    bool holding;               /* a seek's picture stands (vpc_hold()):
+                                   the audio waits for hold_land() */
+    long pend_until;            /* seek_pend goes by then */
     bool ended;                 /* the last picture went up */
     volatile bool up;           /* vpc_start returned: the audio may start */
     long stop_after;            /* the audio left the file: stop then */
@@ -1744,6 +1753,50 @@ static void fail_here(struct vpc *v, int why, const char *line)
     ui_log("video", "%s", line);
 }
 
+/* The clock starts again at a_us, where the audio is on its way to */
+static void clock_at(int64_t a_us)
+{
+    B->el = (unsigned long)(a_us / 1000);
+    B->el_at_us = bcm_video_now_us();
+    B->clk_on = false;                  /* re-anchored at the new place */
+    B->last_a = a_us;
+    vpc_follow_reset(&B->follow, a_us, true);
+}
+
+/* A held seek's end: the audio to the picture that stands */
+static void hold_land(struct vpc *v)
+{
+    vpc_hold_end(v);
+    B->holding = false;
+    clock_at(B->last_a);
+    audio_ff_rewind((long)(B->last_a / 1000));
+    B->pend_until = current_tick + 2 * HZ;
+}
+
+static void hold_begin(struct vpc *v, unsigned long ms)
+{
+    be_log("video: seek, held (to, from ms)", (long)ms,
+           (long)(B->last_a / 1000));
+    B->last_a = vpc_hold(v, (int64_t)ms * 1000, B->last_a);
+    seek_to = (unsigned long)(B->last_a / 1000);
+    B->pend_until = 0;
+    B->holding = true;
+}
+
+/* the shell's position is the audio's again once that has moved */
+static void pend_tick(void)
+{
+    struct mp3entry *id3;
+    long d;
+
+    if (!seek_pend || B->holding || !B->pend_until)
+        return;
+    id3 = audio_current_track();
+    d = id3 ? (long)id3->elapsed - (long)seek_to : 0;
+    if ((d >= 0 && d < 2000) || TIME_AFTER(current_tick, B->pend_until))
+        seek_pend = false;
+}
+
 static void vplayer_thread(void)
 {
     struct vpc *v = &B->core;
@@ -1756,6 +1809,8 @@ static void vplayer_thread(void)
     st = audio_status();
     playing = (st & AUDIO_STATUS_PLAY) && !(st & AUDIO_STATUS_PAUSE);
     B->last_a = audio_us(playing);
+    if (started_at)
+        clock_at((int64_t)started_at * 1000);
     vpc_follow_reset(&B->follow, B->last_a, false);
     B->tr_t0 = bcm_video_now_us();     /* the start-up clock trace */
     /* day 4e: this play's long-play record (the last play's goes) */
@@ -1821,17 +1876,33 @@ static void vplayer_thread(void)
         {
             be_log("video: seek (to, from ms)", (long)ev.data,
                    (long)(B->last_a / 1000));
-            B->el = (unsigned long)ev.data;
-            B->el_at_us = bcm_video_now_us();
-            B->clk_on = false;          /* re-anchored at the new place */
-            B->last_a = (int64_t)ev.data * 1000;
-            vpc_follow_reset(&B->follow, B->last_a, true);
+            if (B->holding)
+            {
+                vpc_hold_end(v);        /* this seek moved the audio */
+                B->holding = false;
+            }
+            seek_pend = false;
+            clock_at((int64_t)ev.data * 1000);
             vpc_seek(v, B->last_a);
         }
+        if (ev.id == VQ_HOLD)
+            hold_begin(v, (unsigned long)ev.data);
+        /* the picture up and the next second in: the sound with it (at
+           once when there is no picture to wait for) */
+        if (B->holding && vpc_hold_ready(v))
+            hold_land(v);
+        pend_tick();
         if (v->state == VPC_IDLE || v->state == VPC_FAILED)
         {
             hold_backlight(false);
             wait_ms = 250;
+            continue;
+        }
+        if (B->holding)
+        {
+            /* the audio waits, whatever its position says */
+            vpc_tick(v, B->last_a, false, is_backlight_on(true), &wait_ms);
+            hold_backlight(playing && v->state == VPC_PLAYING);
             continue;
         }
         a = audio_us(playing);
@@ -1931,6 +2002,9 @@ static void vplayer_thread(void)
             }
         }
     }
+    if (B->holding && audio_handle() >= 0)
+        hold_land(v);           /* left while the audio waited */
+    seek_pend = false;
     dump_if_asked(v);
     progress_line(v, "end");
     al_stop();
@@ -2042,7 +2116,9 @@ bool vplayer_start(const char *path)
 {
     long nk, preroll;
     uint32_t t[5];
+    unsigned long at = start_at;
 
+    start_at = started_at = 0;
     vplayer_stop();
     open_why = VPLAYER_OPEN_MEMORY;
     open_err = 0;
@@ -2174,6 +2250,8 @@ bool vplayer_start(const char *path)
                                           : 0);
     queue_init(&vq, true);
     thread_over = false;
+    started_at = at ? (unsigned long)(vpc_resume_spot(&B->core,
+                                      (int64_t)at * 1000) / 1000) : 0;
     thread_id = create_thread(vplayer_thread, B->stack, sizeof(B->stack), 0,
                               "video" IF_PRIO(, VPLAYER_PRIO)
                               IF_COP(, CPU));
@@ -4613,6 +4691,34 @@ void vplayer_seek(unsigned long ms)
 {
     if (thread_id)
         queue_post(&vq, VQ_SEEK, (intptr_t)ms);
+}
+
+bool vplayer_seek_hold(unsigned long ms)
+{
+    if (!thread_id)
+        return false;
+    seek_to = ms;
+    seek_pend = true;
+    queue_post(&vq, VQ_HOLD, (intptr_t)ms);
+    return true;
+}
+
+bool vplayer_seek_pending(unsigned long *ms)
+{
+    if (!thread_id || !seek_pend)
+        return false;
+    *ms = seek_to;
+    return true;
+}
+
+void vplayer_start_at(unsigned long ms)
+{
+    start_at = ms;
+}
+
+unsigned long vplayer_started_at(void)
+{
+    return started_at;
 }
 
 void vplayer_stop(void)

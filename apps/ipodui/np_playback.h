@@ -220,6 +220,9 @@ int  np_pb_read_lyrics(uint32_t seq, char *buf, size_t size, bool *truncated);
  * audio_pre_ff_rewind() then audio_ff_rewind(), as the other seek
  * paths. */
 bool np_pb_seek(unsigned long ms, uint32_t seq);
+/* The same up to the PCM's pause: whoever asked moves the audio
+ * (audio_ff_rewind()) once it is ready (the video screen's held seek). */
+bool np_pb_seek_pause(unsigned long ms, uint32_t seq);
 
 /* P6 §3.4: seeks to whole-book position book_ms (a book queue, t->book
  * active): within the playing file = np_pb_seek(); in another file of the

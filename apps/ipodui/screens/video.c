@@ -202,6 +202,14 @@ static char sim_path[MAX_PATH]; /* tests: the late audio's file, */
 static unsigned long sim_at[2]; /* its elapsed and offset */
 #endif
 
+/* Where the video is, or is on its way to */
+static unsigned long pos_ms(void)
+{
+    unsigned long ms;
+
+    return vplayer_seek_pending(&ms) ? ms : np_pb_elapsed_ms();
+}
+
 /* -- the failure prompt (cold) -------------------------------------------- */
 
 enum verr { VE_NONE, VE_FORMAT, VE_LARGE, VE_DAMAGED, VE_OTHER, VE_CHECK,
@@ -513,7 +521,7 @@ static void draw_strip_pixels(void)
     struct mp3entry *id3 = audio_current_track();
     unsigned long length = id3 ? id3->length : 0;
     unsigned long pos = vs.strip == ST_SCRUB ? vs.scrub_ms
-                                             : np_pb_elapsed_ms();
+                                             : pos_ms();
     const struct audiobook_chapters *ab = NULL;
     char buf[16];
     int px;
@@ -631,6 +639,15 @@ bool ui_video_session(void)
     return vs.owned;
 }
 
+/* The user's seek (the audio's PCM already paused): the picture there goes
+ * up and stands until the video behind it is ready, then the sound starts
+ * with it (vplayer.h). No player any more: the audio alone. */
+static void land(unsigned long ms)
+{
+    if (!vplayer_seek_hold(ms))
+        audio_ff_rewind((long)ms);
+}
+
 /* Chapter skip over playback's table. 1: done; 0: nothing to skip to (no
  * table, or NEXT from the last chapter) */
 static int chapter_skip(int dir)
@@ -643,15 +660,14 @@ static int chapter_skip(int dir)
 
     if (!ab || ab->chapter_count <= 0 || (seq & 1))
         return 0;
-    c = ab_chapter_skip_target(ab, dir, id3->elapsed);
+    c = ab_chapter_skip_target(ab, dir, pos_ms());
     if (c < 0)
         return 0;
     ms = ab_ch_start(ab, c);
     if (np_pb_seq() != seq)
         return 0;                       /* playback rewrote the table */
     audio_pre_ff_rewind();
-    audio_ff_rewind(ms);
-    vplayer_seek(ms);
+    land(ms);
     return 1;
 }
 
@@ -670,12 +686,15 @@ static void spot_owe(void)
 
 static void spot_tick(void)
 {
+    unsigned long at;
+
     if (!vs.paused)
     {
         spot_owe();
         return;
     }
-    if (vs.spot_kept || vs.hold_dir || vs.seek_due)
+    if (vs.spot_kept || vs.hold_dir || vs.seek_due
+        || vplayer_seek_pending(&at))
         return;
     if (!vs.spot_at)
         vs.spot_at = current_tick + HZ / 2;
@@ -698,8 +717,7 @@ static void skip_key(int dir)
     if (dir < 0)
     {
         audio_pre_ff_rewind();
-        audio_ff_rewind(0);             /* no chapters: restart */
-        vplayer_seek(0);
+        land(0);                        /* no chapters: restart */
     }
     else
     {
@@ -759,8 +777,7 @@ static void hold_land(void)
                  pos);
     vs.hold_dir = 0;
     spot_owe();
-    audio_ff_rewind(pos);
-    vplayer_seek(pos);
+    land(pos);
     vs.ov_until = current_tick + OV_SHOW;
     strip_show(ST_OVERLAY);
 }
@@ -769,8 +786,8 @@ static void scrub_apply(void)
 {
     vs.seek_due = false;
     spot_owe();
-    if (np_pb_seek(vs.scrub_ms, np_pb_seq()))
-        vplayer_seek(vs.scrub_ms);
+    if (np_pb_seek_pause(vs.scrub_ms, np_pb_seq()))
+        land(vs.scrub_ms);
 }
 
 /* #262: what a Hold change asks of playback, logged with its time in ms
@@ -834,6 +851,7 @@ void ui_video_play(const char *path, int tc_idx)
         audio_stop();
     if (vplayer_check_due())
         preparing_draw();                   /* the check runs in the start */
+    vplayer_start_at(elapsed);
     ok = vplayer_start(path);               /* first: contract 1 */
     memset(&vs, 0, sizeof(vs));
     if (!ok)
@@ -849,6 +867,14 @@ void ui_video_play(const char *path, int tc_idx)
         return;
     }
     vs.owned = true;
+    if (elapsed && vplayer_started_at() != elapsed)
+    {
+        /* sound and picture start together: at the key before the place,
+         * when the pictures from it on would take seconds to decode */
+        elapsed = vplayer_started_at();
+        offset = 0;
+        UPDATE_TRACE("video resume at the key, %lu ms", elapsed);
+    }
     backlight_hold_lit(true);               /* #184: Hold never darkens it */
 #ifdef SIMULATOR
     /* tests (ipodui-340-vstart): /.rockbox/.sim_vaudio_late starts the
@@ -893,8 +919,6 @@ void ui_video_play(const char *path, int tc_idx)
         }
     }
 #endif
-    if (elapsed)
-        vplayer_seek(elapsed);
     if (ui_push(&video_ops, NULL) < 0)
         video_end();                        /* fail entirely: no picture,
                                                no sound */
@@ -1083,7 +1107,7 @@ static enum ui_result video_input(struct ui_screen *s,
                 strip_show(ST_OVERLAY);
             else if (vs.strip == ST_OVERLAY)
             {
-                vs.scrub_ms = np_pb_elapsed_ms();
+                vs.scrub_ms = pos_ms();
                 strip_show(ST_SCRUB);
             }
             else
@@ -1139,7 +1163,7 @@ static enum ui_result video_input(struct ui_screen *s,
                 /* the hold: the strip with its diamond running */
                 vs.hold_dir = dir;
                 vs.hold_start = current_tick;
-                vs.hold_from = np_pb_elapsed_ms();
+                vs.hold_from = pos_ms();
                 vs.scrub_ms = vs.hold_from;
                 vs.seek_due = false;
                 audio_pre_ff_rewind();
@@ -1261,7 +1285,7 @@ static int video_tick(struct ui_screen *s)
             strip_dirty();
     }
     else if (strip_up() && vs.strip == ST_OVERLAY
-             && (long)(np_pb_elapsed_ms() / 1000) != vs.shown_sec)
+             && (long)(pos_ms() / 1000) != vs.shown_sec)
         strip_dirty();                  /* the times follow, once a second */
     if (vs.seek_due && TIME_AFTER(current_tick, vs.seek_at + SCRUB_REST))
         scrub_apply();

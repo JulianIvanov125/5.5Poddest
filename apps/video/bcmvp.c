@@ -570,6 +570,15 @@ void bvp_pkt_end(struct bvp *v)
     v->wpos = (p->off + UNITS(p->len) * 64) & (v->sess_fifo_size - 1);
 }
 
+void bvp_unpush(struct bvp *v)
+{
+    if (v->n == v->in_flight)
+        return;
+    v->wpos = v->pkt[(v->head + v->in_flight) % BVP_MAX_PKTS].off;
+    v->n = v->in_flight;
+    v->fill = 0;
+}
+
 uint32_t bvp_unposted(const struct bvp *v)
 {
     return v->n - v->in_flight;

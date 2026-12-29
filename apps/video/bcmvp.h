@@ -228,6 +228,9 @@ int bvp_feed(struct bvp *v, int64_t pts_us, uint32_t flags);
 
 /* Packets pushed and not yet posted. */
 uint32_t bvp_unposted(const struct bvp *v);
+/* The packets not posted yet leave the FIFO: the image hears of a packet
+   by its FEED alone, so the next one is written over the first of them. */
+void bvp_unpush(struct bvp *v);
 
 /* Reads FIFO_RD and retires the packets the BCM has finished with. */
 int bvp_refresh(struct bvp *v);

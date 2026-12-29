@@ -215,6 +215,22 @@ bool vplayer_start(const char *path);
 /* The audio was seeked to ms. */
 void vplayer_seek(unsigned long ms);
 
+/* The user seeks to ms, picture first: the caller has paused the PCM
+   (audio_pre_ff_rewind()) and does not move the audio.  The picture there,
+   or at a key near it, goes up and stands; once the video behind it is
+   ready the player starts the audio at that picture (audio_ff_rewind()).
+   false: no player to do it, the caller moves the audio itself. */
+bool vplayer_seek_hold(unsigned long ms);
+/* Such a seek is under way: where to (the audio's elapsed is still the old
+   place) */
+bool vplayer_seek_pending(unsigned long *ms);
+/* Before vplayer_start(): that play resumes at ms, so its first picture is
+   the one there, not the file's first. */
+void vplayer_start_at(unsigned long ms);
+/* After it: where the play starts and the audio must too: ms, or the key
+   before it when the way from it takes long. */
+unsigned long vplayer_started_at(void);
+
 /* Ends the video, gives the BCM back (the normal screen repaints) and
    frees everything. */
 void vplayer_stop(void);

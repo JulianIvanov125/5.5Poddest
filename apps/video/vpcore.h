@@ -55,6 +55,7 @@
 #include "vtrace.h"
 #include "vix.h"
 #include "vclk.h"
+#include "h264nf.h"
 
 /* The caller's memory (player.md section 5): the index window, the read
    and staging pieces and the parameter sets.  The key table comes
@@ -91,6 +92,17 @@
    is stuck somewhere (session 28: 7.8 s of nothing at a file's start, cured
    by the next seek); logged once and restarted where the audio is */
 #define VPC_STILL_US        2000000
+/* A user's seek (vpc_hold()): a target whose way from its key takes longer
+   than VPC_SNAP_US goes to the nearest key instead; the picture stands and
+   the sound waits until VPC_HOLD_AHEAD_US more is in the FIFO, or it is
+   full, at most VPC_HOLD_MAX_US */
+#define VPC_SNAP_US         300000
+#define VPC_SNAP_STEP_US    500000      /* a seek moves at least this far */
+#define VPC_HOLD_AHEAD_US   1000000
+#define VPC_HOLD_MAX_US     4000000
+#define VPC_DRAIN_US        1500000     /* the records out, at most */
+#define VPC_NUDGE_US        60000       /* a held picture decoded, not up */
+#define VPC_DRAIN_SAID_US   40000       /* STATUS after them: a few turns */
 /* a still restart that hasn't moved the picture this long after: the
    image is reloaded (session 30) */
 #define VPC_STILL_RELOAD_US 1000000
@@ -256,6 +268,10 @@ struct vpc_stats
     uint32_t data_stills;       /* of the stills: the data never came
                                    (pushes waiting on the audio's buffer):
                                    the samples read from the file */
+    uint32_t soft;              /* seeks and drops inside the session: the
+                                   last picture stays up (an OPEN's first
+                                   picture clears the borders' panel) */
+    uint32_t unfiltered;        /* slices sent with the loop filter off */
     uint32_t idx_reads;         /* #175: index reads ahead, on the reader */
     uint32_t idx_here;          /* the window ran out while playing: read
                                    in the player's thread */
@@ -331,6 +347,7 @@ struct vpc
     uint32_t nal_left;          /* NAL bytes before the next length */
     uint32_t len_pos;           /* length bytes seen, 0-3 */
     uint32_t nal_acc;           /* the length being read */
+    bool nal_new;               /* its first byte is next */
 
     struct bvp bvp;
     struct vp eng;
@@ -341,6 +358,22 @@ struct vpc
     bool fresh;                 /* the session was just opened */
     bool restart_pending;       /* unposted packets were skipped */
     bool resync;                /* reseek at the next tick */
+    bool anew;                  /* the next restart is CLOSE and OPEN: the
+                                   session is in doubt (or at its end) */
+    bool need_params;           /* the session has no parameter sets yet */
+    uint8_t drain;              /* a seek inside the session: records are
+                                   held until those out are decoded (1)
+                                   and STATUS has said so (2, 3: one or
+                                   two replies still to come) */
+    uint32_t drain_at;          /* port clock when it began */
+    bool hold;                  /* vpc_hold(): one picture, then wait */
+    bool hold_up;               /* it is on the panel */
+    bool hold_direct;           /* the hold turned read_direct on */
+    uint32_t hold_idle_at;      /* nothing out and hold_up false since */
+    uint32_t hold_at, hold_full;    /* port clock; the engine's push waits
+                                       for the FIFO then */
+    struct h264nf nf;           /* the loop filter off (above 320 wide) */
+    bool nf_on;
     bool eos_posted;            /* the last sample's FEED went out */
     int garbles;                /* reloads for garbled pictures */
     int failures;               /* image deaths this session, less those
@@ -373,6 +406,8 @@ struct vpc
     uint32_t boot_us;           /* the last bring_up's boot, us */
     uint32_t work_avg_us;       /* the image's work per picture (STATUS
                                    word 13, averaged): a seek's catch-up */
+    uint64_t work_sum_us;       /* the same over the play, and how many */
+    uint32_t work_n, work_over; /* (of them, longer than a frame) */
     uint32_t decoded_wall_us;   /* when a picture last came out decoded */
     uint32_t shown_wall_us;     /* when the picture last moved (port
                                    clock), or the session (re)started */
@@ -479,6 +514,19 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
 
 /* The audio was seeked (by the user): the video follows. */
 void vpc_seek(struct vpc *v, int64_t audio_us);
+
+/* Where a play resumed at target_us best starts: there, or at the key
+   before it when the way from it is long.  Before the first tick. */
+int64_t vpc_resume_spot(struct vpc *v, int64_t target_us);
+/* A user's seek, picture first: the picture at target_us (or at a key near
+   it: the return value, where the audio must go too) goes up and stays,
+   while the caller holds the audio, passes vpc_tick() that time with
+   playing false, and polls vpc_hold_ready().  True: the picture is up and
+   the next second is with the image (or it won't come): vpc_hold_end(),
+   and the audio starts there. */
+int64_t vpc_hold(struct vpc *v, int64_t target_us, int64_t from_us);
+bool vpc_hold_ready(struct vpc *v);
+void vpc_hold_end(struct vpc *v);
 
 void vpc_set_speed(struct vpc *v, int percent);
 
