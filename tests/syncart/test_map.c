@@ -493,6 +493,11 @@ int main(int argc, char **argv)
               "outside Music found");
         CHECK(!syncart_synced("/iPod_Control/MusicX/a.mp3")
               && syncart_synced("/IPOD_CONTROL/music/F01/A.MP3")
+              && syncart_synced("/<HDD0>/iPod_Control/Music/F01/A.MP3")
+              && !syncart_synced("/<HDD0>/Music/A.MP3")
+              && !syncart_synced("/<HDD0")
+              && syncart_hash("/<HDD0>/iPod_Control/Music/F01/A.MP3")
+                 == syncart_hash("/iPod_Control/Music/F01/a.mp3")
               && !syncart_synced("/ipod_control/music/pkb/x.mp3"),
               "synced path rule");
     }

@@ -77,10 +77,24 @@ static void full(char *buf, size_t len, const char *path)
     snprintf(buf, len, "%s%s", syncart_root, path);
 }
 
+/* The song database's own paths may carry the volume ("/<HDD0>/iPod_Control/
+ * ..."); the sync databases' never do */
+static const char *skip_volume(const char *path)
+{
+    const char *p = path;
+
+    if (p[0] != '/' || p[1] != '<')
+        return path;
+    while (*p && *p != '>')
+        p++;
+    return p[0] == '>' && p[1] == '/' ? p + 1 : path;
+}
+
 uint64_t syncart_hash(const char *path)
 {
     uint64_t h = 0xcbf29ce484222325ull;
 
+    path = skip_volume(path);
     for (; *path; path++)
     {
         unsigned char c = *path;
@@ -111,6 +125,7 @@ static bool prefix_ci(const char *s, const char *p)
 
 bool syncart_synced(const char *path)
 {
+    path = skip_volume(path);
     return prefix_ci(path, AFB_MUSIC_DIR "/")
            && !prefix_ci(path, AFB_LINK_DIR "/");
 }
