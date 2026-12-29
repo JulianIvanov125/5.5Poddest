@@ -1,5 +1,17 @@
 # Shell fonts
 
+## Text fonts: Source Sans 3
+
+`15-ShellSans-Bold`, `12-ShellSans-Bold` and `12-ShellSans` are cut from **Source Sans 3** 3.052R (Adobe, SIL OFL 1.1, `OFL-SHELLSANS.txt`) by `gen-source.sh`: humanist letters like those of the 5th generation's own menus, with Cyrillic of the same design. The files keep the names and the cells (height, ascent) of the Heros set, so rows, headers and the ShellCJK companions are unchanged; `recell.py` moves the glyphs into those cells and fails if ink would be cut.
+
+```sh
+apps/ipodui/fonts/gen-source.sh <dir with SourceSans3-{Semibold,Regular}.otf> apps/ipodui/fonts
+```
+
+The faces are in `OTF-source-sans-3.052R.zip` (SHA-256 a4ebbdea20b08ccbd7bf3665a9462454eefdd01d9a6307129d3b3d4672981074) from <https://github.com/adobe-fonts/source-sans/releases/tag/3.052R>. `CONVTTF_ALT=g` takes the single-storey g. No other face is mixed in, so the files are under the OFL alone; six characters Source Sans lacks take its nearest glyph (`own_same[]` in `convttf-shell.c`).
+
+`35-ShellSans-Letters` is still TeX Gyre Heros. **The rest of this file describes the Heros set** made by `gen.sh`, which can be installed instead of the three files above (with its GUST and DejaVu notices).
+
 Bitmap fonts for the iPod UI shell, installed to `/.rockbox/fonts/` by `make install` (simulator) and `make zip` (firmware) when the build has `HAVE_IPOD_UI` (hook in `tools/buildzip.pl`). Loaded by `ui_theme_init()` in `apps/ipodui/theme.c`; if a file is missing the shell logs it and uses `FONT_UI`.
 
 | File | Source | Size | Role | Bytes (= RAM) |

@@ -19352,15 +19352,15 @@
   user: core
   <source>
     *: none
-    ipodui: "Interface type: TeX Gyre Heros, used under the GUST Font License."
+    ipodui: "Interface type: Source Sans 3, used under the SIL Open Font License."
   </source>
   <dest>
     *: none
-    ipodui: "Lettertype van de interface: TeX Gyre Heros, gebruikt onder de GUST Font License."
+    ipodui: "Lettertype van de interface: Source Sans 3, gebruikt onder de SIL Open Font License."
   </dest>
   <voice>
     *: none
-    ipodui: "Lettertype van de interface: TeX Gyre Heros, gebruikt onder de GUST Font License."
+    ipodui: "Lettertype van de interface: Source Sans 3, gebruikt onder de SIL Open Font License."
   </voice>
 </phrase>
 <phrase>
@@ -19369,15 +19369,15 @@
   user: core
   <source>
     *: none
-    ipodui: "Extra symbols: DejaVu Sans, used under the Bitstream Vera Fonts licence."
+    ipodui: "Index letters: TeX Gyre Heros, used under the GUST Font License."
   </source>
   <dest>
     *: none
-    ipodui: "Extra symbolen: DejaVu Sans, gebruikt onder de licentie van de Bitstream Vera Fonts."
+    ipodui: "Letters bij snel bladeren: TeX Gyre Heros, gebruikt onder de GUST Font License."
   </dest>
   <voice>
     *: none
-    ipodui: "Extra symbolen: DejaVu Sans, gebruikt onder de licentie van de Bitstream Vera Fonts."
+    ipodui: "Letters bij snel bladeren: TeX Gyre Heros, gebruikt onder de GUST Font License."
   </voice>
 </phrase>
 <phrase>

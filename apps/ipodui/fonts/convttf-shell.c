@@ -36,6 +36,8 @@
  *                        U+0080..U+009F (firmware/include/font_shell_map.h)
  *   CONVTTF_FB=<file>    fallback face (DejaVu Sans) for the glyphs the
  *                        main font lacks (see shell_fallback[])
+ *   CONVTTF_ALT=<letters> alternates of these letters (see
+ *                        shell_char_index())
  *   CONVTTF_LSB=clip     negative left bearings (see shell_lsb()): ink
  *                        left of the pen origin is dropped instead of the
  *                        whole glyph moving right; CONVTTF_LSB_REPORT=1
@@ -420,6 +422,34 @@ static const struct shell_fb {
     { 0x266C, 100, 24,  0 },    /* beamed sixteenth notes */
 };
 
+/* Without CONVTTF_FB: what the main font lacks takes its own nearest glyph,
+ * so no other face (and licence) gets into the file. */
+static const unsigned short own_same[][2] = {
+    { 0x0210, 'R' }, { 0x0211, 'r' }, { 0x0214, 'U' }, { 0x0215, 'u' },
+    { 0x2669, 0x266A }, { 0x266C, 0x266B },
+};
+
+/* Without CONVTTF_FB: letters of African and phonetic alphabets the Heros
+ * set never had, left out so the list font stays under MAX_FONT_SIZE
+ * (firmware/font.c) and whole in RAM. */
+static int own_skipped(FT_ULong c)
+{
+    static const unsigned short skip[] = {
+        0x0180, 0x0181, 0x0186, 0x018A, 0x018D, 0x018F, 0x0190, 0x0193,
+        0x0194, 0x0196, 0x0197, 0x019A, 0x019B, 0x019E, 0x01B1, 0x01B7,
+        0x01BF, 0x01C0, 0x01C1, 0x01C2, 0x01C3, 0x01D5, 0x01D6, 0x01E2,
+        0x01E3, 0x01E4, 0x01E5, 0x01EE, 0x01EF, 0x01F7, 0x01F8, 0x01F9,
+        0x021C, 0x021D, 0x021E, 0x021F, 0x0220, 0x0222, 0x0223, 0x0226,
+        0x0227, 0x023A, 0x023B, 0x023C, 0x023D, 0x023E, 0x0241, 0x0242,
+        0x0243, 0x0244, 0x0245, 0x0248, 0x0249,
+    };
+    unsigned i;
+    for (i = 0; i < sizeof(skip) / sizeof(skip[0]); i++)
+        if (skip[i] == c)
+            return 1;
+    return 0;
+}
+
 static const struct shell_fb *fb_pending;   /* set by shell_char_index() */
 static FT_Face fb_face, cyr_face;
 
@@ -607,7 +637,7 @@ static FT_Error shell_load_char(FT_Face face, FT_ULong code, FT_Int32 flags)
  * returned is a placeholder (the main font's '.') whose glyph slot
  * shell_load_glyph() then fills from the fallback face. convttf.c always
  * loads right after it asks for an index. */
-static FT_UInt shell_char_index(FT_Face face, FT_ULong code)
+static FT_UInt shell_char_index_plain(FT_Face face, FT_ULong code)
 {
     FT_UInt idx;
     const struct shell_fb *fb;
@@ -619,6 +649,8 @@ static FT_UInt shell_char_index(FT_Face face, FT_ULong code)
         return FT_Get_Char_Index(face, code);
     if (code > 0x024F && !cyr_wanted(code))
         return 0;                       /* the range only reaches Cyrillic */
+    if (!getenv("CONVTTF_FB") && own_skipped(code))
+        return 0;
     if (code >= 0x80 && code <= 0x9F) {
         if (!font_shell_slot[code - 0x80])
             return 0;
@@ -635,11 +667,38 @@ static FT_UInt shell_char_index(FT_Face face, FT_ULong code)
         return FT_Get_Char_Index(face, '.');
     }
     idx = FT_Get_Char_Index(face, code);
+    for (i = 0; !idx && !getenv("CONVTTF_FB")
+                && i < sizeof(own_same) / sizeof(own_same[0]); i++)
+        if (own_same[i][0] == code)
+            idx = FT_Get_Char_Index(face, own_same[i][1]);
     if (!idx && (fb = fb_find(code)) != NULL) {
         fb_pending = fb;
         return FT_Get_Char_Index(face, '.');
     }
     return idx;
+}
+
+/* CONVTTF_ALT=<letters>: each of them, and its accented forms, takes the
+ * main font's alternate of the same glyph name + ".a" when it has one
+ * (Source Sans 3: g with a single storey). */
+static FT_UInt shell_char_index(FT_Face face, FT_ULong code)
+{
+    const char *alt = getenv("CONVTTF_ALT");
+    FT_UInt idx = shell_char_index_plain(face, code), a;
+    char name[64];
+
+    if (!alt || !idx || fb_pending || FT_Get_Glyph_Name(face, idx, name, 60)
+        || !strchr(alt, name[0]))
+        return idx;
+    /* "g", "gbreve", "gcaron" ... but not "germandbls" or "greater" */
+    if (name[1] && strncmp(name + 1, "breve", 5) && strncmp(name + 1, "caron", 5)
+        && strncmp(name + 1, "circumflex", 10)
+        && strncmp(name + 1, "dotaccent", 9)
+        && strncmp(name + 1, "commaaccent", 11))
+        return idx;
+    strcat(name, ".a");
+    a = FT_Get_Name_Index(face, name);
+    return a ? a : idx;
 }
 
 static FT_Error shell_set_size(FT_Face face, FT_F26Dot6 w, FT_F26Dot6 h,
