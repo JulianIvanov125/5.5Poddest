@@ -449,7 +449,10 @@ struct lib_stats {
     uint32_t audio_mib;                  /* sum(bitrate kbps * length ms) / 8 / 2^20 */
     int32_t  gen;                        /* tagcache_ui_generation() it is for */
 };
-bool lib_stats(struct lib_stats *out);   /* false before any precompute */
+bool lib_stats(struct lib_stats *out);  /* false before any precompute */
+/* the songs alone, counted here when no precompute has them yet; 0: not
+ * known. UI thread. */
+int lib_song_count(void);
 /* library.c static: struct { volatile uint32_t seq; struct lib_stats s; } (24 B)
  * libfile.h (L): LIBFILE_CAT_STATS 0x7d, col 0, one struct libfile_stats
  * (16 B); an ADDED section (LIBFILE_VERSION stays 1). */

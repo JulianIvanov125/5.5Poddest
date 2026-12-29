@@ -7302,6 +7302,39 @@ bool lib_stats_live(struct lib_stats *out)
     return true;
 }
 
+/* The songs of the library, for a counter: the precomputed number, or,
+ * while there is none for this database (it was just updated, or music
+ * plays and the precompute waits), one count of the entries in RAM (no
+ * I/O, no yield). 0: not known yet. UI thread. */
+static bool songs_step(void *ctx, int *steps)
+{
+    (void)ctx; (void)steps;
+    return true;
+}
+
+int lib_song_count(void)
+{
+    static int gen = -1, songs;
+    struct libfile_stats f;
+    struct lib_stats st;
+    int now = tagcache_ui_generation();
+    bool have = lib_stats(&st);
+
+    if (have && st.gen == now)
+        return st.songs;
+    if (gen != now && tagcache_ui_count() > 0
+#ifdef HAVE_BCMFW_VIDEO
+        && stats_walk(tagcache_context_active(), &f, NULL, NULL, songs_step))
+#else
+        && stats_walk(tagcache_context_active(), &f, NULL, songs_step))
+#endif
+    {
+        gen = now;
+        songs = f.songs;
+    }
+    return songs > 0 ? songs : have ? (int)st.songs : 0;
+}
+
 /* Precompute (tagcache thread): the STATS section. */
 static bool pre_stats_step(void *ctx, int *steps)
 {

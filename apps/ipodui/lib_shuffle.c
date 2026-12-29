@@ -677,6 +677,8 @@ static bool source_init(enum np_shuffle mode, uint32_t first,
     }
     rec.stamp = now;
     rec.mode = (uint8_t)mode;
+    lib_song_count();           /* the counter's total: now, the library is
+                                 * in RAM */
     src_gen = tagcache_ui_generation();
     boot_check = false;
     return true;

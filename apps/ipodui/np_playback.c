@@ -491,14 +491,10 @@ enum np_snap np_pb_snapshot(struct np_track *t)
     /* 0.8.1: Shuffle Songs counts the library, not the refill window;
      * both numbers are kept as they go (no scan, no I/O) */
     t->lib_pos = lib_shuffle_lap_pos(t->queue_count - 1 - t->queue_index);
-    t->lib_songs = 0;
-    if (t->lib_pos > 0)
-    {
-        struct lib_stats st;
-
-        if (lib_stats(&st) && st.songs > 0)
-            t->lib_songs = st.songs;
-    }
+    if (t->lib_pos <= 0 && lib_shuffle_active())
+        t->lib_pos = t->queue_index + 1;    /* resumed, not counted: never
+                                             * the window's size as "of" */
+    t->lib_songs = t->lib_pos > 0 ? lib_song_count() : 0;
     t->length_ms = id3->length;
     memset(&t->scrub, 0, sizeof(t->scrub));
     memset(&t->book, 0, sizeof(t->book));  /* P6: B fills it (book map) */
