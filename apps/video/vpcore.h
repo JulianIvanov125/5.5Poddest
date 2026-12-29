@@ -86,6 +86,7 @@
 #define VPC_WAIT_MAX_MS     40
 #define VPC_WORK_GUESS_US   12000
 #define VPC_CATCHUP_MAX_US  1000000
+#define VPC_WORK_BIG_MB_US  58      /* a macroblock, above 320 wide */
 /* Playing, records out, and the picture still for this long: the session
    is stuck somewhere (session 28: 7.8 s of nothing at a file's start, cured
    by the next seek); logged once and restarted where the audio is */
@@ -293,6 +294,8 @@ struct vpc_sdcheck
 
 /* The image's guard block (bcmfw/video/video.h VIDEO_GUARD, dev14) */
 #define VPC_GUARD_AT        0xDF000
+#define VPC_OVL_KEEP_PX     (320 * 44)  /* the shell's strip */
+#define VPC_OVL_TRIES       3
 #define VPC_HOST_FB         0xE0000     /* bcmfw config.h BCMFW_FB */
 #define VPC_PANEL_W         320
 #define VPC_PANEL_H         240
@@ -370,6 +373,7 @@ struct vpc
     uint32_t boot_us;           /* the last bring_up's boot, us */
     uint32_t work_avg_us;       /* the image's work per picture (STATUS
                                    word 13, averaged): a seek's catch-up */
+    uint32_t decoded_wall_us;   /* when a picture last came out decoded */
     uint32_t shown_wall_us;     /* when the picture last moved (port
                                    clock), or the session (re)started */
     uint32_t still_mark;        /* the engine's posts then */
@@ -388,6 +392,9 @@ struct vpc
     uint32_t ovl_x, ovl_y, ovl_w, ovl_h;    /* the shell's overlay, w 0 */
     const uint16_t *ovl_src;    /* none; its pixels (the shell's frame) */
     uint32_t ovl_pitch;
+    uint16_t *ovl_keep;         /* VPC_OVL_KEEP_PX for our copy of a small
+                                   overlay, or NULL (set after vpc_init) */
+    int ovl_owed;               /* tries left to send it again */
     /* the guard block as last read (at a loss or the stop), guard_n
        words of it */
     uint32_t guard[VPC_GUARD_WORDS], guard_n;

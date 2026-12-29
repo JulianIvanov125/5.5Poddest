@@ -738,7 +738,8 @@ static void h_pause3(int64_t t)
 
 /* the shell's scrub bar while paused (dev34): up, kept through a seek's
    restart, then away */
-static uint16_t ovl_strip[320 * 24];
+static uint16_t ovl_strip[320 * 24], ovl_sent[320 * 24];
+static uint16_t ovl_keep[VPC_OVL_KEEP_PX];
 static uint32_t ovl_after_restart, ovl_bytes_ok, ovl_opens_before;
 
 static void h_overlay(int64_t t)
@@ -758,14 +759,17 @@ static void h_overlay(int64_t t)
     {
         step++;
         ovl_opens_before = M.opens;
+        memcpy(ovl_sent, ovl_strip, sizeof(ovl_strip));
+        if (V.ovl_keep)                 /* the shell draws the next one */
+            memset(ovl_strip, 0xA5, sizeof(ovl_strip) / 2);
         vpc_seek(&V, F.pts[F.n / 2]);   /* a scrub: the session restarts */
     }
     if (step == 2 && t >= 3000)
     {
         step++;
         ovl_after_restart = M.opens > ovl_opens_before ? M.ovl_wh : 0;
-        ovl_bytes_ok = !memcmp(sram + 0xE0000 + 2 * 200 * 320, ovl_strip,
-                               sizeof(ovl_strip));
+        ovl_bytes_ok = !memcmp(sram + 0xE0000 + 2 * 200 * 320, ovl_sent,
+                               sizeof(ovl_sent));
         vpc_overlay(&V, 0, 0, 0, 0, NULL, 0);
     }
 }
@@ -801,6 +805,7 @@ static void h_seek(int64_t t)
 
 /* to a picture well into a GOP: the key's way to it is hidden */
 static uint32_t seek_mid;
+static uint32_t far_seek_at, far_shown, far_wait;
 
 /* session 36c, stage 7's step 7: a seek into a GOP (MENU and back, a
    resume past the pictures), then the audio's clock stands still for
@@ -835,6 +840,75 @@ static void h_seek_mid(int64_t t)
         W.want_first = true;
         vpc_seek(&V, audio_now());
     }
+}
+
+/* a scrub every 4 s, each 7 s past a key (h_far: x264's 8.3 s GOPs) */
+static void h_far(int64_t t)
+{
+    static const int gop[4] = { 1, 3, 0, 2 };
+
+    if (step < 4 && t >= 2000 + 4000 * step)
+    {
+        uint32_t k, n = 0;
+
+        for (k = 0; k < F.n; k++)
+            if (F.key[k] && (int)n++ == gop[step])
+                break;
+        step++;
+        W.a_base = F.pts[k + 210 < F.n ? k + 210 : F.n - 1];
+        W.t_base = now;
+        W.settle_until = now + 300000;
+        far_seek_at = now;
+        far_shown = W.shown;
+        vpc_seek(&V, audio_now());
+    }
+    if (far_seek_at && W.shown > far_shown)
+    {
+        if (now - far_seek_at > far_wait)
+            far_wait = now - far_seek_at;
+        far_seek_at = 0;
+    }
+}
+
+/* --far FILE: films decoded slower than real time, keys 8.3 s apart (a
+   5.5G, 2026-12-29: every scrub ended in "still", three restarts from the
+   same key, reloads, and the video given up) */
+static int far_keys(const char *path)
+{
+    static const uint32_t us[] = { 25000, 40000, 70000, 100000 };
+    uint32_t i;
+
+    if (load(path) < 0)
+    {
+        printf("FAIL loading %s\n", path);
+        return 1;
+    }
+    for (i = 0; i < ARRAYLEN(us); i++)
+    {
+        enum vpc_state st;
+
+        setup();
+        far_wait = far_seek_at = 0;
+        M.decode_us = us[i];
+        V.hdr.width = 640;
+        V.hdr.height = 480;
+        V.eng.drop_late_us = VP_DROP_LATE_BIG_US;
+        st = run(60000, h_far);
+        report("far keys");
+        printf("     %u us a picture: longest wait after a scrub %u ms, "
+               "stills %u, reloads %u, dropped GOPs %u, why %d\n", us[i],
+               far_wait / 1000, V.stats.stills, V.stats.reloads,
+               V.eng.stats.dropped_gops, V.fail_why);
+        check(st == VPC_DONE && V.stats.stills == 0 &&
+              V.stats.reloads == 0 && W.bad_bytes == 0 &&
+              W.params_missing == 0 && M.fifo_errors == 0,
+              "far keys: scrubs in a slow film end no session");
+        check(far_wait && far_wait < 1500000,
+              "far keys: a picture soon after each scrub");
+        vpc_stop(&V);
+    }
+    printf("vpcore (far keys): %d failures\n", fails);
+    return fails ? 1 : 0;
 }
 
 static void h_dark(int64_t t)
@@ -1113,6 +1187,8 @@ int main(int argc, char **argv)
     sram = calloc(1, VBM_SRAM_SIZE);
     sdram = calloc(1, VBM_SDRAM_SIZE);
     mscratch = calloc(1, VBM_SCRATCH);
+    if (argc > 2 && !strcmp(argv[1], "--far"))
+        return far_keys(argv[2]);
     if (argc < 2 || load(argv[1]) < 0)
     {
         printf("FAIL loading %s\n", argc > 1 ? argv[1] : "(no file)");
@@ -1306,6 +1382,17 @@ int main(int argc, char **argv)
           ovl_bytes_ok && M.ovl_wh == 0,
           "overlay: up while paused, put back after a restart's OPEN, "
           "the pixels byte for byte, then away");
+    vpc_stop(&V);
+
+    /* 2c2. with the player's copy, a strip half redrawn when the session
+       restarts does not reach the panel */
+    setup();
+    V.ovl_keep = ovl_keep;
+    st = run(4000, h_overlay);
+    check(M.overlays >= 3 && ovl_after_restart == (320u | 24u << 16) &&
+          ovl_bytes_ok && M.ovl_wh == 0,
+          "overlay: a restart puts the last whole strip up, not the half "
+          "drawn next one");
     vpc_stop(&V);
 
     /* 2d. stage 8b's PCM round trip (dev39): a block through the chip at

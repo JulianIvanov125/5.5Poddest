@@ -125,6 +125,7 @@ struct vp
     bool refresh;               /* after a seek: the picture at the target
                                    goes up even while paused */
     bool dropping;              /* skipping to the next key sample */
+    bool key_only;              /* vp_seek_key(): the key not posted yet */
     bool synced;                /* the lead has met a status since (re)start */
     int64_t drop_pts_us;        /* last sample posted when a drop began:
                                    status for it or earlier is stale */
@@ -165,6 +166,11 @@ uint32_t vp_key_before(const struct vp_key *keys, uint32_t nkeys,
 void vp_add_lateness(struct vp *p, int64_t pts_us, int64_t extra_us);
 
 uint32_t vp_seek(struct vp *p, int64_t target_us);
+
+/* The same for a stream decoded slower than real time, whose key is far
+   back: only the key's picture is shown, at once, and the next one is the
+   next key's, at its time. */
+uint32_t vp_seek_key(struct vp *p, int64_t target_us);
 
 /* No restart: the samples from where the engine is up to target_us go out
    unshown, as a seek's way from its key does (dev42: a resume a little

@@ -1450,9 +1450,26 @@ static void chip_report(struct vpc *v, bool refused)
    session (re)started */
 static void still_reset(struct vpc *v)
 {
-    v->shown_wall_us = v->be->port->now_us();
+    v->shown_wall_us = v->decoded_wall_us = v->be->port->now_us();
     v->still_mark = v->eng.stats.posted;
     v->still_data_mark = v->stats.data_waits;
+}
+
+static int64_t frame_us(const struct vpc *v)
+{
+    return v->eng.frame_us ? v->eng.frame_us : 33333;
+}
+
+/* A picture's decode time as STATUS says; before that by its size: above
+   320 wide the frames are in SDRAM (a 5.5G, 2026-12-29: 634x480 took about
+   70 ms) */
+static int64_t work_us(const struct vpc *v)
+{
+    if (v->work_avg_us)
+        return v->work_avg_us;
+    return v->hdr.width > 320
+           ? (int64_t)((v->hdr.width + 15) / 16) * ((v->hdr.height + 15) / 16)
+             * VPC_WORK_BIG_MB_US : VPC_WORK_GUESS_US;
 }
 
 /* How long the image takes from a seek's key to its target (decoded,
@@ -1462,8 +1479,7 @@ static void still_reset(struct vpc *v)
 /* the same from a picture at from_us on (no key: the engine decodes on) */
 static int64_t catchup_from(struct vpc *v, int64_t from_us, int64_t target_us)
 {
-    int64_t per = v->work_avg_us ? v->work_avg_us : VPC_WORK_GUESS_US;
-    int64_t fr = v->eng.frame_us ? v->eng.frame_us : 33333, s_us;
+    int64_t per = work_us(v), fr = frame_us(v), s_us;
 
     if (from_us >= target_us)
         return 0;
@@ -1483,6 +1499,34 @@ static int64_t catchup_us(struct vpc *v, int64_t target_us)
     if (v->eng.paused || record(v, k, &s) < 0)
         return 0;
     return catchup_from(v, s.pts_us, target_us);
+}
+
+/* The engine to target_us.  Too slow to catch up and the key far back: its
+   picture now, the next key's at its time, instead of seconds of nothing. */
+static void seek_engine(struct vpc *v, int64_t target_us)
+{
+    int64_t per = work_us(v), fr = frame_us(v);
+    struct mp4_sample s;
+
+    if (4 * per >= 3 * fr &&
+        record(v, vp_key_before(v->keys, v->nkeys, target_us), &s) == 0 &&
+        (target_us - s.pts_us) / fr * per > VPC_CATCHUP_MAX_US)
+        vp_seek_key(&v->eng, target_us);
+    else
+        vp_seek(&v->eng, target_us + catchup_us(v, target_us));
+}
+
+/* Is a dropped GOP's end, the next key, still to come (or due less than
+   VPC_STILL_US ago)?  The picture rightly stands until then. */
+static bool waits_for_key(const struct vpc *v, int64_t audio_us)
+{
+    uint32_t k;
+
+    if (!v->eng.dropping || v->bvp.in_flight)
+        return false;
+    for (k = 0; k < v->nkeys && v->keys[k].index < v->eng.posted; k++)
+        ;
+    return k == v->nkeys || v->keys[k].pts_us + VPC_STILL_US > audio_us;
 }
 
 /* No picture and nothing posted: is the next record to post more than
@@ -1564,7 +1608,7 @@ static void recover(struct vpc *v, int why)
     {
         int64_t at = v->audio_us + (v->eng.paused ? 0 : v->boot_us);
 
-        vp_seek(&v->eng, at + catchup_us(v, at));
+        seek_engine(v, at);
         still_reset(v);
     }
 }
@@ -1627,7 +1671,12 @@ static int status(struct vpc *v)
             v->status_tag = 0;
             v->stats.statuses++;
             if (rc == HP_OK)
+            {
+                /* pictures still come out of the decoder, shown or not */
+                if (n >= 7 && r[6] != v->st_words[6])
+                    v->decoded_wall_us = v->be->port->now_us();
                 memcpy(v->st_words, r, 4 * (n < 16 ? n : 16));
+            }
             /* the first-use check's live invalidation: a decode error or
                a concealed block (not a refused stream: the file's, not
                the unit's) */
@@ -1839,7 +1888,7 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
                 give_up(v, rc);
                 return v->state;
             }
-            vp_seek(&v->eng, audio_us + catchup_us(v, audio_us));
+            seek_engine(v, audio_us);
             still_reset(v);
             return v->state;
         }
@@ -1867,6 +1916,12 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
                 recover(v, rc);
             return v->state;
         }
+        if (v->ovl_owed)
+        {
+            v->ovl_owed--;
+            if (v->ovl_w && ovl_apply(v) >= 0)
+                v->ovl_owed = 0;
+        }
         if (garbled(v))
         {
             /* only another parameter set would end it, and the stream has
@@ -1881,7 +1936,7 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
                 return v->state;
             }
             v->resync = false;
-            vp_seek(&v->eng, audio_us + catchup_us(v, audio_us));
+            seek_engine(v, audio_us);
             still_reset(v);
             return v->state;
         }
@@ -1930,7 +1985,9 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
                    step 2: the seek went back to a key 90 pictures away,
                    its first picture 512 ms late, and a GOP dropped);
                    past it, a seek is the shorter way */
-                if (k < v->eng.posted)
+                if (v->eng.dropping || v->eng.key_only)
+                    ;           /* on to the next key, as before the pause */
+                else if (k < v->eng.posted)
                 {
                     say(v, "video: resumed past the pictures (ms), "
                         "decoding on", (long)((audio_us - last) / 1000),
@@ -1956,7 +2013,7 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
         {
             v->resync = false;
             v->fresh = false;
-            vp_seek(&v->eng, audio_us + catchup_us(v, audio_us));
+            seek_engine(v, audio_us);
             still_reset(v);
         }
         if (!vp_tick(&v->eng, audio_us, &v->st) &&
@@ -1996,13 +2053,18 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
         }
         else if (!v->resync &&
                  v->be->port->now_us() - v->shown_wall_us > VPC_STILL_US &&
+                 v->be->port->now_us() - v->decoded_wall_us > VPC_STILL_US &&
+                 !waits_for_key(v, audio_us) &&
                  (v->eng.stats.posted >= v->still_mark + 3 ||
                   stream_behind(v, audio_us)))
         {
             /* records went out and the picture stood still, or none could
                go out and the stream fell behind the audio (day 4c: the
                old rule counted posts only, so a session whose posts had
-               stopped stood still for good): say where the session is,
+               stopped stood still for good); a decoder that is only slow,
+               or a wait for the next key after a drop, is no fault (a
+               5.5G, 2026-12-29: three restarts from the same far key, and
+               the film was given up): say where the session is,
                then start again where the audio is */
             v->stats.stills++;
             if (v->eng.stats.posted < v->still_mark + 3)
@@ -2054,6 +2116,8 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
             return v->state;
         }
         if (playing && !v->eng.paused && v->still_reload_at &&
+            v->be->port->now_us() - v->decoded_wall_us >
+                VPC_STILL_RELOAD_US / 2 &&
             (int32_t)(v->be->port->now_us() - v->still_reload_at) >= 0)
         {
             /* the restart didn't help (session 30: a stall a pause didn't
@@ -2074,7 +2138,7 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
             {
                 int64_t at = audio_us + v->boot_us;
 
-                vp_seek(&v->eng, at + catchup_us(v, at));
+                seek_engine(v, at);
             }
             still_reset(v);
             return v->state;
@@ -2122,7 +2186,7 @@ enum vpc_state vpc_tick(struct vpc *v, int64_t audio_us, bool playing,
            and a GOP's tail is dropped, as at start before the pre-roll) */
         if (playing)
             audio_us += v->boot_us;
-        vp_seek(&v->eng, audio_us + catchup_us(v, audio_us));
+        seek_engine(v, audio_us);
         still_reset(v);
         say(v, "video: awake", (long)(audio_us / 1000), 0);
         *wait_ms = 10;
@@ -2142,7 +2206,7 @@ void vpc_seek(struct vpc *v, int64_t audio_us)
     if (v->state == VPC_PLAYING)
     {
         v->fresh = false;
-        vp_seek(&v->eng, audio_us + catchup_us(v, audio_us));
+        seek_engine(v, audio_us);
         still_reset(v);
         v->seek_wall_us = v->be->port->now_us() | 1;
         v->seek_waits = v->eng.stats.push_waits;
@@ -2189,13 +2253,32 @@ int vpc_overlay_slide(struct vpc *v, uint32_t x, uint32_t y, uint32_t w,
         v->ovl_h = h > VPC_PANEL_H - y ? VPC_PANEL_H - y : h;
         v->ovl_src = src;
         v->ovl_pitch = pitch;
+        if (v->ovl_keep && v->ovl_w * v->ovl_h <= VPC_OVL_KEEP_PX)
+        {
+            /* our own copy: a restart puts the strip up again while the
+               shell may be half way through drawing the next one (on the
+               other core, behind its cache: a scrub showed torn strips) */
+            uint32_t r;
+
+            for (r = 0; r < v->ovl_h; r++)
+                memcpy(v->ovl_keep + r * v->ovl_w, src + r * pitch,
+                       2 * v->ovl_w);
+            v->ovl_src = v->ovl_keep;
+            v->ovl_pitch = v->ovl_w;
+        }
     }
     else
         v->ovl_w = v->ovl_h = 0;
     /* asleep or between sessions: the next OPEN puts it up */
     if (!live)
         return 0;
-    return ovl_apply_slide(v, slide);
+    {
+        int rc = ovl_apply_slide(v, slide);
+
+        /* the port was busy: vpc_tick sends it again */
+        v->ovl_owed = rc < 0 && v->ovl_w ? VPC_OVL_TRIES : 0;
+        return rc;
+    }
 }
 
 int vpc_overlay(struct vpc *v, uint32_t x, uint32_t y, uint32_t w,

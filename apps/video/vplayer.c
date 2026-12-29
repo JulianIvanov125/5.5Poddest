@@ -163,6 +163,7 @@ struct vblock
     bool failed_here;           /* #340: the loop stopped and failed it */
     uint32_t prog_at;           /* day 4c: the last progress line (port us) */
     uint8_t mem[VPC_MEM_SIZE + 8];
+    uint16_t ovl_px[VPC_OVL_KEEP_PX] __attribute__((aligned(4)));
     uint8_t stack[STACK_SIZE] __attribute__((aligned(8)));
 };
 
@@ -2122,6 +2123,7 @@ bool vplayer_start(const char *path)
     source.window_records = sim_video_window();
 #endif
     nk = vpc_init(&B->core, &source, &backend, B->mem, sizeof(B->mem));
+    B->core.ovl_keep = B->ovl_px;
     B->core.sd_check = sd_check || sd_diag;
     B->core.sd_whole = sd_diag;
     B->core.wire.pace = port_mode & VPLAYER_PORT_PACE ? VPLAYER_PACE_HW : 0;

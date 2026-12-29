@@ -191,6 +191,17 @@ fi
     cat "$TMP/vpcore.log"; exit 1; }
 grep -v '^ok  ' "$TMP/vpcore.log" | grep -v '^     ' || true
 
+# films decoded slower than real time with keys 8.3 s apart (x264's default)
+FAR=build/video/mp4/far_keys.mp4
+[ -f "$FAR" ] || ffmpeg -v error -y -f lavfi -t 40 \
+    -i testsrc=size=320x240:rate=30 -f lavfi -t 40 \
+    -i sine=frequency=440:sample_rate=44100 -c:v libx264 -profile:v baseline \
+    -pix_fmt yuv420p -b:v 700k -g 250 -keyint_min 250 -sc_threshold 0 \
+    -c:a aac "$FAR"
+"$TMP/test_vpcore" --far "$FAR" >"$TMP/far.log" 2>&1 || {
+    cat "$TMP/far.log"; exit 1; }
+tail -1 "$TMP/far.log"
+
 # sitting 4g: the index window's slides against storage that powers off
 # (vpcore.c win_ahead), on a 48 s clip with a 512-record window
 # shellcheck disable=SC2086
