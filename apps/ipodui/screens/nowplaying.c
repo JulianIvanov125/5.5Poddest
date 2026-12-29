@@ -245,6 +245,9 @@ struct np_scr {
     bool art_defer;             /* the placeholder is up; the read is
                                    the next pass (disk asleep), or the
                                    art thread's (npf: a track's cover) */
+    bool art_old;               /* the last track's image stays up while the
+                                   new one is read (NP_OLD_WAIT at most) */
+    long art_old_t;             /* since when */
     long art_defer_t;           /* npf: when the request went out */
     int  art_w, art_h;
     artcache_key_t art_want;
@@ -871,6 +874,7 @@ static void art_placeholder(struct np_mem *m, bool book)
  * placeholder when the drive sleeps (a power-up on this thread then).
  * Returns true if the art area changed (draw_art() then). */
 #define NP_NPF_WAIT (5 * HZ)
+#define NP_OLD_WAIT (3 * HZ / 4)   /* then the placeholder */
 /* npfix: art reads in this np_tick pass (the slow-pass line's cause) */
 static unsigned char np_pass_art_reads;
 
@@ -901,11 +905,31 @@ static bool art_load(struct np_mem *m, bool may_defer)
             artcache_np_request(key);
             sc->art_defer_t = current_tick;
             sc->art_key = key;
+            if (sc->art_held && !sc->art_ph && !sc->art_legacy)
+            {
+                /* no blink: the image that is up stays for the moment the
+                 * read takes. Skipping on does not start the wait again */
+                if (!sc->art_old)
+                    sc->art_old_t = current_tick;
+                sc->art_old = true;
+                sc->art_pending = false;
+                sc->art_defer = true;
+                if (TIME_BEFORE(current_tick, sc->art_old_t + NP_OLD_WAIT))
+                    return false;
+            }
+            sc->art_old = false;
             sc->art_held = true;
             sc->art_pending = false;
             sc->art_defer = true;
             if (sc->art_ph && sc->art_ph_book == book && !sc->art_legacy)
                 return false;       /* already up */
+            art_placeholder(m, book);
+            return true;
+        }
+        else if (may_defer && sc->art_old
+                 && !TIME_BEFORE(current_tick, sc->art_old_t + NP_OLD_WAIT))
+        {
+            sc->art_old = false;    /* a slow read: the placeholder now */
             art_placeholder(m, book);
             return true;
         }
@@ -944,6 +968,7 @@ static bool art_load(struct np_mem *m, bool may_defer)
         return true;
     }
     sc->art_defer = false;
+    sc->art_old = false;
     showing_ph = sc->art_ph && sc->art_ph_book == book && !sc->art_legacy;
     t0 = now_us();
     (void)t0;                       /* trace only */
@@ -3582,7 +3607,7 @@ static int np_tick(struct ui_screen *s)
         wait = min_wait(wait, HZ);  /* look at the commit seq */
     if (sc->art_defer)              /* the deferred read: next pass; the
                                        art thread's: a look every HZ/10 */
-        wait = min_wait(wait, sc->art_key == m.t->art_key ? HZ / 10 : 1);
+        wait = min_wait(wait, sc->art_key == m.t->art_key ? HZ / 25 : 1);
     mem_put();
     return wait;
 }

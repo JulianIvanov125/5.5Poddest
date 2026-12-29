@@ -1310,6 +1310,67 @@ static volatile long npf_keep;      /* a requested copy: not replaced by a
 static volatile bool npf_fill;      /* review L5: a fill ended; one
                                        look-ahead (audio_next_track()) */
 
+/* The bundles read last, kept beside npf_buf: going back, or on through
+ * songs whose covers were shown or read ahead, takes no storage at all.
+ * A movable block (never read into: a bundle lands in npf_buf first, then
+ * one memcpy, no yield, copies it here). Without the block (no memory)
+ * everything works from npf_buf alone, as before. */
+#define NPC_SLOTS   8               /* x 51,752 B */
+#define NPC_BYTES   ALIGN_UP(ARTCACHE_NP_ONE_READ, 8)
+static struct npc_slot {
+    artcache_key_t key;             /* 0: empty */
+    int res, seq, usb, w, h;
+    size_t off;
+    unsigned long used;             /* the oldest is replaced */
+} npc[NPC_SLOTS];
+static int npc_h;
+static unsigned long npc_clock;
+
+static struct npc_slot *npc_find(artcache_key_t key)
+{
+    int i;
+
+    for (i = 0; npc_h > 0 && i < NPC_SLOTS; i++)
+        if (npc[i].key == key && npc[i].seq == commit_seq
+            && npc[i].usb == panel_seq)
+        {
+            npc[i].used = ++npc_clock;
+            return &npc[i];
+        }
+    return NULL;
+}
+
+/* builder thread: npf_buf's bundle (READY) into the slots */
+static void npc_store(void)
+{
+    struct npc_slot *s = &npc[0];
+    int i;
+
+    if (npc_h <= 0 || npf_seq != commit_seq || npf_usb != panel_seq)
+        return;
+    for (i = 0; i < NPC_SLOTS; i++)
+    {
+        if (npc[i].key == npf_key)
+        {
+            s = &npc[i];
+            break;
+        }
+        if (npc[i].used < s->used)
+            s = &npc[i];
+    }
+    if (npf_res == ARTCACHE_OK)
+        memcpy((char *)core_get_data(npc_h) + (s - npc) * NPC_BYTES,
+               npf_buf, ARTCACHE_NP_ONE_READ);
+    s->key = npf_key;
+    s->res = npf_res;
+    s->seq = npf_seq;
+    s->usb = npf_usb;
+    s->w = npf_w;
+    s->h = npf_h;
+    s->off = npf_off;
+    s->used = ++npc_clock;
+}
+
 static void npf_post(void)
 {
     art_post(ART_Q_NP);             /* one in the queue at most */
@@ -1348,12 +1409,12 @@ static void np_serve(void)
             return;
         npf_fill = false;
         if (!disk || !(audio_status() & AUDIO_STATUS_PLAY)
-            || TIME_BEFORE(current_tick, npf_keep))
+            || (npc_h <= 0 && TIME_BEFORE(current_tick, npf_keep)))
             return;
         id3 = audio_next_track();
         want = id3 ? artcache_key_for_id3(id3) : 0;
         why = "next";
-        if (!want)
+        if (!want || npc_find(want))
             return;
     }
     if (npf_state == NPF_READY && npf_key == want && npf_seq == commit_seq
@@ -1382,6 +1443,9 @@ static void np_serve(void)
         npf_req = 0;
         npf_keep = current_tick + 2 * HZ;
     }
+    npc_store();
+    if (npf_fill && npc_h > 0)
+        npf_post();                 /* the look-ahead a request came before */
     UPDATE_TRACE("art npf key=" KEYFMT " res=%d why=%s disk=%d ms=%ld",
                  KEYARG(want), res, why, (int)disk,
                  (current_tick - t0) * 1000 / HZ);
@@ -1391,9 +1455,31 @@ static void np_serve(void)
 int artcache_np_take(artcache_key_t key, struct bitmap *bm, void *buf,
                      size_t bufsize)
 {
+    struct npc_slot *s;
     int res;
 
-    if (!key || !npf_buf || npf_state != NPF_READY || npf_key != key
+    if (!key || !npf_buf)
+        return ARTCACHE_NP_NOTYET;
+    s = npc_find(key);
+    if (s)
+    {
+        res = s->res;
+        if (res == ARTCACHE_OK)
+        {
+            if (bufsize < ARTCACHE_NP_ONE_READ || !bm)
+                return ARTCACHE_ERR;
+            memcpy(buf, (char *)core_get_data(npc_h) + (s - npc) * NPC_BYTES,
+                   ARTCACHE_NP_ONE_READ);
+            memset(bm, 0, sizeof(*bm));
+            bm->width = s->w;
+            bm->height = s->h;
+            bm->format = FORMAT_NATIVE;
+            bm->data = (unsigned char *)buf + s->off;
+        }
+        UPDATE_TRACE("art npf take key=" KEYFMT " res=%d", KEYARG(key), res);
+        return res;
+    }
+    if (npf_state != NPF_READY || npf_key != key
         || npf_seq != commit_seq || npf_usb != panel_seq)
         return ARTCACHE_NP_NOTYET;
     res = npf_res;
@@ -2667,6 +2753,18 @@ static void fill_event(unsigned short id, void *data)
         sim_disk_active_until = 1;
 #endif
     if (art_thread_id && npf_buf)
+    {
+        npf_fill = true;
+        npf_post();
+    }
+}
+
+/* the next track's tags are in (storage is up: they were just read): its
+ * cover now, not only once the whole buffer is full */
+static void next_id3_event(unsigned short id, void *data)
+{
+    (void)id; (void)data;
+    if (art_thread_id && npf_buf && npc_h > 0)
     {
         npf_fill = true;
         npf_post();
@@ -10375,6 +10473,7 @@ bool artcache_reserve(void)
         dec_h = stack_h = 0;
         return false;
     }
+    npc_h = core_alloc(NPC_SLOTS * NPC_BYTES);  /* <= 0: done without */
     core_pin(stack_h);              /* a running thread's stack */
     blk = (uint8_t *)ALIGN_UP((uintptr_t)core_get_data(stack_h), 8);
     bw = (struct bwork *)blk;
@@ -10399,6 +10498,7 @@ bool artcache_reserve(void)
     add_event(SYS_EVENT_USB_INSERTED, usb_event);
     add_event(BUFFER_EVENT_FILL_DONE, fill_event);  /* npf (the sim: and
                                                        its disk model) */
+    add_event(PLAYBACK_EVENT_NEXTTRACKID3_AVAILABLE, next_id3_event);
     add_event(PLAYBACK_EVENT_STOP_OR_PAUSE, idle_event);
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, npr_track_event);
     queue_init(&art_queue, true);   /* receives USB / power-off broadcasts */
