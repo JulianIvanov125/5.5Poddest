@@ -450,6 +450,97 @@ static void stream_read_sample_to_chunk(stream_t *stream, uint32_t *first_chunk,
     stream_skip(stream, 4);
 }
 
+/* The decoder's own memory, allocated after the tables */
+#define DECODER_KEEP    (96 * 1024)
+
+/* The whole chunk table in little memory (m4a.h, packed[]), from the start
+ * of an stco's or co64's entries. False: it doesn't fit either, or a chunk
+ * has no or more than 3 samples, or chunks go back in the file; the stream
+ * is then where it was, and the memory free again. */
+static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
+{
+    demux_res_t *res = qtmovie->res;
+    int32_t start = stream_tell(qtmovie->stream), end;
+    uint32_t nmarks = (n + M4A_MARK_CHUNKS - 1) / M4A_MARK_CHUNKS;
+    uint32_t i, k, last = 0, run_first = 0, first, count = 0, next_count;
+    size_t len = 0, size;
+    chunk_mark_t c;
+    uint8_t *p;
+
+    /* with every chunk's place known a seek is exact to a chunk: the sizes
+     * of the samples are not needed */
+    if (res->sample_byte_sizes
+        && (void *)res->time_to_sample < (void *)res->sample_byte_sizes)
+        codec_malloc_trim(res->sample_byte_sizes, 0);
+    else if (res->sample_byte_sizes)
+        return false;
+    res->sample_byte_sizes = NULL;
+
+    res->marks = codec_malloc(nmarks * sizeof(*res->marks));
+    if (!res->marks)
+        return false;
+    size = codec_malloc_left();
+    size = size > DECODER_KEEP ? size - DECODER_KEEP : 0;
+    p = size ? codec_malloc(size) : NULL;
+    if (!p)
+        goto no;
+
+    /* the places; the samples' two bits stay 0 */
+    for (i = 0; i < n; i++)
+    {
+        uint32_t high = wide ? stream_read_uint32(qtmovie->stream) : 0;
+        uint32_t offset = stream_read_uint32(qtmovie->stream);
+        uint32_t v = offset - last;
+
+        if (high || offset < last || v >= 1u << 30 || len + 5 > size)
+            goto no;
+        last = offset;
+        for (v <<= 2; v >= 0x80; v >>= 7)
+            p[len++] = v & 0x7f;
+        p[len++] = v | 0x80;
+    }
+    end = stream_tell(qtmovie->stream);
+
+    /* the samples of each chunk, and the marks */
+    res->packed = p;
+    res->packed_len = len;
+    memset(&c, 0, sizeof(c));
+    stream_seek(qtmovie->stream, res->sample_to_chunk_offset);
+    stream_read_sample_to_chunk(qtmovie->stream, &first, &next_count);
+    for (i = 1, k = 1; k <= n; k++)
+    {
+        while (first == k && first > run_first)
+        {
+            run_first = first;
+            count = next_count;
+            if (i++ < res->num_sample_to_chunks)
+                stream_read_sample_to_chunk(qtmovie->stream, &first,
+                                            &next_count);
+        }
+        if (count < 1 || count > 3)
+        {
+            res->packed = NULL;
+            goto no;
+        }
+        p[c.pos] |= count;
+        m4a_next_chunk(res, &c);
+        if ((k - 1) % M4A_MARK_CHUNKS == 0)
+            res->marks[(k - 1) / M4A_MARK_CHUNKS] = c;
+    }
+    res->num_marks = nmarks;
+    res->chunk = res->marks[0];
+    codec_malloc_trim(p, len);
+    stream_seek(qtmovie->stream, end);
+    DEBUGF("packed %u chunks in %u bytes\n", (unsigned)n, (unsigned)len);
+    return true;
+
+no:
+    codec_malloc_trim(res->marks, 0);
+    res->marks = NULL;
+    stream_seek(qtmovie->stream, start);
+    return false;
+}
+
 /* An stco, or a co64 if wide (upstream 2676854a3a, hand-ported: an
  * 8-byte offset is kept as 4 bytes as it is read; one past 4 GB, which
  * no audio on FAT32 can have, becomes 0xffffffff). */
@@ -468,6 +559,20 @@ static bool read_chunk_stco(qtmovie_t *qtmovie, size_t chunk_len, bool wide)
 
     numentries = stream_read_uint32(qtmovie->stream);
     size_remaining -= 4;
+
+    /* a video's chunks must all be known (m4a.h) */
+    if (numentries > M4A_MARK_CHUNKS && ci->id3->length > 0
+        && qtmovie->res->num_sample_to_chunks > 0
+        && numentries * sizeof(*qtmovie->res->lookup_table) + DECODER_KEEP
+           > codec_malloc_left()
+        && read_packed_chunks(qtmovie, numentries, wide))
+    {
+        size_remaining -= numentries * (wide ? 8 : 4);
+        qtmovie->res->sample_byte_sizes_offset = 0;
+        if (size_remaining)
+            stream_skip(qtmovie->stream, size_remaining);
+        return true;
+    }
 
     uint8_t accuracy_divider = 1;
     uint32_t fit_numentries = numentries;
