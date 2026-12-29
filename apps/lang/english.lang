@@ -29098,6 +29098,40 @@
     ipodui: "Japanese, Korean and Chinese characters: Noto Sans CJK, used under the SIL Open Font License."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_MUSIC_VIDEOS
+  desc: iPod UI shell, Videos menu row and Music Videos header
+  user: core
+  <source>
+    *: none
+    ipodui: "Music Videos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Music Videos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Music Videos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_MUSIC_VIDEOS
+  desc: iPod UI shell, Music Videos list: the one row when there are none
+  user: core
+  <source>
+    *: none
+    ipodui: "No Music Videos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "No Music Videos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "No Music Videos"
+  </voice>
+</phrase>
 # ----- END 0.9.0 package I -----
 #
 # ===== end of the 0.9.0 package blocks =====

@@ -161,6 +161,8 @@ enum lib_cat {
      * Video rows play through ui_video_play() (screens/video.h), never
      * lib_play()'s audio playlist. */
     LIB_MOVIES, LIB_TVSHOWS, LIB_TVSEASONS, LIB_TVEPISODES,
+    /* as LIB_MOVIES (which leaves them out): videos under 15 minutes */
+    LIB_MUSICVIDEOS,
 #endif
 };
 #define LIB_ANY (-1)

@@ -155,7 +155,10 @@ static const char *shown_label(const char *l, bool show)
 /* -- video lists (HAVE_BCMFW_VIDEO) ---------------------------------------- */
 
 #ifdef HAVE_BCMFW_VIDEO
-static bool is_movies(const struct browse *b) { return b->cat == LIB_MOVIES; }
+static bool is_movies(const struct browse *b)
+{
+    return b->cat == LIB_MOVIES || b->cat == LIB_MUSICVIDEOS;
+}
 static bool is_tvshows(const struct browse *b) { return b->cat == LIB_TVSHOWS; }
 static bool is_seasons(const struct browse *b)
 {
@@ -227,6 +230,10 @@ static const char *browse_label(int row, void *data, char *buf, size_t len)
     struct browse *b = data;
     int i = lib_idx(b, row);
 
+#ifdef HAVE_BCMFW_VIDEO
+    if (empty_state(b) && b->cat == LIB_MUSICVIDEOS)
+        return str(LANG_IPODUI_NO_MUSIC_VIDEOS);
+#endif
     if (empty_state(b))
         return str(is_movies(b) ? LANG_IPODUI_NO_MOVIES
                                 : LANG_IPODUI_NO_TV_SHOWS);
@@ -811,6 +818,7 @@ static bool open_child(struct ui_screen *s, struct browse *b, int row)
             a.title = buf;
             break;
         case LIB_MOVIES:
+        case LIB_MUSICVIDEOS:
         case LIB_TVEPISODES:
             return false;               /* plays */
 #endif

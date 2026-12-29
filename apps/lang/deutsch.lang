@@ -29017,3 +29017,37 @@
     ipodui: "Japanische, koreanische und chinesische Schriftzeichen: Noto Sans CJK, verwendet unter der SIL Open Font License."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_MUSIC_VIDEOS
+  desc: iPod UI shell, Videos menu row and Music Videos header
+  user: core
+  <source>
+    *: none
+    ipodui: "Music Videos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Musikvideos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Musikvideos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_MUSIC_VIDEOS
+  desc: iPod UI shell, Music Videos list: the one row when there are none
+  user: core
+  <source>
+    *: none
+    ipodui: "No Music Videos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Keine Musikvideos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Keine Musikvideos"
+  </voice>
+</phrase>
