@@ -379,12 +379,12 @@ static void verr_show(struct ui_screen *s, int e)
 
 #define PREP_FG LCD_RGBPACK(235, 235, 240)  /* its text (also the tests') */
 
-/* The first play on a unit checks the video chip first (vplayer.h
- * vplayer_check_due(), about a second, once per unit and video image):
- * "Preparing Video..." on the video's black, in the list font, centred.
- * The player keeps this frame over its test pictures (vcheck.h: a
- * full-panel overlay) until the film's first picture replaces it. */
-static void preparing_draw(void)
+/* The start's own frame, on the video's black: "Preparing Video..." in the
+ * list font, centred, while a file's index is built (its first play: 10 to
+ * 20 s for a film); nothing but the black for the video chip's check
+ * (vplayer.h vplayer_check_due(), about a second), whose sessions each
+ * clear the panel: a text there blinked. */
+static void preparing_draw(bool text, bool due)
 {
     const char *s = str(LANG_IPODUI_VIDEO_PREPARING);
     int w = 0, h = 0;
@@ -393,14 +393,19 @@ static void preparing_draw(void)
     lcd_set_viewport(NULL);
     lcd_set_background(LCD_BLACK);
     lcd_clear_display();
-    lcd_setfont(ui_theme->font_ui);
-    lcd_set_drawmode(DRMODE_FG);
-    lcd_set_foreground(PREP_FG);
-    font_getstringsize((const unsigned char *)s, &w, &h, ui_theme->font_ui);
-    lcd_putsxy((LCD_WIDTH - w) / 2, (LCD_HEIGHT - h) / 2, s);
-    lcd_set_drawmode(DRMODE_SOLID);
+    if (text)
+    {
+        lcd_setfont(ui_theme->font_ui);
+        lcd_set_drawmode(DRMODE_FG);
+        lcd_set_foreground(PREP_FG);
+        font_getstringsize((const unsigned char *)s, &w, &h,
+                           ui_theme->font_ui);
+        lcd_putsxy((LCD_WIDTH - w) / 2, (LCD_HEIGHT - h) / 2, s);
+        lcd_set_drawmode(DRMODE_SOLID);
+    }
     lcd_update();
-    UPDATE_TRACE("video preparing due=%d", 1);
+    (void)due;                              /* the trace only */
+    UPDATE_TRACE("video preparing due=%d text=%d", due, text);
 }
 
 /* -- the strip ------------------------------------------------ */
@@ -819,8 +824,12 @@ void ui_video_play(const char *path, int tc_idx)
      * track's resume point (the track-finish handler) */
     if (audio_status())
         audio_stop();
-    if (vplayer_check_due())
-        preparing_draw();                   /* the check runs in the start */
+    {
+        bool due = vplayer_check_due(), text = vplayer_index_due(path);
+
+        if (due || text)
+            preparing_draw(text, due);      /* both run in the start */
+    }
     vplayer_start_at(elapsed);
     ok = vplayer_start(path);               /* first: contract 1 */
     memset(&vs, 0, sizeof(vs));

@@ -160,9 +160,12 @@ void vplayer_vclk_totals(uint64_t *mhz_ms, uint64_t *lvl10_ms,
 #define VPLAYER_VCHECK_STREAM   ROCKBOX_DIR "/vcheck.bin"
 /* The next vplayer_start() runs the check (the image's clock token opens
    the fast clock, this unit has no token for the image, and the test
-   stream is there): the shell shows "Preparing video..." first.  Reads
+   stream is there): the shell clears to black first.  Reads
    the small token file; no write. */
 bool vplayer_check_due(void);
+/* The next vplayer_start() builds this file's index first (a long film:
+   10 to 20 s): the shell shows "Preparing Video..." */
+bool vplayer_index_due(const char *path);
 /* A bench or device-test play (devbench.c around each step, devbcm.c's
  * stage 6): the first-use check is skipped, logged, so the step measures
  * the player itself (sitting 4b: the check ran inside stage 6) */

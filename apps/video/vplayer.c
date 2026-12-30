@@ -421,6 +421,22 @@ int vplayer_check_reset(void)
     return rc;
 }
 
+static uint32_t file_mtime(const char *path);
+
+/* The start builds the .vix (open_index) if there is none */
+bool vplayer_index_due(const char *path)
+{
+    char vix[MAX_PATH];
+    int fd = open(path, O_RDONLY), rc;
+
+    if (fd < 0)
+        return false;           /* the start says why */
+    rc = vix_path(VIX_DIR, path, ffilesize(fd), file_mtime(path), vix,
+                  sizeof(vix));
+    close(fd);
+    return rc >= 0 && !file_exists(vix);
+}
+
 bool vplayer_check_due(void)
 {
     const char *why;
@@ -905,13 +921,16 @@ static int be_check(struct bvp *b)
     io.sums = vcheck_sums;
     io.close_flags = sd_idle_once ? HP_CLOSE_SDRAM_IDLE : 0;
     sd_idle_once = false;
-    /* the shell's frame ("Preparing video...") over the test pictures */
-    io.screen = (const uint16_t *)FBADDR(0, 0);
-#ifdef HAVE_FE_FB_HANDOFF
-    if (lcd_fb_cross())
-        io.screen = (const uint16_t *)lcd_fb_read(0, 0);
-#endif
-    io.pitch = LCD_FBWIDTH;
+    /* black over the test pictures: every session of the check clears the
+       panel, and a text there went and came with each (a 5.5G, 2026-12-30:
+       "Preparing Video..." blinked up to five times) */
+    {
+        static const uint16_t black[VCHECK_PANEL_W]
+            __attribute__((aligned(4)));
+
+        io.screen = black;
+        io.pitch = 0;           /* the one row for every row */
+    }
 #ifdef SIMULATOR
     /* tests (ipodui-p19-vcheck): /.rockbox/.sim_vcheck_band makes the
        top band's switch fall back, .sim_vcheck_bad every picture from
