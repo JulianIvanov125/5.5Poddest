@@ -146,8 +146,8 @@
 #define BAR_W       (LCD_WIDTH - 2 * BAR_X)
 #define BAR_H       8
 #define BAR_Y       (STRIP_Y + 18)
-#define GROUND_TOP  60          /* the strip's greys, 0..255 */
-#define GROUND_BOT  12
+#define GROUND      32          /* the strip's greys, 0..255 */
+#define GROUND_EDGE 80
 
 #define VOL_SHOW    (2 * HZ)    /* the volume bar's life after a click */
 #define OV_SHOW     (4 * HZ)    /* playing: the overlay's life after a key */
@@ -418,31 +418,15 @@ static void put_text(int x, int y_base, int align, const char *s)
     lcd_putsxy(align < 0 ? x - w : x, y_base - h, s);
 }
 
-/* The strip's ground: grey, darker downwards.  The panel has only six
- * greys between its ends, which showed as stripes: dithered 2 x 2. */
+/* The strip's ground: one grey under a lit edge.  The panel has only six
+ * greys between the ends a gradient would have here, and they showed as
+ * stripes, dithered 2 x 2 too (a 5.5G, 2026-12-30). */
 static void draw_ground(void)
 {
-    static const uint8_t level[2][2] = { { 1, 5 }, { 7, 3 } };
-    int x, y;
-
-    for (y = 0; y < STRIP_H; y++)
-    {
-        int v = GROUND_TOP - (GROUND_TOP - GROUND_BOT) * y / (STRIP_H - 1);
-        fb_data *d = FBADDR(0, STRIP_Y + y);
-        fb_data px[2];
-
-        for (x = 0; x < 2; x++)
-        {
-            int k = (v >> 3) + ((v & 7) >= level[y & 1][x]);
-
-            px[x] = FB_SCALARPACK(LCD_RGBPACK(k << 3, k << 3, k << 3));
-        }
-        for (x = 0; x < LCD_WIDTH; x += 2)
-        {
-            d[x] = px[0];
-            d[x + 1] = px[1];
-        }
-    }
+    lcd_set_foreground(LCD_RGBPACK(GROUND, GROUND, GROUND));
+    lcd_fillrect(0, STRIP_Y, LCD_WIDTH, STRIP_H);
+    lcd_set_foreground(LCD_RGBPACK(GROUND_EDGE, GROUND_EDGE, GROUND_EDGE));
+    lcd_hline(0, LCD_WIDTH - 1, STRIP_Y);
 }
 
 /* Now Playing's materials for a dark ground: a recessed track in a frame,
