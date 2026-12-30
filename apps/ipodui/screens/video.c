@@ -70,7 +70,7 @@
  *   wheel         volume (np_pb_volume_step), with the volume bar in the
  *                 strip, playing or paused (2 s after the last turn).
  *   SELECT        the bottom-strip overlay (progress, elapsed,
- *                 remaining, chapter ticks); a second SELECT puts the wheel
+ *                 remaining); a second SELECT puts the wheel
  *                 on the scrubber, a third gives it back to the volume.
  *                 Playing, it fades 4 s after the last key (the 7G's
  *                 overlay); paused, it stays.
@@ -430,9 +430,9 @@ static void draw_ground(void)
 }
 
 /* Now Playing's materials for a dark ground: a recessed track in a frame,
- * the fill a blue gel with its light on top */
-static void draw_bar(int fill_px, const struct audiobook_chapters *ab,
-                     unsigned long length)
+ * the fill a blue gel with its light on top.  No chapter ticks: a film has
+ * dozens (40 in one), which cut the bar into pieces */
+static void draw_bar(int fill_px)
 {
     static const uint8_t gel[BAR_H][3] = {
         { 176, 208, 255 }, { 144, 188, 252 }, { 120, 170, 246 },
@@ -459,17 +459,6 @@ static void draw_bar(int fill_px, const struct audiobook_chapters *ab,
             lcd_set_foreground(LCD_RGBPACK(groove[i], groove[i],
                                            groove[i]));
             lcd_hline(BAR_X + MAX(fill_px, 0), BAR_X + BAR_W - 1, BAR_Y + i);
-        }
-    }
-    if (ab && length)
-    {
-        lcd_set_foreground(LCD_RGBPACK(200, 200, 205));
-        for (i = 0; i < ab->chapter_count; i++)
-        {
-            unsigned long ms = ab_ch_start(ab, i);
-            if (ms > 0 && ms < length)
-                lcd_vline(BAR_X + (int)((uint64_t)ms * BAR_W / length),
-                          BAR_Y, BAR_Y + BAR_H - 1);
         }
     }
 }
@@ -506,7 +495,6 @@ static void draw_strip_pixels(void)
     unsigned long length = id3 ? id3->length : 0;
     unsigned long pos = vs.strip == ST_SCRUB ? vs.scrub_ms
                                              : pos_ms();
-    const struct audiobook_chapters *ab = NULL;
     char buf[16];
     int px;
 
@@ -528,18 +516,16 @@ static void draw_strip_pixels(void)
         /* the speakers either side say it is the volume (the 7G's) */
         np_px fg = LCD_RGBPACK(235, 235, 240);
 
-        draw_bar(np_pb_volume_pct() * BAR_W / 100, NULL, 0);
+        draw_bar(np_pb_volume_pct() * BAR_W / 100);
         put_glyph(NPG_SPEAKER, BAR_X - 8, -1, fg, fg);
         put_glyph(NPG_SPEAKER_WAVES, BAR_X + BAR_W + 6, 1, fg, fg);
         return;
     }
-    if (id3 && id3->audiobook && id3->audiobook->chapter_count > 0)
-        ab = id3->audiobook;
     pos = MIN(pos, length ? length : pos);
     vs.shown_sec = (long)(pos / 1000);
     px = length ? (int)((uint64_t)pos * BAR_W / length) : 0;
     vs.shown_px = px;
-    draw_bar(px, ab, length);
+    draw_bar(px);
     if (vs.strip == ST_SCRUB)           /* the scrubber's diamond */
         put_glyph(NPG_DIAMOND, BAR_X + px, 0, LCD_RGBPACK(235, 235, 240),
                   LCD_RGBPACK(0x14, 0x44, 0x96));
