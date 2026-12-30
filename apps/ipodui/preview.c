@@ -73,6 +73,7 @@
 #include "ipodui/uilog.h"
 #include "ipodui/material.h"
 #include "ipodui/np_playback.h"
+#include "ipodui/np_draw.h"             /* the composed card's slant */
 #include "ipodui/drift_jobs.h"
 #include "ipodui/art_bcm.h"
 #include "ipodui/litmiss.h"
@@ -1399,9 +1400,10 @@ const struct ui_preview_ops ui_preview_videos = {
  *     panelpool.pak): the same picture, its window read straight into
  *     the offscreen panel (np-art-quality);
  *  3. else (an album played since the last precompute is in no panel
- *     set) its 55 px list thumbnail scaled up, bilinear -- soft: the
- *     only flat image the art cache keeps for every album;
- *  4. else the plain panel (never empty, never another album's cover).
+ *     set) Now Playing's own card, its slant taken out again: 142 px of
+ *     cover on the panel's 240, and mostly in RAM already;
+ *  4. else its 55 px list thumbnail scaled up, bilinear -- soft;
+ *  5. else the plain panel (never empty, never another album's cover).
  * Storage (8b-4a M1): read when it may be (stopped, or awake). Asleep,
  * only a row the user just highlighted wakes it, once per cover; a
  * track change in the background draws plain (or keeps the right cover)
@@ -1440,13 +1442,17 @@ static void np_io(uint64_t key)
  * bank, the set read), so a panel built outside it shows; "pool"
  * (ipodui-np-artq-pool), the shown set misses here and the default set
  * in artcache_panel_window(), so only the pool can answer; "built"
- * (ipodui-np-sharp-*), only npcover.pak can */
+ * (ipodui-np-sharp-*), only npcover.pak can; "card", no panel at all, but
+ * Now Playing's card (the other values never draw it: their stand-in is
+ * the thumbnail) */
 static int np_knob(void)
 {
     const char *v = getenv("IPODUI_NP_NO_PANEL");
 
     if (!v)
         return 0;
+    if (!strcmp(v, "card"))
+        return 3;
     return strcmp(v, "shown") && strcmp(v, "pool") && strcmp(v, "built")
            ? 1 : 2;
 }
@@ -1502,7 +1508,7 @@ static bool np_panel_draw(const struct ui_panel *p, uint64_t key)
         pv.np_deferred = true;
         return false;
     }
-    if (NP_KNOB() == 1)
+    if (NP_KNOB() & 1)
         return false;
     dst = p->vp->buffer->fb_ptr;
     np_io(key);
@@ -1522,9 +1528,88 @@ static bool np_panel_draw(const struct ui_panel *p, uint64_t key)
     return r == ARTCACHE_OK;
 }
 
-/* 3: the album's flat cover from the art cache's only other per-album
- * flat image, its 55 x 55 list thumbnail (Now Playing's own art is the
- * composed card), scaled up to fill the panel the way a cover fills it
+/* 3: the cover as Now Playing's composed card has it (137 columns, 119 to
+ * 135 px high), back on a flat 240 x 240, the centre 160 columns, bilinear
+ * along and between the card's columns. From the covers in RAM, or, 'io',
+ * its file. Behind the offscreen panel, as 4 below. */
+static bool np_card_draw(const struct ui_panel *p, uint64_t key, bool io)
+{
+    struct bitmap bm;
+    fb_data *dst, *buf;
+    const fb_data *img;
+    int r, x, y, c = 0;
+
+    if (!p->offscreen)
+    {
+        pv.np_deferred = true;
+        return false;
+    }
+    if (NP_KNOB() && NP_KNOB() != 3)
+        return false;               /* the tests' thumbnail scenes */
+    dst = p->vp->buffer->fb_ptr;
+    buf = dst + UI_PANEL_W * UI_PANEL_H;
+    r = artcache_np_take(key, &bm, buf, UI_STRIP_SIZE - PANEL_SIZE);
+    if (r == ARTCACHE_NP_NOTYET && io)
+    {
+        np_io(key);
+        r = artcache_get(key, ARTCACHE_NOWPLAYING, &bm, buf,
+                         UI_STRIP_SIZE - PANEL_SIZE);
+        lcd_set_viewport(p->vp);    /* the read may have run other code */
+    }
+    if (r != ARTCACHE_OK || bm.width != NP_COMPOSED_W
+        || bm.height != NP_COMPOSED_H)
+        return false;
+    img = (const fb_data *)bm.data;
+    for (x = 0; x < UI_PANEL_W; x++)
+    {
+        /* the box column of this panel column, 1/256 px, and the card's
+         * columns either side of it */
+        int u = (2 * (x + (UI_PANEL_H - UI_PANEL_W) / 2) + 1)
+                * NP_SLANT_BOX * 128 / UI_PANEL_H - 128;
+        int k, u0, u1, wx;
+        long v[2], dv[2], lo[2], hi[2];
+
+        while (c < NP_SLANT_W - 2 && np_slant_u256(c + 1) <= u)
+            c++;
+        u0 = np_slant_u256(c);
+        u1 = np_slant_u256(c + 1);
+        wx = u <= u0 || u1 <= u0 ? 0 : MIN((u - u0) * 32 / (u1 - u0), 32);
+        for (k = 0; k < 2; k++)
+        {
+            long top = np_slant_top256(c + k) - NP_COMPOSED_Y * 256;
+            long h = np_slant_h256(c + k);
+
+            /* 16.16 rows of the card; inside its antialiased edges */
+            dv[k] = (h << 8) / UI_PANEL_H;
+            v[k] = (top << 8) + dv[k] / 2 - 32768;
+            lo[k] = ((top + 255) >> 8) << 16;
+            hi[k] = (((top + h) >> 8) - 1) << 16;
+        }
+        for (y = 0; y < UI_PANEL_H; y++)
+        {
+            uint32_t s[2], t;
+
+            for (k = 0; k < 2; k++)
+            {
+                long at = MIN(MAX(v[k], lo[k]), hi[k]);
+                int wy = (at >> 11) & 31;
+                const fb_data *q = img + (at >> 16) * NP_COMPOSED_W + c + k;
+                uint32_t a = q[0], b = wy ? q[NP_COMPOSED_W] : q[0];
+
+                a = (a | a << 16) & 0x07e0f81f;
+                b = (b | b << 16) & 0x07e0f81f;
+                s[k] = ((a * (32 - wy) + b * wy) >> 5) & 0x07e0f81f;
+                v[k] += dv[k];
+            }
+            t = ((s[0] * (32 - wx) + s[1] * wx) >> 5) & 0x07e0f81f;
+            dst[y * UI_PANEL_W + x] = t | t >> 16;
+        }
+    }
+    return true;
+}
+
+/* 4: the album's flat cover from the art cache's only other per-album
+ * flat image, its 55 x 55 list thumbnail, scaled up to fill the panel the way a cover fills it
  * (240 x 240, the centre 160 columns), bilinear. Read into the strip
  * behind the offscreen panel (a highlight's arrival holds the strip)
  * and drawn once per arrival, never per frame: 38,400 px of RGB565
@@ -1653,6 +1738,10 @@ static int np_cover_draw(const struct ui_panel *p, const void *arg,
     }
     else if (may && np_panel_draw(p, key))
         UPDATE_TRACE("panel nowplaying window key=%08lx%08lx",
+                     (unsigned long)(key >> 32),
+                     (unsigned long)(key & 0xffffffffu));
+    else if (key && np_card_draw(p, key, may))
+        UPDATE_TRACE("panel nowplaying card key=%08lx%08lx",
                      (unsigned long)(key >> 32),
                      (unsigned long)(key & 0xffffffffu));
     else if (may && np_art_draw(p, key))

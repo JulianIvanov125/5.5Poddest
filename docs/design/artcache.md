@@ -298,7 +298,7 @@ int artcache_panel_get(int i, struct bitmap *bm, void *buf, size_t size);
 
 ## 13. The Now Playing row's sharp cover (`npcover.pak`, np-sharp)
 
-**Owner, 2026-10-24:** "Keep the stretched if it's worse, but make sure the sharp is queued." The main menu's Now Playing row shows the playing album's 300 px panel when one is built: in the shown set, in `panels.pak`'s default set or in the pool (`artcache_panel_window()`). An album played since the last precompute is in none of them, so the row stretches the 55 px thumbnail. That stand-in stays, and a sharp panel for that album is now queued and rendered in the background.
+**Owner, 2026-10-24:** "Keep the stretched if it's worse, but make sure the sharp is queued." The main menu's Now Playing row shows the playing album's 300 px panel when one is built: in the shown set, in `panels.pak`'s default set or in the pool (`artcache_panel_window()`). An album played since the last precompute is in none of them, so the row shows Now Playing's composed card with its slant taken out (`np_card_draw()`, 142 px of cover on 240, from the covers in RAM when they have it), and only without that card stretches the 55 px thumbnail. That stand-in stays, and a sharp panel for that album is now queued and rendered in the background.
 
 - **File.** `npcover.pak` uses `panels.pak`'s layout (a 1 KB front, then 300 × 300 slots of 180,224 B, the pixels and then the tag), with its own magic (`ARTNPC_MAGIC`, "IAPC") and at most two slots: 1 KB + 2 × 180,224 B = 361,472 B on disk. The entries run most recent first, so a new render takes a free slot or the oldest entry's slot (`artnpc_slot()` and `artnpc_put()` in `artfmt.c`; host tests in `tests/artcache/test_artfmt.c`).
 - **Writes.** A render is written in place, in this order:
