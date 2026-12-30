@@ -347,7 +347,7 @@ int artcache_panel_get(int i, struct bitmap *bm, void *buf, size_t size);
 The panel sets hold at most 160 covers (32 + `ARTPOOL_ENTS`). In a larger library most playing albums had none, and on battery section 13's render never runs while a song plays, so the main menu's Now Playing row kept a stretched stand-in.
 
 - **Files.** `panelall.pak` has `panels.pak`'s slots after an unused 1 KB front. `panelall.idx` holds one 32-byte `struct every_ent` per slot (key, tag time, source signature, state, CRC). 180,224 B an album: 440 albums take about 76 MB, `EVERY_MAX` (4,096) 704 MB.
-- **When.** `run_every()` follows the pool in the same pass and has its rules: only in a maintenance window (`regroup_window()`), `EVERY_STEP` (128) covers a pass, and only with at least 1 GB free (`pool_cap()`).
+- **When.** `run_every()` follows the pool in the same pass: `EVERY_STEP` (128) covers a pass, only with at least 1 GB free (`pool_cap()`), in a maintenance window (`regroup_window()`). On solid storage it also runs whenever the user is idle (the screen dark), while a song plays too (`every_window()`), with the gaps between albums that the other playing work keeps.
 - **Writes.** The slot first (the old tag cleared, pixels, tag, fsync), then its entry (fsync). A cut in between leaves the entry missing or out of date, so the slot is built again. Readers check the slot's tag.
 - **Changes.** An album keeps its slot. It is rebuilt when its tag time or its thumbnail record's source signature differs from the entry's. Slots of albums that are gone stay until the entries outnumber the albums two to one (plus 64); then both files are built again.
 - **Readers.** `artcache_panel_window()` looks here third, before `npcover.pak`; `npr_have()` too.

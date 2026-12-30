@@ -85,6 +85,7 @@
 #include "ipodui/simclock.h"            /* art_decode_spin (npfix) */
 #endif
 #include "backlight.h"
+#include "ata.h"                        /* ata_disk_isssd() */
 #include "devstats.h"   /* Fit-3 step 0: empty unless HAVE_DEVSTATS */
 
 /* Tunables (artcache.md §8) */
@@ -392,6 +393,9 @@ static const char *blocked(void);
 static bool art_q_waiting(void);
 static bool regroup_owed;               /* #92: panels.pak not grouped */
 static bool pool_owed;                  /* #100: the pool's top-up */
+static bool every_owed;                 /* panelall.pak: covers to build */
+static bool every_window(void);
+static bool work_due(void);
 static bool rot_boot_done;              /* #100: this boot's rotation */
 static bool rot_no_pool;                /* P18 Q8: no panels.pak to rotate */
 static volatile bool rot_ready;         /* the builder waits, no pass owed:
@@ -2828,6 +2832,7 @@ void artcache_note_idle(void)
 {
     tagcache_quiet_kick();          /* P19 19-1a: the windows' idle edge */
     if (art_thread_id && (idle_wait || chapters_owed || books_owed
+                          || (every_owed && every_window())
                           || (npr_key && npr_place())))
         art_post(ART_Q_IDLE);
     park_wake();                    /* review L5 */
@@ -2901,7 +2906,7 @@ static void idle_event(unsigned short id, void *data)
     (void)id; (void)data;
     if (art_thread_id && (gc_owed || chapters_owed || books_owed
                           || chap_later || idle_wait
-                          || ((regroup_owed || pool_owed) && regroup_window())
+                          || work_due()
                           || sig_due() || (npr_key && npr_place())))
         art_post(ART_Q_IDLE);
     park_wake();                    /* review L5: a pause or stop */
@@ -2931,7 +2936,7 @@ void artcache_maint_poll_stopped(void)
 {
     static bool was;
     bool now = art_thread_id
-               && (((regroup_owed || pool_owed) && regroup_window()) || sig_due());
+               && (work_due() || sig_due());
 
     if (now && !was)
         art_post(ART_Q_IDLE);
@@ -2941,7 +2946,7 @@ void artcache_maint_poll_stopped(void)
 /* #92/#90: maintenance the builder owes a window (the regroup) */
 bool artcache_maint_owed(void)
 {
-    return regroup_owed || sig_owed || pool_owed;
+    return regroup_owed || sig_owed || pool_owed || every_owed;
 }
 
 /* #100: maint_poll() (once a second, any audio state): a rotation due
@@ -7333,6 +7338,26 @@ static void npr_run(struct bwork *w)
  * start), as the signature fill's */
 static long pool_fail_input = -1, pool_fail_pause = -2;
 
+/* Where panelall.pak may be built: the maintenance window, and on solid
+ * storage any time the user is idle (the screen dark), song or no song,
+ * as run_panels() works: there is no disk to keep spinning, and a library
+ * has its covers within its first hour. */
+#define EVERY_BOOT_TICKS (30*HZ)
+
+static bool every_window(void)
+{
+    return regroup_window()
+           || (ata_disk_isssd() && !sleep_hold && user_idle()
+               && TIME_AFTER(current_tick, (long)EVERY_BOOT_TICKS));
+}
+
+/* a job's window is open and it has work */
+static bool work_due(void)
+{
+    return ((regroup_owed || pool_owed) && regroup_window())
+           || (every_owed && every_window());
+}
+
 static bool pool_window_failed(void)
 {
     return last_input == pool_fail_input
@@ -7675,9 +7700,11 @@ static int run_every(struct bwork *w)
     int first = 0, got, i, n_ent, albums = 0, built = 0, ev = 0;
     bool taken = false, owed = false, stop = false;
 
-    if (pool_owed || pool_window_failed()
-        || pool_cap() < ARTPOOL_ENTS)
-        return 0;                   /* the pool first; no room */
+    if (pool_owed && regroup_window())
+        return 0;                   /* the pool first */
+    every_owed = false;
+    if (pool_window_failed() || pool_cap() < ARTPOOL_ENTS)
+        return 0;                   /* not this window; no room */
     n_ent = every_count(w);
     if (n_ent < 0)
         return 0;
@@ -7706,20 +7733,23 @@ static int run_every(struct bwork *w)
             if (slot >= EVERY_MAX)
                 continue;
             stop = true;            /* unless this one gets built */
-            if (built == EVERY_STEP || !regroup_window() || !io_ok())
+            if (built == EVERY_STEP || !every_window() || !io_ok())
             {
                 owed = true;
                 break;
             }
-            if (!taken && (maint_wanted() || maint_active()))
-                break;              /* that job's publish asks for a pass */
-            if (!taken && (!maint_take(MAINT_PANELS, 0)
-                           || (audio_status() && !maint_fits(0))))
+            if (!taken && regroup_window())
             {
-                pool_window_fail();
-                break;
+                if (maint_wanted() || maint_active())
+                    break;          /* that job's publish asks for a pass */
+                if (!maint_take(MAINT_PANELS, 0)
+                    || (audio_status() && !maint_fits(0)))
+                {
+                    pool_window_fail();
+                    break;
+                }
+                taken = true;
             }
-            taken = true;
             rc = every_build(w, t, &r, slot);
             if (rc == -2)
                 owed = true;
@@ -7730,7 +7760,9 @@ static int run_every(struct bwork *w)
                 built++;
                 if (slot == (uint32_t)n_ent)
                     n_ent++;
-                ev = pump(0);
+                /* a song plays: the gap between albums, and the wait
+                 * while the user is on */
+                ev = taken ? pump(0) : wait_ready(true);
                 owed = ev != 0;
                 stop = owed;
             }
@@ -7747,7 +7779,7 @@ static int run_every(struct bwork *w)
         npc_seq += 2;
         owed = true;
     }
-    pool_owed = owed;
+    every_owed = owed;
     if (built)
         ui_log("art", "every built=%d n=%d owed=%d", built, n_ent,
                (int)owed);
@@ -10074,7 +10106,7 @@ static void art_thread(void)
             && ((gc_owed && !playing())
                 || (chap_later && maint_window_open()
                     && !maint_declined(MAINT_CHAPTERS))
-                || ((regroup_owed || pool_owed) && regroup_window())
+                || work_due()
                 || sig_due()
                 || ((chapters_owed || books_owed) && !art_hold())))
         {
@@ -10084,10 +10116,10 @@ static void art_thread(void)
              * are up to date: no source I/O) */
             want = true;
             /* npfix: why a pass follows (device log) */
-            ui_log("art", "again owed gc=%d chl=%d rg=%d pool=%d sig=%d "
+            ui_log("art", "again owed gc=%d chl=%d rg=%d pool=%d ev=%d sig=%d "
                    "ch=%d bk=%d", (int)gc_owed, (int)chap_later,
-                   (int)regroup_owed, (int)pool_owed, (int)sig_owed,
-                   (int)chapters_owed, (int)books_owed);
+                   (int)regroup_owed, (int)pool_owed, (int)every_owed,
+                   (int)sig_owed, (int)chapters_owed, (int)books_owed);
             UPDATE_TRACE("art build resume %s", "stopped");
         }
         /* #100: the panel sets' rotation, at a natural disk wake only
@@ -10250,7 +10282,7 @@ int sim_art_builder_idle(long timeout_ms)
             && !(gc_owed && !playing())
             && !(chap_later && maint_window_open()
                     && !maint_declined(MAINT_CHAPTERS))
-            && !((regroup_owed || pool_owed) && regroup_window())
+            && !work_due()
             && !sig_due()
             && !((chapters_owed || books_owed) && !art_hold()))
             return 1;
