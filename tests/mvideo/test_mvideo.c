@@ -60,8 +60,25 @@ static void list(int cat, const char *want, const char *src)
             if (!strcmp(src, "file")) CHECK(lib_art_key(v, i) != 0, "no poster key for %s", b); } }
     CHECK(!strcmp(got, want), "%s cat %d: got '%s' want '%s'", src, cat, got, want); lib_close(v);
 }
+/* each artist's own videos, with the whole list's posters */
+static void artists(const char *want, const char *src)
+{
+    struct lib_filter f = LIB_FILTER_ANY; char got[300] = "", b[300];
+    int i, j, k, v = lib_open(LIB_MVARTISTS, &f), a, w;
+    CHECK(v > 0, "%s: artists %d", src, v); if (v <= 0) return;
+    f = (struct lib_filter)LIB_FILTER_ANY; a = lib_open(LIB_MUSICVIDEOS, &f);
+    for (i = 0; i < lib_count(v); i++) { strcat(got, lib_label(v, i, b, sizeof b)); strcat(got, ":");
+        f.artist = lib_id(v, i); w = lib_open(LIB_MUSICVIDEOS, &f);
+        for (j = 0; j < lib_count(w); j++) { strcat(got, lib_label(w, j, b, sizeof b)); strcat(got, ";");
+            k = lib_find(a, lib_id(w, j)); CHECK(k >= 0 && lib_art_key(w, j) == lib_art_key(a, k), "%s: poster of %s", src, b);
+            if (!strcmp(src, "file")) CHECK(lib_art_key(w, j) != 0, "no poster key for %s", b); }
+        lib_close(w); strcat(got, "|"); }
+    CHECK(!strcmp(got, want), "%s artists: got '%s' want '%s'", src, got, want); lib_close(a); lib_close(v);
+}
 static void all(const char *src)
 {
+    char want[99]; snprintf(want, sizeof want, "A:Clip;|%s:Клип;|", lib_unknown_artist);
+    artists(want, src);
     list(LIB_MUSICVIDEOS, "Clip;Клип;", src); list(LIB_MOVIES, "Edge;Film;NoLen;", src);
     list(LIB_TVSHOWS, "Show;", src); list(LIB_SONGS, "Song;", src);
 }

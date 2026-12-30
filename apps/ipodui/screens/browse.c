@@ -136,7 +136,7 @@ struct browse {
 _Static_assert(sizeof(struct browse) <= UI_ARENA_B_BROWSE, "browse: arena bound");
 
 static const short all_lang[] = { -1, LANG_IPODUI_ALL_SONGS,
-                                   LANG_IPODUI_ALL_ALBUMS };
+                                   LANG_IPODUI_ALL_ALBUMS, LANG_ALL };
 
 /* An untagged artist / album row: the language string, not library.c's
  * sort key (library.h). A show with no name (stored empty, brief 3.2 M7)
@@ -162,6 +162,10 @@ static bool is_movies(const struct browse *b)
 {
     return b->cat == LIB_MOVIES || b->cat == LIB_MUSICVIDEOS;
 }
+static bool is_mvartists(const struct browse *b)
+{
+    return b->cat == LIB_MVARTISTS;
+}
 static bool is_tvshows(const struct browse *b) { return b->cat == LIB_TVSHOWS; }
 static bool is_seasons(const struct browse *b)
 {
@@ -173,6 +177,7 @@ static bool is_vepisodes(const struct browse *b)
 }
 #else
 #define is_movies(b)    false
+#define is_mvartists(b) false
 #define is_tvshows(b)   false
 #define is_seasons(b)   false
 #define is_vepisodes(b) false
@@ -183,7 +188,8 @@ static int lib_rows(const struct browse *b);
 /* Movies / TV Shows with nothing in them: one row says so. */
 static bool empty_state(const struct browse *b)
 {
-    return (is_movies(b) || is_tvshows(b)) && lib_rows(b) == 0;
+    return (is_movies(b) || is_tvshows(b) || is_mvartists(b))
+           && lib_rows(b) == 0;
 }
 
 static struct browse *state(struct ui_screen *s)
@@ -234,7 +240,7 @@ static const char *browse_label(int row, void *data, char *buf, size_t len)
     int i = lib_idx(b, row);
 
 #ifdef HAVE_BCMFW_VIDEO
-    if (empty_state(b) && b->cat == LIB_MUSICVIDEOS)
+    if (empty_state(b) && (b->cat == LIB_MUSICVIDEOS || is_mvartists(b)))
         return str(LANG_IPODUI_NO_MUSIC_VIDEOS);
 #endif
     if (empty_state(b))
@@ -791,6 +797,10 @@ static bool open_child(struct ui_screen *s, struct browse *b, int row)
         /* "All Songs" / "All Albums": same filter, one level down */
         if (b->all == UI_ALL_SONGS)
             a.cat = LIB_SONGS;
+#ifdef HAVE_BCMFW_VIDEO
+        else if (b->all == UI_ALL_VIDEOS)
+            a.cat = LIB_MUSICVIDEOS;
+#endif
         else
         {
             a.cat = LIB_ALBUMS;
@@ -865,6 +875,10 @@ static bool open_child(struct ui_screen *s, struct browse *b, int row)
             snprintf(buf, sizeof(buf), str(LANG_IPODUI_SEASON_N), id);
             a.title = buf;
             break;
+        case LIB_MVARTISTS:
+            a.cat = LIB_MUSICVIDEOS;
+            a.f.artist = id;
+            break;
         case LIB_MOVIES:
         case LIB_MUSICVIDEOS:
         case LIB_TVEPISODES:
@@ -931,7 +945,8 @@ static enum ui_result browse_input(struct ui_screen *s,
 
             if (in->long_press && !in->release)
             {
-                if (i >= 0 && b->view > 0)
+                /* an artist of music videos: nothing to queue */
+                if (i >= 0 && b->view > 0 && !is_mvartists(b))
                 {
                     ui_qscroll_reset(&b->qs);
                     open_hold(b, i);

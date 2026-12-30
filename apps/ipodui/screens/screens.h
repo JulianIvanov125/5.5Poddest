@@ -34,6 +34,7 @@ enum ui_browse_all {
     UI_ALL_NONE = 0,
     UI_ALL_SONGS,               /* "All Songs": the songs of every row */
     UI_ALL_ALBUMS,              /* "All Albums": the albums of every row */
+    UI_ALL_VIDEOS,              /* "All": every artist's music videos */
 };
 
 /* What a browse screen shows. Passed to ui_push(&ui_browse_screen, arg);
