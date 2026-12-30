@@ -131,8 +131,10 @@ NP_STATIC_ASSERT(sizeof(fb_data) == sizeof(np_px));
 #define MQ_CAP          1200
 #define MQ_DELAY        HZ
 #define MQ_PAUSE        HZ
-#define MQ_STEP_TICKS   5
-#define MQ_STEP_PX      2               /* 40 px/s */
+/* 33 px/s, a pixel at a time: at 2 px a step the letters' 1 to 2 px stems
+ * showed twice on the slow panel and flickered (a 5.5G, 2026-12-30) */
+#define MQ_STEP_TICKS   3
+#define MQ_STEP_PX      1
 #define GLYPH_Y         24              /* repeat / shuffle, y 23-37 */
 #define GLYPH_R         312
 #define GLYPH_GAP       6
