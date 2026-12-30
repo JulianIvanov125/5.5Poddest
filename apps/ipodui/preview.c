@@ -55,6 +55,7 @@
 #include "lcd.h"
 #include "audio.h"
 #include "storage.h"
+#include "ata.h"                    /* ata_disk_isssd() */
 #include "backlight.h"
 #include "core_alloc.h"
 #include "logf.h"
@@ -285,6 +286,14 @@ static bool disk_awake(void)
 static bool storage_ok(void)
 {
     return !audio_status() || disk_awake();
+}
+
+/* The Now Playing row's rule: solid storage has no platters to spare, so
+ * the lit row reads the new song's cover at once (one read a song); a hard
+ * drive waits for its next wake */
+static bool np_storage_ok(void)
+{
+    return storage_ok() || (ata_disk_isssd() && is_backlight_on(false));
 }
 
 static void push_panel(const char *kind)
@@ -1407,10 +1416,11 @@ const struct ui_preview_ops ui_preview_videos = {
  * Storage (8b-4a M1): read when it may be (stopped, or awake). Asleep,
  * only a row the user just highlighted wakes it, once per cover; a
  * track change in the background draws plain (or keeps the right cover)
- * and reads at the next natural wake (ui_panel_tick()). */
+ * and reads at the next natural wake (ui_panel_tick()); on solid storage
+ * at once (np_storage_ok()). */
 static bool np_may_read(uint64_t key, bool user)
 {
-    if (storage_ok())
+    if (np_storage_ok())
         return true;
     if (!user || pv.np_woke == key)
     {
@@ -1442,7 +1452,8 @@ static void np_io(uint64_t key)
  * bank, the set read), so a panel built outside it shows; "pool"
  * (ipodui-np-artq-pool), the shown set misses here and the default set
  * in artcache_panel_window(), so only the pool can answer; "built"
- * (ipodui-np-sharp-*), only npcover.pak can; "card", no panel at all, but
+ * (ipodui-np-sharp-*), only npcover.pak can; "all", only panelall.pak
+ * (every album's) can; "card", no panel at all, but
  * Now Playing's card (the other values never draw it: their stand-in is
  * the thumbnail) */
 static int np_knob(void)
@@ -1454,7 +1465,7 @@ static int np_knob(void)
     if (!strcmp(v, "card"))
         return 3;
     return strcmp(v, "shown") && strcmp(v, "pool") && strcmp(v, "built")
-           ? 1 : 2;
+           && strcmp(v, "all") ? 1 : 2;
 }
 #define NP_KNOB()   np_knob()
 #else
@@ -2885,8 +2896,8 @@ int ui_panel_tick(void)
      * cross-fade) -- one volatile read a pass */
     if (pv.sched.want.ops == &ui_preview_nowplaying && !pv.sched.pending
         && (np_pb_track() != pv.np_track
-            || (pv.np_deferred && (storage_ok() || pv.np_user))
-            || (pv.np_sharp_wait && storage_ok()
+            || (pv.np_deferred && (np_storage_ok() || pv.np_user))
+            || (pv.np_sharp_wait && np_storage_ok()
                 && artcache_npcover_seq() != pv.np_sharp_seq)))
     {
         /* a track change, or a deferred read once the disk woke on its
