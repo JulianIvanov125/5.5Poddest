@@ -29,6 +29,7 @@ cd "$(dirname "$0")"
 O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
 S=../../apps/ipodui/artcache.c
 sed -n '/^#define NPC_SLOTS/,/^static void npf_post(void)$/p' $S | sed '$d' > "$O/npc.inc"
+sed -n '/^static artcache_key_t np_ahead(void)/,/^}/p' $S > "$O/ahead.inc"
 sed -n '/^int artcache_np_take(/,/^}/p' $S > "$O/take.inc"
 ${CC:-cc} -g -Wall -Wextra -fsanitize=address,undefined -I"$O" test.c -o "$O/t"
 "$O/t"

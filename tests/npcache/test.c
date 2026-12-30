@@ -44,6 +44,29 @@ static long npf_keep;
 static void *core_get_data(int h) { (void)h; return block; }
 #include "npc.inc"
 #include "take.inc"
+/* the queue behind the playing song: [0] is the next one */
+struct mp3entry { artcache_key_t key; };
+static artcache_key_t queue[16];
+static int queued;
+static struct mp3entry next_id3;
+static struct mp3entry *audio_next_track(void)
+{
+    next_id3.key = queue[0];
+    return queued ? &next_id3 : NULL;
+}
+static artcache_key_t artcache_key_for_id3(struct mp3entry *e)
+{
+    return e->key;
+}
+static int playlist_ahead_ipodui(int steps, int32_t *slot)
+{
+    *slot = steps & 1 ? steps : -1;     /* a database queue's, a shuffle's */
+    return steps <= queued ? queued - steps : -1;
+}
+static int dbq_master(int32_t slot) { return slot; }
+static int lib_shuffle_entry(int after) { return queued - after; }
+static artcache_key_t lib_track_art_key(int step) { return queue[step - 1]; }
+#include "ahead.inc"
 static int bad;
 #define T(c) do { if (!(c)) { bad++; printf("FAIL %d: %s\n", __LINE__, #c); } } while (0)
 static void rd(artcache_key_t k, int res)
@@ -88,6 +111,25 @@ int main(void)
     for (i = 0; i <= 50; i++) T(take(i) == ARTCACHE_NP_NOTYET);
     rd(7, ARTCACHE_OK); T(take(7) == ARTCACHE_OK);
     panel_seq++; T(take(7) == ARTCACHE_NP_NOTYET);   /* USB */
+    /* the read-ahead: the nearest missing cover of the next NPC_AHEAD
+     * songs; songs without a cover and covers already here are passed */
+    for (queued = 0; queued < 9; queued++) queue[queued] = 100 + queued;
+    for (i = 0; i < NPC_AHEAD; i++)
+    {
+        T(np_ahead() == (artcache_key_t)(100 + i));
+        rd(100 + i, ARTCACHE_OK);
+    }
+    T(np_ahead() == 0);                     /* not the sixth */
+    for (i = 0; i < NPC_AHEAD; i++) T(take(100 + i) == ARTCACHE_OK);
+    memmove(queue, queue + 1, sizeof(queue) - sizeof(queue[0]));
+    queued--;
+    T(np_ahead() == 105);                   /* one song on: one more */
+    queue[4] = 0;
+    T(np_ahead() == 0);
+    queued = 2;
+    T(np_ahead() == 0);                     /* the queue ends */
+    queued = 0;
+    T(np_ahead() == 0);
     printf("npcache: %d failures\n", bad);
     free(npf_buf); free(out); free(block);
     return bad != 0;
