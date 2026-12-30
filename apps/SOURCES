@@ -200,6 +200,7 @@ ipodui/modules/alarms_mod.c
 ipodui/screens/alarms.c
 #endif
 ipodui/artblur.c
+ipodui/artshrink.c
 ipodui/artcache.c
 /* #225 S3: covers from the stock firmware's cover database (read only) */
 ipodui/syncart.c

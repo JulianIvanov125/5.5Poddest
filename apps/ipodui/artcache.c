@@ -65,6 +65,7 @@
 #include "ipodui/maint.h"
 #include "ipodui/header.h"            /* UI_BATT_RED_PCT */
 #include "ipodui/artblur.h"
+#include "ipodui/artshrink.h"         /* the thumbnail from the NP box */
 #include "ipodui/safefile.h"
 #include "ipodui/syncart.h"           /* #225 S3: synced covers */
 #include "mv.h"                     /* volume_size(): the pool's cap (Q9) */
@@ -797,11 +798,19 @@ struct bwork {
                                        nothing written, no CPU decode */
     bool ps_res_ok;                 /* ... and it is */
     artcache_key_t bcm_key;         /* the album's art key (np_write()) */
+    bool ps_bg;                     /* a panel nobody waits for on the BCM:
+                                       never the resident one */
 #endif
     size_t out_off;
     bool fit;                       /* decode to the fitted size (D10), no
                                        crop; the pixels at 'out_off' */
     struct artcache_fit fitted;     /* fit: the image (artcache_fit_rect) */
+    bool box_want;                  /* an album's thumbnail: shrunk from its
+                                       Now Playing box (thumb_from_box()) */
+    bool box_ok;                    /* ... and that box is in the decode
+                                       block ('fitted', 'out_off'), */
+    artcache_key_t box_key;         /* ... this album's: np_write() takes it
+                                       instead of a second decode */
     struct artalb_rec pset[ARTPANEL_SLOTS];     /* the panel set */
     int hint_seen;                  /* hint_seq at the last look */
     int hmiss_n, hmiss_at;          /* hinted keys not in the table */
@@ -4319,6 +4328,86 @@ static bool thumb_fitted(struct bwork *w, void *dbuf, int fd, off_t off,
     return true;
 }
 
+#ifdef HAVE_ART_BCM
+static int bcm_fit(struct bwork *w, void *dbuf, int fd, off_t off,
+                   unsigned long len, int type, int aaflags, int sw, int sh);
+#endif
+
+/* An album's thumbnail from its Now Playing box: the source is decoded
+ * once, to the box (142 px, on the BCM when it can), and shrunk here; the
+ * box stays in the decode block for np_write(), which used to decode the
+ * same file again. 1 done, 0 failed or deferred (as decode_run()'s
+ * false), -1 not this way: the thumbnail's own decode. */
+static int thumb_from_box(struct bwork *w, void *dbuf, int fd, off_t off,
+                          unsigned long len, int type, int aaflags,
+                          int sw, int sh)
+{
+    const struct artcache_dim box = artcache_sizes[ARTCACHE_NOWPLAYING];
+    const int W = w->tw, H = w->th;
+    const int fmt = FORMAT_NATIVE | FORMAT_DITHER | FORMAT_RESIZE;
+    struct artcache_fit f;
+    struct bitmap bm;
+    fb_data *out = (fb_data *)slot_buf(w), *pix;
+    uint8_t *end;
+    int rc = -1, y;
+
+    artcache_fit_rect(sw, sh, box.w, box.h, &w->fitted);
+    artcache_fit_rect(sw, sh, W, H, &f);
+    if (w->fitted.w < f.w || w->fitted.h < f.h)
+        return -1;
+#ifdef HAVE_ART_BCM
+    w->bcm = true;
+    w->bcm_key = w->syn_key;
+    rc = bcm_fit(w, dbuf, fd, off, len, type, aaflags, sw, sh);
+    w->bcm = false;
+    if (rc == 0)
+        return 0;
+#endif
+    if (rc < 0)
+    {
+        rc = img_decode(dbuf, &bm, fd, off, len, type, aaflags,
+                        w->fitted.w, w->fitted.h, fmt, NULL);
+        if (rc <= 0 || bm.width != w->fitted.w || bm.height != w->fitted.h)
+            return 0;
+        w->out_off = (char *)bm.data - (char *)dbuf;
+    }
+    pix = (fb_data *)((char *)dbuf + w->out_off);
+    end = (uint8_t *)(pix + w->fitted.w * w->fitted.h);
+    if (W - f.w <= 2 && H - f.h <= 2)
+    {
+        /* near square: the slot filled, the edge cropped, as below */
+        int dw = W, dh = H;
+
+        if ((long)sw * H >= (long)sh * W)
+            dw = ((long)sw * H + sh - 1) / sh;
+        else
+            dh = ((long)sh * W + sw - 1) / sw;
+        if (!artshrink(out, (dw - W) / 2, (dh - H) / 2, W, H, dw, dh, pix,
+                       w->fitted.w, w->fitted.h, art_gate_yield))
+            return -1;
+    }
+    else
+    {
+        /* on its blurred bars (thumb_fitted()), both after the box */
+        fb_data *mid = (fb_data *)end;
+        uint8_t *scratch = (uint8_t *)(mid + f.w * f.h);
+
+        if (scratch + ARTBLUR_SCRATCH(W, H) > (uint8_t *)dbuf + w->dec_bytes
+            || !artshrink(mid, 0, 0, f.w, f.h, f.w, f.h, pix, w->fitted.w,
+                          w->fitted.h, art_gate_yield))
+            return -1;
+        artblur_fill(out, W, H, mid, f.w, f.h, scratch, art_gate_yield);
+        for (y = 0; y < f.h; y++)
+            memcpy(out + (f.y + y) * W + f.x, mid + y * f.w,
+                   f.w * sizeof(fb_data));
+    }
+    w->box_ok = true;
+    w->box_key = w->syn_key;
+    UPDATE_TRACE("art thumb from box key=" KEYFMT " w=%d h=%d",
+                 KEYARG(w->box_key), w->fitted.w, w->fitted.h);
+    return 1;
+}
+
 /* --- panels, decoded in bands (#58) ------------------------------------ *
  * A 300 x 300 panel used to need a transient ~786 KB block (the whole
  * fill-size bitmap), so it could only be built while audio was stopped,
@@ -4971,8 +5060,10 @@ static int bcm_panel(struct bwork *w, void *dbuf, int fd, off_t off,
     }
     t1 = current_tick;
     /* the end state: the slot stays, the resident panel the drift and the
-     * Now Playing row BLIT (no read-back on their path) */
-    art_bcm_keep();
+     * Now Playing row BLIT (no read-back on their path); a panel built
+     * ahead is read back and freed */
+    if (!w->ps_bg)
+        art_bcm_keep();
     if (w->ps_resident)
     {
         art_bcm_release();
@@ -5111,6 +5202,12 @@ static bool decode_run(struct bwork *w, void *dbuf, int fd, off_t off,
         return true;
     }
 
+    /* 2 (an album's thumbnail): with its Now Playing box, one decode */
+    if (w->box_want && !w->stream && type == AA_TYPE_JPG
+        && (rc = thumb_from_box(w, dbuf, fd, off, len, type, aaflags, sw,
+                                sh)) >= 0)
+        return rc > 0;
+
     /* 2 (a thumbnail of non-square art, P6 owner): fitted on bars */
     if (!w->stream && thumb_fitted(w, dbuf, fd, off, len, type, aaflags,
                                      sw, sh, &rc))
@@ -5217,6 +5314,7 @@ static bool decode(struct bwork *w, int fd, off_t off, unsigned long len,
     int st = audio_status();
     bool ok;
 
+    w->box_ok = false;              /* the decode block is overwritten */
     /* stopped, or paused on the charger or with the user idle (short
      * bursts that let the disk sleep, owner 2026-10-19): never while
      * audio plays (#58) */
@@ -5872,7 +5970,10 @@ static bool np_write(struct bwork *w, artcache_key_t key, int fd, off_t off,
     w->bcm_key = key;
 #endif
     dbuf = core_get_data_pinned(w->dec);
-    ok = decode_pinned(w, dbuf, fd, off, len, type, aaflags);
+    /* the thumbnail's decode left the box here (thumb_from_box()) */
+    ok = (w->box_ok && w->box_key == key)
+         || decode_pinned(w, dbuf, fd, off, len, type, aaflags);
+    w->box_ok = false;              /* composed over, or never this one's */
     ART_PACE();
     /* the box's CRC: the same on either side (19-6; trace only) */
     if (ok)
@@ -5932,11 +6033,16 @@ static bool np_bundle(struct bwork *w, artcache_key_t key,
         return false;
     }
     w->syn_key = key;
-    fd = source_open(w, rec, &off, &len, &aaflags);
-    if (fd < 0)
-        return false;
-    ok = np_write(w, key, fd, off, len, artrec_src_type(rec), aaflags);
-    close(fd);
+    if (w->box_ok && w->box_key == key)
+        ok = np_write(w, key, -1, 0, 0, artrec_src_type(rec), 0);
+    else
+    {
+        fd = source_open(w, rec, &off, &len, &aaflags);
+        if (fd < 0)
+            return false;
+        ok = np_write(w, key, fd, off, len, artrec_src_type(rec), aaflags);
+        close(fd);
+    }
     if (!ok && !w->lit)
     {
         w->failed = true;
@@ -6007,6 +6113,7 @@ static int album_try(struct bwork *w, const struct artalb_rec *t,
     bool have_old, local_repair = false, io_err;
     int st;
 
+    w->box_ok = false;              /* only this album's own box counts */
     for (st = 0; st < ART_HINTS; st++)
         if (repair_keys[st] == t->key)
             local_repair = true;
@@ -6065,7 +6172,9 @@ static int album_try(struct bwork *w, const struct artalb_rec *t,
             chap_stale = true;      /* its chapter pass runs again */
     }
     ART_PACE();
+    w->box_want = true;
     st = source_decode(w, rec);
+    w->box_want = false;
     ART_PACE();
     if (st < 0 || (st == ARTREC_FAILED && !w->source_terminal))
     {
@@ -6496,7 +6605,20 @@ static int panel_stream(struct bwork *w, artcache_key_t key,
      * 200 px image when the track has none */
     w->panel_emb = true;
     w->syn_key = key;
+#ifdef HAVE_ART_BCM
+    /* a panel built ahead: the BCM's too when it is up and no playing
+     * album's panel would have to leave it (the CPU takes 1-2 s, 15 at
+     * worst); np-sharp marks its own (npr_decode_bcm()) */
+    w->ps_bg = !w->bcm && strcmp(path, F_NPCOVER) && !art_bcm_np_is_shown()
+               && (!art_bcm_resident_key() || !audio_status());
+    if (w->ps_bg)
+        w->bcm = true;
+#endif
     st = source_decode(w, r);
+#ifdef HAVE_ART_BCM
+    if (w->ps_bg)
+        w->bcm = w->ps_bg = false;
+#endif
     w->panel_emb = false;
     if (w->ps_io_err || w->lit)
         st = w->lit ? PANEL_DEFERRED : -1;
