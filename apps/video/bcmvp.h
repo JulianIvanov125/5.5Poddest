@@ -232,6 +232,12 @@ uint32_t bvp_unposted(const struct bvp *v);
    by its FEED alone, so the next one is written over the first of them. */
 void bvp_unpush(struct bvp *v);
 
+/* After bvp_open(), before the first packet: BVP_LEAD packets of one byte,
+   so that the stream begins past the lines the image's SDRAM probe wrote
+   (0 and 0x200), whose old bytes the image may still see. */
+#define BVP_LEAD 9              /* of 64 bytes: to 0x240 */
+void bvp_lead(struct bvp *v);
+
 /* Reads FIFO_RD and retires the packets the BCM has finished with. */
 int bvp_refresh(struct bvp *v);
 

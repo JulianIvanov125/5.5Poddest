@@ -842,6 +842,7 @@ static uint32_t open_mode(const struct vpc *v)
 static int open_now(struct vpc *v)
 {
     uint32_t m = open_mode(v);
+    int rc;
 
     v->need_params = true;
     v->anew = false;
@@ -849,7 +850,10 @@ static int open_now(struct vpc *v)
 
     if (m & HP_OPEN_SELFTEST)
         v->selftest_sent = true;
-    return bvp_open(&v->bvp, v->hdr.width, v->hdr.height, m);
+    rc = bvp_open(&v->bvp, v->hdr.width, v->hdr.height, m);
+    if (rc == HP_OK)
+        bvp_lead(&v->bvp);
+    return rc;
 }
 
 static uint32_t sdc_word(uint32_t off)

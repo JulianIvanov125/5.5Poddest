@@ -2101,6 +2101,18 @@ int main(int argc, char **argv)
           "check: the play gets a fresh image after it");
     vpc_stop(&V);
 
+    /* the lines the SDRAM probe wrote seen as they were before (a 5.5G,
+       2026-12-30: two films of two garbled or refused): nothing of the
+       stream is in them */
+    setup();
+    M.old_line = true;
+    st = run(30000, NULL);
+    check(st == VPC_DONE && W.bad_bytes == 0 && M.boots == 1 &&
+          V.stats.recoveries == 0,
+          "an old first line: the stream starts past it");
+    vpc_stop(&V);
+    M.old_line = false;
+
     /* every picture garbled (the check's leftovers, 2026-12-29): a fresh
        image, once if that helps, twice at most; an error now and then is
        the file's */

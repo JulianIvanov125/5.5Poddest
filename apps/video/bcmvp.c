@@ -622,6 +622,38 @@ int bvp_feed(struct bvp *v, int64_t pts_us, uint32_t flags)
     return 0;
 }
 
+/* The stream begins past the FIFO's first BVP_LEAD units.  The image's
+   SDRAM probe (sdram_up.h) writes a word at 0 and one at 0x200 and reads
+   them back, and the first packet's first 32 bytes were still that and an
+   earlier play's on a 5.5G (2026-12-30: a film refused as unsupported, or
+   its parameter sets lost and every picture garbled until a reload), though
+   the host read its own back.  The image takes packets from offset 0 on
+   only, so packets of one byte go there: too short for a start code, so
+   their bytes are never looked at.  A failure is left to the next call:
+   the stream then begins where the last one posted ends. */
+void bvp_lead(struct bvp *v)
+{
+    static const uint32_t none;
+    uint32_t i;
+
+    for (i = 0; i < BVP_LEAD; i++)
+    {
+        if (bvp_pkt_begin(v, 1))
+            return;
+        if (bvp_pkt_write(v, &none, 1))
+        {
+            bvp_pkt_abort(v);
+            return;
+        }
+        bvp_pkt_end(v);
+        if (bvp_feed(v, 0, 0))
+        {
+            bvp_unpush(v);
+            return;
+        }
+    }
+}
+
 /* ---- liveness ---------------------------------------------------------- */
 
 bool bvp_alive(struct bvp *v)
