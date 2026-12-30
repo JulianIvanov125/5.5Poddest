@@ -44,6 +44,8 @@ static bool mode_applies(const struct np_state *st, enum np_mode m)
         return st->scrub.length_ms > 0;
     case NP_SHUFFLE:
         return !st->is_audiobook;
+    case NP_REPEAT:
+        return st->repeat_ok && !st->is_audiobook;
     case NP_LYRICS:
         return st->has_lyrics;
     case NP_VIZ:
@@ -59,9 +61,12 @@ static bool mode_applies(const struct np_state *st, enum np_mode m)
 
 static enum np_mode next_mode(const struct np_state *st, enum np_mode m)
 {
-    /* NP_INFO sits before NP_VIZ in the cycle, after it in the enum */
+    /* NP_INFO sits before NP_VIZ in the cycle, after it in the enum;
+     * NP_REPEAT, the enum's last, after NP_SHUFFLE */
     do
         m = (m == NP_VIZ)     ? NP_NORMAL
+          : (m == NP_SHUFFLE) ? NP_REPEAT
+          : (m == NP_REPEAT)  ? NP_LYRICS
           : (m == NP_LYRICS)  ? NP_INFO
           : (m == NP_INFO)    ? NP_VIZ
           :                     (enum np_mode)(m + 1);
@@ -81,6 +86,8 @@ static void result_init(const struct np_state *st, struct np_result *r)
     r->rating_value = st->rating;
     r->shuffle_commit = false;
     r->shuffle_value = st->shuffle;
+    r->repeat_commit = false;
+    r->repeat_value = st->repeat;
 }
 
 /* Commit what the current mode has pending. 'drop_seek': the track
@@ -116,6 +123,15 @@ static void commit_mode(struct np_state *st, struct np_result *r,
             r->dirty |= NP_DIRTY_INFO;
         }
         st->shuffle_entry = st->shuffle;
+        break;
+    case NP_REPEAT:
+        if (st->repeat != st->repeat_entry)
+        {
+            r->repeat_commit = true;
+            r->repeat_value = st->repeat;
+            r->dirty |= NP_DIRTY_INFO;
+        }
+        st->repeat_entry = st->repeat;
         break;
     case NP_NORMAL:
     case NP_LYRICS:
@@ -154,6 +170,9 @@ static void enter_mode(struct np_state *st, struct np_result *r,
     case NP_SHUFFLE:
         st->shuffle_entry = st->shuffle;
         break;
+    case NP_REPEAT:
+        st->repeat_entry = st->repeat;
+        break;
     case NP_LYRICS:
         st->lyrics_top = 0;
         break;
@@ -188,6 +207,9 @@ void np_init(struct np_state *st, long hz, enum np_shuffle shuffle)
     st->rating_entry = 0;
     st->shuffle = shuffle;
     st->shuffle_entry = shuffle;
+    st->repeat_ok = false;
+    st->repeat = NP_REPEAT_OFF;
+    st->repeat_entry = NP_REPEAT_OFF;
     st->lyrics_top = 0;
     st->lyrics_max = 0;
 }
@@ -235,6 +257,20 @@ void np_set_viz(struct np_state *st, bool ok)
 void np_set_info(struct np_state *st, bool ok)
 {
     st->info_ok = ok;
+}
+
+void np_set_repeat(struct np_state *st, bool ok)
+{
+    st->repeat_ok = ok;
+}
+
+void np_set_shelves(struct np_state *st, enum np_shuffle shuffle,
+                    enum np_repeat repeat)
+{
+    st->shuffle = shuffle;
+    st->shuffle_entry = shuffle;
+    st->repeat = repeat;
+    st->repeat_entry = repeat;
 }
 
 struct np_result np_show_viz(struct np_state *st, long tick)
@@ -331,6 +367,19 @@ static void on_wheel(struct np_state *st, struct np_result *r,
             st->shuffle = (enum np_shuffle)v;
             st->touched = true;
             r->shuffle_value = st->shuffle;
+            r->dirty |= NP_DIRTY_ROW;
+        }
+        break;
+    }
+    case NP_REPEAT:
+    {
+        int v = clampi((int)st->repeat + ev->clicks, NP_REPEAT_OFF,
+                       NP_REPEAT_ALBUM);
+        if (v != (int)st->repeat)
+        {
+            st->repeat = (enum np_repeat)v;
+            st->touched = true;
+            r->repeat_value = st->repeat;
             r->dirty |= NP_DIRTY_ROW;
         }
         break;

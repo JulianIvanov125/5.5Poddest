@@ -1055,8 +1055,14 @@ static volatile bool async_give_posted;
  * an AB book block 11,344, the viz overlay piece 8,240, menu states and
  * buflib's handle-table growth; the 58,368 B Now Playing block (made
  * once, on the first Now Playing) fits too. */
-#define AUDIO_SHELL_RESERVE (64*1024)
+#define AUDIO_SHELL_RESERVE (96*1024)   /* 64 KB, and a queue changed under
+                                         * the song (lib_queue_around()) */
 static size_t audio_res_left;
+
+size_t audio_shell_reserve(void)
+{
+    return audiobuf_handle > 0 ? audio_res_left : 0;
+}
 #endif
 #define AUDIO_BUFFER_RESERVE (256*1024)
 static size_t filebuflen;

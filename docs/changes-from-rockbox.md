@@ -2593,3 +2593,5 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `lib/rbcodec/codecs/lib/codeclib.{c,h}` (+15) | `codec_malloc_left()`, `codec_malloc_trim()` | the packed table takes only what it needs | none | Yes (new functions) |
 | `lib/rbcodec/codecs/aac.c` (+3 -1) | with a packed table one bad frame is skipped | the next chunk's place is right again | none | No (bug fix) |
 | `tools/buildzip.pl` (+3 -3) | ships `OFL-SHELLSANS.txt` in place of the DejaVu notice | the text fonts come from Source Sans 3 | `HAVE_IPOD_UI` | Yes |
+| `apps/playlist.{c,h}` (+45) | `playlist_keep_ipodui()`, `playlist_again_ipodui()`: a new queue, or an earlier shuffle's order, under the song that plays; `playlist_ahead_ipodui()`: the database slot of a following entry | Repeat Album, Shuffle Off with the whole library behind it, the way back to the shuffle; covers read ahead | `HAVE_IPOD_UI` | Yes |
+| `apps/playback.{c,h}` (+9 -1) | the shell's reserve is 96 KB (was 64 KB); `audio_shell_reserve()` | a queue changed under the song needs no stop | `HAVE_IPOD_UI` | Yes |

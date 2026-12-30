@@ -609,6 +609,54 @@ static void test_info_off(void)
     CHECK_EQ(SELECT().mode, NP_NORMAL);
 }
 
+/* The Repeat shelf: after Shuffle once the screen offers it, never for a
+ * book; clamped; one commit per visit; the other shelf follows */
+static void test_repeat(void)
+{
+    struct np_result r;
+    int i;
+
+    np_init_info(&st, HZ, NP_SHUFFLE_SONGS);
+    np_set_repeat(&st, true);
+    np_set_shelves(&st, NP_SHUFFLE_SONGS, NP_REPEAT_ONE);
+    track(false, false, 0, &music);
+    SELECT(); SELECT();
+    CHECK_EQ(SELECT().mode, NP_SHUFFLE);
+    CHECK_EQ(SELECT().mode, NP_REPEAT);
+    CHECK_EQ(st.repeat, NP_REPEAT_ONE);
+    r = WHEEL(1);
+    CHECK_EQ(st.repeat, NP_REPEAT_ALL);
+    CHECK(!r.repeat_commit);
+    WHEEL(9);
+    CHECK_EQ(st.repeat, NP_REPEAT_ALBUM);       /* clamp, no wrap */
+    CHECK_EQ(st.shuffle, NP_SHUFFLE_SONGS);
+    r = SELECT();
+    CHECK(r.repeat_commit);
+    CHECK(!r.shuffle_commit);
+    CHECK_EQ(r.repeat_value, NP_REPEAT_ALBUM);
+    CHECK_EQ(r.mode, NP_NORMAL);
+    np_set_shelves(&st, NP_SHUFFLE_OFF, NP_REPEAT_ALBUM);
+    for (i = 0; i < 4; i++)
+        r = SELECT();
+    CHECK_EQ(r.mode, NP_REPEAT);
+    r = SELECT();                               /* untouched: goes on */
+    CHECK(!r.repeat_commit && !r.shuffle_commit);
+    CHECK(r.mode != NP_NORMAL && r.mode != NP_REPEAT);
+
+    /* the track ends on the shelf: applied, back to Normal */
+    np_init(&st, HZ, NP_SHUFFLE_OFF);
+    np_set_repeat(&st, true);
+    track(false, false, 0, &music);
+    SELECT(); SELECT(); SELECT(); SELECT();
+    WHEEL(1);
+    r = np_set_track(&st, true, false, 0, 0, &book, now);
+    CHECK(r.repeat_commit);
+    CHECK_EQ(r.repeat_value, NP_REPEAT_ONE);
+    CHECK_EQ(r.mode, NP_NORMAL);
+    SELECT(); SELECT();
+    CHECK_EQ(SELECT().mode, NP_NORMAL);         /* a book: no shelf */
+}
+
 int main(void)
 {
     test_cycles();
@@ -616,6 +664,7 @@ int main(void)
     test_volume();
     test_rating();
     test_shuffle();
+    test_repeat();
     test_lyrics();
     test_scrubber();
     test_select_after_change();

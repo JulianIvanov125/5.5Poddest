@@ -1586,7 +1586,8 @@ static void rating_delta(struct np_mem *m)
     sc->row_rating = n;
 }
 
-/* The shelf (owner photo `np-shuffle-b`): a sunken rounded channel; the three
+/* The shelf (owner photo `np-shuffle-b`), for Shuffle and, with its own
+ * icon and four choices, for Repeat: a sunken rounded channel; the
  * options sit flat inside it in near-black; the selection is a raised
  * satin button with a soft drop shadow and blue text, no outline. The
  * channel never changes; the button moves. */
@@ -1594,34 +1595,39 @@ static void draw_shelf(struct np_mem *m)
 {
     struct np_styles *s = m->sty;
     struct np_canvas cv = lcd_canvas();
-    const char *opt[3];
-    int tw[3], i, sum = 0, pad, x, w, h;
+    bool rep = m->st->mode == NP_REPEAT;
+    int n = rep ? 4 : 3, cur = rep ? (int)m->st->repeat
+                                   : (int)m->st->shuffle;
+    enum np_glyph_id icon = rep ? NPG_REPEAT_BIG : NPG_SHUFFLE_BIG;
+    const char *opt[4];
+    int tw[4], i, sum = 0, pad, x, w, h;
     int font = font_bold12();
     struct viewport vp;
 
     opt[0] = str(LANG_OFF);
-    opt[1] = str(LANG_NP_SHUFFLE_SONGS);
-    opt[2] = str(LANG_NP_SHUFFLE_ALBUMS);
-    for (i = 0; i < 3; i++)
+    opt[1] = rep ? str(LANG_IPODUI_ONE) : str(LANG_NP_SHUFFLE_SONGS);
+    opt[2] = rep ? str(LANG_ALL) : str(LANG_NP_SHUFFLE_ALBUMS);
+    opt[3] = str(LANG_ID3_ALBUM);
+    for (i = 0; i < n; i++)
     {
         font_getstringsize((const unsigned char *)opt[i], &tw[i], NULL, font);
         sum += tw[i];
     }
-    pad = MAX((SHELF_W - sum) / 6, 4);
+    pad = MAX((SHELF_W - sum) / (2 * n), 4);
 
     bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
-    np_glyph_size(NPG_SHUFFLE_BIG, &w, &h);
-    np_glyph_draw(&cv, NPG_SHUFFLE_BIG, SHUF_ICON_X, SHUF_ICON_Y, NULL,
+    np_glyph_size(icon, &w, &h);
+    np_glyph_draw(&cv, icon, SHUF_ICON_X, SHUF_ICON_Y, NULL,
                   C_GLYPH, C_GLYPH);
     np_rrect(&cv, SHELF_X, SHELF_Y, SHELF_W, SHELF_H, SHELF_R, s->shelf);
 
     x = SHELF_X;
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < n; i++)
     {
         int cw = tw[i] + 2 * pad;
-        bool sel = (int)m->st->shuffle == i;
+        bool sel = cur == i;
 
-        if (i == 2)
+        if (i == n - 1)
             cw = SHELF_X + SHELF_W - x;
         if (sel)
         {
@@ -1738,6 +1744,7 @@ static void draw_row(struct np_mem *m)
         draw_rating_row(m);
         break;
     case NP_SHUFFLE:
+    case NP_REPEAT:
         draw_shelf(m);
         break;
 #ifdef IPODUI_NP_INFO
@@ -2770,6 +2777,17 @@ static void apply(struct np_mem *m, const struct np_result *r,
         np_pb_set_shuffle(r->shuffle_value);
         sc->dirty |= NPD_GLYPHS;
     }
+    if (r->repeat_commit)
+    {
+        np_pb_set_repeat(r->repeat_value);
+        sc->dirty |= NPD_GLYPHS;
+    }
+    if (r->shuffle_commit || r->repeat_commit)
+    {
+        np_set_shelves(m->st, np_pb_shuffle(), np_pb_repeat_shelf());
+        np_pb_queue_pos(m->t);  /* the same song, another place */
+        sc->dirty |= NPD_CHAPTER;
+    }
     if (r->mode_changed)
         request_mode_visual(m, from, r->mode);
     else if (r->dirty & NP_DIRTY_ROW)
@@ -2792,7 +2810,7 @@ static void np_feed(struct np_mem *m, const struct np_event *ev)
     {
         static const char * const names[] = {
             "normal", "scrubber", "rating", "shuffle", "lyrics",
-            "visualizer", "info" };
+            "visualizer", "info", "repeat" };
         /* "np mode <from> -> <to> ev=<np_event_type>" (#58: SELECT
          * after a change returns to Normal; tests/ui) */
         UPDATE_TRACE("np mode %s -> %s ev=%d", names[was], names[r.mode],
@@ -2946,6 +2964,8 @@ static int np_enter(struct ui_screen *s, const void *arg)
     sim_slow_pass = file_exists(ROCKBOX_DIR "/.sim_np_slowpass");
 #endif
     np_init(m.st, HZ, np_pb_shuffle());
+    np_set_repeat(m.st, true);
+    np_set_shelves(m.st, np_pb_shuffle(), np_pb_repeat_shelf());
     np_set_viz(m.st, true);         /* #126: music offers the Visualizer */
 #ifdef IPODUI_NP_INFO
     np_set_info(m.st, true);        /* #277 (0.9.0): the Info page */

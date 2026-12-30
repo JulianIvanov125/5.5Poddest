@@ -426,6 +426,7 @@ static const char * const cat_names[] UNUSED_ATTR = {
     "audiobooks", "podcasts", "search", "otg",
 #ifdef HAVE_BCMFW_VIDEO
     "movies", "tvshows", "tvseasons", "tvepisodes", "musicvideos",
+    "mvartists",
 #endif
 };
 
@@ -1456,6 +1457,10 @@ static void classify(enum lib_cat cat, const struct lib_filter *f,
     case LIB_MUSICVIDEOS:
         *cls = C_MVIDEO;
         break;
+    case LIB_MVARTISTS:
+        *cls = C_MVIDEO;
+        *group = G_ARTIST;
+        break;
     case LIB_TVSHOWS:
         *cls = C_TV;
         *group = G_ALBUM;
@@ -1510,12 +1515,16 @@ static unsigned extras_of(int cat, int group, const struct lib_filter *f)
 #endif
     if (group == G_ALBUM)
         what |= X_CNT | X_KEY;
-    if (group == G_ARTIST && all)
+    if (group == G_ARTIST && all
+#ifdef HAVE_BCMFW_VIDEO
+        && cat != LIB_MVARTISTS
+#endif
+        )
         what |= X_CNT;
     if (sub_of(cat, f) != SUB_NONE)
         what |= X_SUB;
 #ifdef HAVE_BCMFW_VIDEO
-    if (MOVIE_CAT(cat) && all)
+    if (MOVIE_CAT(cat))
         what |= X_KEY;                  /* each movie's poster */
 #endif
     return what;
@@ -2247,6 +2256,22 @@ int lib_pin_find(const uint32_t *keys, int n, uint64_t k)
     return -1;
 }
 
+/* The scan path's book keys (no precompute file): from the RAM cache
+ * only, over each row's representative, with the precedence of
+ * artcache_key_for_id3() and the book queue's key (album artist, artist,
+ * album). A book without an album tag would need its first track's path
+ * (a disk read on the device): it gets 0, so no pin and the glyph, as
+ * before. No yield in the loop: the seeks stay valid. Any track's cover
+ * has the same key (lib_track_art_key()). */
+static uint64_t book_tag_key(int32_t rep)
+{
+    const int32_t *s = tagcache_ui_seeks(rep, NULL);
+    const char *album = s ? str_of(tagcache_context_active(), s, tag_album) : NULL;
+
+    return album ? artcache_key(str_of(tagcache_context_active(), s, tag_albumartist),
+                                str_of(tagcache_context_active(), s, tag_artist), album, NULL) : 0;
+}
+
 #ifdef LIB_PIN
 /* #47: the pre-#47 key of the book of track 'rep' (art keys folded ASCII
  * only), 0 if it is the same or none. Tagged books only: a folder-keyed
@@ -2264,21 +2289,6 @@ static ab_key_t book_key_ascii(int32_t rep, ab_key_t key)
         : 0;
 
     return old != key ? old : 0;
-}
-
-/* The scan path's book keys (no precompute file): from the RAM cache
- * only, over each row's representative, with the precedence of
- * artcache_key_for_id3() and the book queue's key (album artist, artist,
- * album). A book without an album tag would need its first track's path
- * (a disk read on the device): it gets 0, so no pin and the glyph, as
- * before. No yield in the loop: the seeks stay valid. */
-static uint64_t book_tag_key(int32_t rep)
-{
-    const int32_t *s = tagcache_ui_seeks(rep, NULL);
-    const char *album = s ? str_of(tagcache_context_active(), s, tag_album) : NULL;
-
-    return album ? artcache_key(str_of(tagcache_context_active(), s, tag_albumartist),
-                                str_of(tagcache_context_active(), s, tag_artist), album, NULL) : 0;
 }
 
 static void book_keys_scan(struct view *v, int n)
@@ -2444,7 +2454,11 @@ static int build(enum lib_cat cat, const struct lib_filter *f,
         h = -2;
         goto out;
     }
-    if (n > 0 && unfiltered(f))
+    if (n > 0 && unfiltered(f)
+#ifdef HAVE_BCMFW_VIDEO
+        && cat != LIB_MVARTISTS         /* a few rows: never in the file */
+#endif
+        )
     {
         int fcat = cat;
         bool alt = false;
@@ -2663,6 +2677,39 @@ static unsigned openlog_kind(const struct lib_filter *f)
 
 static struct lib_openlog openlog;      /* 16 B: kinds logged this boot */
 
+#ifdef HAVE_BCMFW_VIDEO
+/* An artist's music videos: their posters' keys are the whole list's,
+ * which has them from the file (both lists are in title order) */
+static void poster_keys(int h, int cat)
+{
+    struct lib_filter any = LIB_FILTER_ANY;
+    const char *src;
+    struct view *v, *a;
+    uint32_t *to, *from;
+    int all = build(cat, &any, &src), i, j = 0;
+
+    if (all <= 0)
+        return;
+    v = get_view(h);                    /* no yield below */
+    a = get_view(all);
+    if (v && a && v->off_key && a->off_key)
+    {
+        to = view_ext(v, v->off_key);
+        from = view_ext(a, a->off_key);
+        for (i = 0; i < v->count; i++)
+        {
+            while (j < a->count && a->rows[j] != v->rows[i])
+                j++;
+            if (j >= a->count)
+                break;
+            to[2 * i] = from[2 * j];
+            to[2 * i + 1] = from[2 * j + 1];
+        }
+    }
+    slot_free(all);
+}
+#endif
+
 static int lib_open_held(enum lib_cat cat, const struct lib_filter *f)
 {
     unsigned long start UNUSED_ATTR = open_us();
@@ -2686,7 +2733,7 @@ static int lib_open_held(enum lib_cat cat, const struct lib_filter *f)
 #endif
     if ((unsigned)cat > LIB_PODCASTS
 #ifdef HAVE_BCMFW_VIDEO
-        && (cat < LIB_MOVIES || cat > LIB_MUSICVIDEOS)
+        && (cat < LIB_MOVIES || cat > LIB_MVARTISTS)
 #endif
         )
         return -1;
@@ -2696,6 +2743,10 @@ static int lib_open_held(enum lib_cat cat, const struct lib_filter *f)
     cmds0 = LIB_SELF_CMDS();
 #endif
     h = build(cat, f, &src);
+#ifdef HAVE_BCMFW_VIDEO
+    if (h > 0 && MOVIE_CAT(cat) && !unfiltered(f))
+        poster_keys(h, cat);
+#endif
     if (h <= 0)
     {
         UPDATE_TRACE("lib open %s failed %d", cat_names[cat], h);
@@ -2805,10 +2856,25 @@ static void lib_artalb_check(int kind)
 }
 #endif
 
+/* The filters of the open views and of the queue lib_play() built last */
+static struct lib_filter view_f[MAX_VIEWS];
+static struct {
+    struct lib_filter f;
+    int gen;
+    bool ok;
+} org;
+
 int lib_open(enum lib_cat cat, const struct lib_filter *f)
 {
     struct tagcache_context *held = tagcache_context_acquire();
     int result = lib_open_held(cat, f);
+
+    if (result > 0 && result <= MAX_VIEWS)
+    {
+        static const struct lib_filter any = LIB_FILTER_ANY;
+
+        view_f[result - 1] = f ? *f : any;
+    }
 #ifdef SIMULATOR
     if (slice_kind(cat, f) >= 0)
         lib_artalb_check(slice_kind(cat, f));
@@ -3745,10 +3811,12 @@ struct book_ctx;
 /* Plays the rows of a track view from row 'start'. #109: the queue is
  * the rows' master indices (dbqueue.c): no name read and one control
  * line, up to the whole list; a book also reads its few names (its map
- * hashes them). Without memory for the slot table, the path queue. */
+ * hashes them). Without memory for the slot table, the path queue.
+ * 'keep': row 'start' is the track that plays; it plays on and the queue
+ * changes around it. */
 static int play_view(int vh, int start, bool shuffle,
                      unsigned long elapsed, unsigned long offset,
-                     struct book_ctx *bk)
+                     struct book_ctx *bk, bool keep)
 {
     /* zeroed: a failed create leaves "progress" unset and release(),
      * which this function calls on that path too, splashes on it */
@@ -3782,11 +3850,24 @@ static int play_view(int vh, int start, bool shuffle,
      * trashed, so the next play would run on freed memory; stopped, the
      * allocation's shrink gives the buffer up the proper way */
     if (audio_status()
-        && core_allocatable() < lib_queue_need(n) + 1024)
+        && core_allocatable() < lib_queue_need(n) + 1024
+        /* a queue changed around the song that plays: what audio keeps
+         * for the shell (#170) comes without a stop */
+        && !(keep && audio_shell_reserve() >= lib_queue_need(n) + 2048))
     {
         /* review H-A: every allocation the new queue makes, summed
          * against the setting's capacity (playlist_create() shrinks back
          * to it first), so none of them shrinks playing audio */
+        if (keep)
+        {
+            /* no room beside the playing audio: it starts again where it
+             * is, on the new queue */
+            struct mp3entry *id3 = audio_current_track();
+
+            elapsed = id3 ? id3->elapsed : 0;
+            offset = id3 ? id3->offset : 0;
+            keep = false;
+        }
         audio_stop();
         rsv = "stop";
     }
@@ -3950,7 +4031,10 @@ static int play_view(int vh, int start, bool shuffle,
         pos = playlist_shuffle(current_tick, pos);
     UPDATE_TRACE("lib play n=%d us=%lu cpu_us=%lu", added,
                  now_us() - t0, cpu_us() - c0);
-    playlist_start(pos, elapsed, offset);
+    if (keep)
+        playlist_keep_ipodui(pos);
+    else
+        playlist_start(pos, elapsed, offset);
     return 0;
 }
 
@@ -4002,9 +4086,17 @@ static int lib_play_held(int view, int idx, bool shuffle)
     struct view *v = get_view(view);
     unsigned long elapsed = 0, offset = 0;
     const char *src;
-    bool resume, v_is_book;
+    bool resume, v_is_book, v_is_music;
     int rc, child, start;
 
+    /* what the queue is made of: lib_queue_around() can build it again */
+    org.ok = false;
+    if (v && v->cls == C_MUSIC)
+    {
+        org.f = view_f[view - 1];
+        org.gen = tagcache_ui_generation();
+        org.ok = v->group == G_NONE && v->cat == LIB_SONGS;
+    }
 #ifdef LIB_P11
     if (v && v->cat == LIB_OTG)
         return otg_play(idx);           /* the store's own paths */
@@ -4027,6 +4119,7 @@ static int lib_play_held(int view, int idx, bool shuffle)
 #endif
     resume = v->cls == C_BOOK || v->cls == C_PODCAST;
     v_is_book = v->cls == C_BOOK;
+    v_is_music = !resume;
 
     if (v->group == G_NONE)
     {
@@ -4046,7 +4139,7 @@ static int lib_play_held(int view, int idx, bool shuffle)
              * books.dat's spot if it is that file (P6) */
             struct book_ctx bk = { 0, false, idx, 0, NULL, NULL, 0, -1 };
             bk.map = ab_map_begin(1, v->count);   /* key: the first track */
-            rc = play_view(view, idx, false, 0, 0, &bk);
+            rc = play_view(view, idx, false, 0, 0, &bk, false);
             grp_book = rc == 0;
             if (rc == 0)
                 lib_shuffle_note_book(true);
@@ -4061,7 +4154,8 @@ static int lib_play_held(int view, int idx, bool shuffle)
             elapsed = e > 0 ? e : 0;
             offset = (e > 0 && o > 0) ? o : 0;
         }
-        rc = play_view(view, idx, shuffle, elapsed, offset, NULL);
+        rc = play_view(view, idx, shuffle, elapsed, offset, NULL,
+                       false);
         grp_book = rc == 0 && v_is_book;
         if (rc == 0)
             lib_shuffle_note_book(grp_book);
@@ -4081,6 +4175,8 @@ static int lib_play_held(int view, int idx, bool shuffle)
         default:         f.composer = rep; break;
         }
         child = build(LIB_SONGS, &f, &src);
+        org.f = f;
+        org.ok = v_is_music;
     }
     if (child <= 0)
         return -1;
@@ -4093,7 +4189,7 @@ static int lib_play_held(int view, int idx, bool shuffle)
         bk.key = lib_art_key(view, idx);
         bk.rep = lib_id(view, idx);
         bk.map = ab_map_begin(bk.key ? bk.key : 1, lib_count(child));
-        rc = play_view(child, 0, false, 0, 0, &bk);
+        rc = play_view(child, 0, false, 0, 0, &bk, false);
         grp_book = rc == 0;
         if (rc == 0)
             lib_shuffle_note_book(true);
@@ -4107,7 +4203,8 @@ static int lib_play_held(int view, int idx, bool shuffle)
         if (r >= 0)
             start = r;
     }
-    rc = play_view(child, start, shuffle, elapsed, offset, NULL);
+    rc = play_view(child, start, shuffle, elapsed, offset, NULL,
+                       false);
     grp_book = rc == 0 && v_is_book;
     if (rc == 0)
         lib_shuffle_note_book(grp_book);
@@ -4121,6 +4218,52 @@ int lib_play(int view, int idx, bool shuffle)
     int result = lib_play_held(view, idx, shuffle);
     tagcache_context_release(held);
     return result;
+}
+
+int lib_queue_around(enum lib_around what, int idx)
+{
+    struct tagcache_context *held;
+    struct lib_filter f = LIB_FILTER_ANY;
+    const char *src;
+    struct view *v;
+    int h, i, rc = -1;
+
+    if (idx < 0 || (what == LIB_AROUND_ORIGIN
+                    && (!org.ok || org.gen != tagcache_ui_generation())))
+        return -1;
+    held = tagcache_context_acquire();
+    if (what == LIB_AROUND_ALBUM)
+    {
+        /* what plays is not lib_play()'s queue any more */
+        if (playlist_get_current()->created_tick != grp_tick)
+            org.ok = false;
+        f.album = idx;
+    }
+    else if (what == LIB_AROUND_ORIGIN)
+        f = org.f;
+    h = build(LIB_SONGS, &f, &src);
+    v = h > 0 ? get_view(h) : NULL;
+    for (i = 0; v && i < v->count; i++)
+        if (v->rows[i] == idx)
+        {
+            rc = play_view(h, i, false, 0, 0, NULL, true);
+            break;
+        }
+    if (h > 0)
+        slot_free(h);
+    tagcache_context_release(held);
+    UPDATE_TRACE("lib around what=%d idx=%d rc=%d", (int)what, idx, rc);
+    return rc;
+}
+
+uint64_t lib_track_art_key(int idx)
+{
+    int32_t flag;
+
+    if (idx < 0 || !tagcache_ui_seeks(idx, &flag)
+        || (flag & TAGCACHE_UI_ANY_VIDEO))
+        return 0;
+    return book_tag_key(idx);
 }
 
 int lib_shuffle_all(void)
@@ -7041,7 +7184,8 @@ static int search_play(int view, int idx, bool shuffle)
     }
     else
         return -1;
-    rc = play_view(h, start, shuffle, elapsed, offset, NULL);
+    rc = play_view(h, start, shuffle, elapsed, offset, NULL,
+                       false);
     grp_book = false;
     if (rc == 0)
         lib_shuffle_note_book(false);
@@ -8213,7 +8357,7 @@ static bool page_play(int q, unsigned long ms, bool use_store)
     }
     bk.page = bvp;
     bk.map = ab_map_begin(bk.key ? bk.key : 1, files);
-    rc = play_view(page.child, 0, false, 0, 0, &bk);
+    rc = play_view(page.child, 0, false, 0, 0, &bk, false);
     if (page.kind == PAGE_BLOB)
         core_unpin(pool.handle);
     grp_book = rc == 0;

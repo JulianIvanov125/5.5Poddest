@@ -162,7 +162,8 @@ enum lib_cat {
      * lib_play()'s audio playlist. */
     LIB_MOVIES, LIB_TVSHOWS, LIB_TVSEASONS, LIB_TVEPISODES,
     /* as LIB_MOVIES (which leaves them out): videos under 15 minutes */
-    LIB_MUSICVIDEOS,
+    LIB_MUSICVIDEOS,            /* filter.artist = an artist: only theirs */
+    LIB_MVARTISTS,              /* the artists of LIB_MUSICVIDEOS */
 #endif
 };
 #define LIB_ANY (-1)
@@ -240,6 +241,15 @@ int lib_pin_generation(void);
  * Builds the playlist synchronously before playback starts (see
  * library.c for the measured cost). */
 int  lib_play(int view, int idx, bool shuffle);
+/* The queue changes around the song that plays (master index 'idx'),
+ * which plays on: its album in order, all songs in library order, or what
+ * the last lib_play() played. -1: nothing changed (not known, or the song
+ * is not in it). */
+enum lib_around { LIB_AROUND_ALBUM, LIB_AROUND_ALL, LIB_AROUND_ORIGIN };
+int  lib_queue_around(enum lib_around what, int idx);
+/* The cover's key of master entry 'idx', from the tags in RAM (no I/O, no
+ * yield; any thread); 0: no album tag, a video, or no library */
+uint64_t lib_track_art_key(int idx);
 int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume
  * position, or -1 if unknown/never played. Book and show rows are

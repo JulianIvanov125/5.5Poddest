@@ -4321,6 +4321,47 @@ void playlist_sync(struct playlist_info* playlist)
 }
 
 #ifdef HAVE_IPOD_UI
+int playlist_ahead_ipodui(int steps, int32_t *slot)
+{
+    struct playlist_info* playlist = &current_playlist;
+    int index = get_next_index(playlist, steps, -1);
+    unsigned long w;
+
+    if (index < 0 || !playlist->indices)
+        return -1;
+    w = playlist->indices[index];
+    *slot = (w & PLAYLIST_INSERT_TYPE_MASK) && (w & DBQ_FLAG)
+            ? (int32_t)(w & (DBQ_FLAG - 1)) : -1;
+    return playlist->amount - 1 - rotate_index(playlist, index);
+}
+
+void playlist_keep_ipodui(int index)
+{
+    struct playlist_info* playlist = &current_playlist;
+
+    playlist_write_lock(playlist);
+    playlist->index = index;
+    playlist->started = true;
+    sync_control_unlocked(playlist);
+    playlist_write_unlock(playlist);
+    audio_flush_and_reload_tracks();
+}
+
+void playlist_again_ipodui(unsigned int seed, int first, int index)
+{
+    struct playlist_info* playlist = &current_playlist;
+
+    dc_thread_stop(playlist);
+    playlist_write_lock(playlist);
+    check_control(playlist);
+    playlist->first_index = first;
+    if (seed)
+        randomise_playlist_unlocked(playlist, seed, false, true);
+    playlist_write_unlock(playlist);
+    dc_thread_start(playlist, true);
+    playlist_keep_ipodui(index);
+}
+
 /* p090-shuffle: playlist_sync() after entries were only appended at the
  * end (a library shuffle's refill): the control file is synced the same
  * way, but the audio thread keeps the tracks it has buffered

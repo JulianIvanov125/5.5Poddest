@@ -254,6 +254,9 @@ bool np_pb_copy_path(char *dst, size_t size, uint32_t path_crc);
  * npshuf.dat (frozen default 9.13). */
 enum np_shuffle np_pb_shuffle(void);
 void np_pb_set_shuffle(enum np_shuffle s);
+void np_pb_queue_pos(struct np_track *t);        /* the counter's fields */
+enum np_repeat np_pb_repeat_shelf(void);        /* the Repeat shelf */
+void np_pb_set_repeat(enum np_repeat r);        /* applied and saved */
 int  np_pb_repeat(void);        /* REPEAT_* (glyph under the header) */
 
 /* ---- background --------------------------------------------------------- */

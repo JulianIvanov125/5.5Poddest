@@ -109,6 +109,8 @@ struct audio_give {
     bool back;                      /* shrink at the back (buflib's hint) */
 };
 int audio_buffer_give(struct audio_give *g);
+/* bytes an allocation can take while a song plays, without a stop */
+size_t audio_shell_reserve(void);
 /* The restart is running. Meanwhile audio_status() reports paused, and
  * audio_pause() / audio_resume() post their event behind the restart
  * and return at once: after audio_pause() the status reads paused (it
