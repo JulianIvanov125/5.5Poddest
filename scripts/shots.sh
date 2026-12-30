@@ -242,6 +242,12 @@ grep -qE '^#[[:space:]]*stale-changelog:[[:space:]]*unstamped' "$script" \
 if [ $needs_library = 1 ] && [ $bare_disk = 0 ]; then
     "$ROOT/tests/ui/setup_library.sh" "$SIMDISK"
 fi
+# "# needs: itunes" (with library): a database with synced playlists
+# (tests/itdbpl/mkdb.py); without the line none is left from another run
+rm -rf "$SIMDISK/iPod_Control/iTunes/iTunesDB" "$SIMDISK/.rockbox/itpl"
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
+    python3 "$ROOT/tests/itdbpl/mkdb.py" --disk "$SIMDISK" || exit 2
+fi
 # Phase 5 Now Playing fixtures (lyrics, wide/tall/banner covers, a book
 # with chapter images) under build/np-fixtures, idempotent; scripts copy
 # them into the sim disk with "copy ../../build/np-fixtures/<f> /<dst>"
@@ -564,6 +570,7 @@ if { [ $needs_library = 1 ] || [ $needs_video = 1 ]; } && [ $fresh_db = 0 ] \
     printf 'build_db\nwait_db 45000\nart_wait 60000\nquit\n' >"$out/.prime-db.script"
     run_sim "$out/.prime-db.script" "$out/prime-db.log"
     rm -f "$out/.prime-db.script"
+    rm -rf "$SIMDISK/.rockbox/itpl"     # the script's own boot makes them
     grep "^sim_script" "$out/prime-db.log" | sed 's/^/prime-db: /' >&2 || true
 fi
 

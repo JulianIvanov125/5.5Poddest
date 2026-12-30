@@ -109,6 +109,7 @@
 #include "ipodui/library.h"
 #include "ipodui/dbgen.h"
 #include "ipodui/itdbname.h"
+#include "ipodui/screens/screens.h"  /* ui_pl_changed() */
 #include "ipodui/recpath.h"
 #include "ipodui/crcfast.h"
 #include "chaincheck.h"
@@ -13147,6 +13148,44 @@ static long tc_quiet_wait(bool check_done)
 }
 #endif /* TC_QUIET_WAIT */
 
+#if defined(HAVE_IPOD_UI) && defined(UI_COMMIT)
+/* The playlists iTunes synced, as files (itdbname.h): at boot and after USB,
+ * two directory reads when there was no sync since. */
+static int ui_itpl_h;
+
+static void *ui_itpl_alloc(size_t len)
+{
+    ui_itpl_h = core_alloc_ex(len, &buflib_ops_locked);
+    return ui_itpl_h > 0 ? core_get_data(ui_itpl_h) : NULL;
+}
+
+static bool ui_itpl_go(void)
+{
+    return !tagcache_usb_quiescing && !ui_shutdown_intent;
+}
+
+static void ui_itpl_run(void)
+{
+    long t0 = current_tick;
+    int n;
+
+    if (!ui_itpl_go())
+        return;
+    ui_itpl_h = 0;
+    n = itdb_playlists(ROCKBOX_DIR "/itpl", ui_itpl_alloc, ui_itpl_go);
+    if (ui_itpl_h > 0)
+    {
+        core_free(ui_itpl_h);
+        audio_buffer_regrow();
+    }
+    if (n == ITDB_PL_SAME)
+        return;
+    ui_pl_changed();
+    ui_log("db", "synced playlists n=%d ms=%ld", n,
+           (current_tick - t0) * (1000 / HZ));
+}
+#endif
+
 static void tagcache_thread(void)
 {
     struct queue_event ev;
@@ -13284,6 +13323,9 @@ static void tagcache_thread(void)
         if (ph > 0)
             ui_pathq = memset(core_get_data(ph), 0, sizeof(*ui_pathq));
     }
+#endif
+#if defined(HAVE_IPOD_UI) && defined(UI_COMMIT)
+    ui_itpl_run();
 #endif
     while (1)
     {
@@ -13979,6 +14021,9 @@ static void tagcache_thread(void)
                 tagcache_usb_quiescing = false;
 #ifdef UI_COMMIT
                 ui_boot_stamp_usb_exit();   /* #89 M1: the exit, not entry */
+#ifdef HAVE_IPOD_UI
+                ui_itpl_run();
+#endif
 #endif
 #ifdef HAVE_IPOD_UI
                 /* A first build interrupted by USB has no usable database.

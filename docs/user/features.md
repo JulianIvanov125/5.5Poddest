@@ -70,6 +70,7 @@ Bit depth is how finely each moment of sound is stored, and sample rate is how m
 | Browse by folder | No | Yes | No |
 | On-The-Go playlist, made on the player | Yes | A similar running playlist | Yes |
 | Smart playlists (most played, recently played) | Yes, made in iTunes | Most played and recently played lists | {{< plan 139 >}} |
+| Playlists synced by iTunes | Yes | No | Yes, without their videos; read again after each sync |
 | Playlist files (.m3u) | No | Yes | Yes, from the Playlists folder at the top level of the player |
 
 ## Album art and Album Flow

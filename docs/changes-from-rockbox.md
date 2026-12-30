@@ -2586,6 +2586,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 |---|---|---|---|---|
 | `apps/SOURCES` (+1) | `ipodui/itdbname.c` | the name lookup below | `HAVE_IPOD_UI` | Yes |
 | `apps/tagcache.c` (+52) | an untagged synced file takes its title, artist and album from the synced song database (`itdbname.c`); `tagcache_init()` sets `metadata_lookup` | it showed its four-letter file name | `UI_COMMIT` | Yes |
+| `apps/tagcache.c` (+47) | at boot and after USB, when the synced song database changed, its playlists become files in `.rockbox/itpl` (`itdb_playlists()`, `ui_itpl_run()`) | Music > Playlists showed none of the synced ones | `UI_COMMIT` and `HAVE_IPOD_UI` | Yes |
 | `firmware/font.c` (+10), `firmware/include/font_shell_map.h` (+11) | Cyrillic code points map to the shell fonts' glyphs | Cyrillic tags showed missing glyphs | `HAVE_IPOD_UI` | Yes |
 | `lib/rbcodec/metadata/metadata.c` (+40) and `metadata.h` | `metadata_lookup`: a hook the app sets, asked for the title, artist and album when a file has no title | names of untagged synced files, without `lib/rbcodec` including anything of `apps/` | `HAVE_IPOD_UI` | Yes |
 | `lib/rbcodec/metadata/mp4.c` (+1 -1) | any JPEG header (FF D8 FF) marks an MP4 cover as JPEG | covers with other than a JFIF header were skipped | none | No (bug fix) |

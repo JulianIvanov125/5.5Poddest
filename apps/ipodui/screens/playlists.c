@@ -14,7 +14,9 @@
  *
  * Rows: "On-The-Go" first (~, as the 7G keeps it with the user's lists),
  * then every .m3u / .m3u8 file directly under /Playlists, by name without
- * the extension, sorted case-insensitively. The directory is read once
+ * the extension, and the playlists iTunes synced (UI_PL_ITDIR, made from
+ * its database by the library thread), sorted case-insensitively. The
+ * directories are read once
  * when the screen opens (and again after On-The-Go's Save Playlist added
  * a file, ui_pl_changed()), into the screen's state (names packed, at
  * most PL_MAX files / PL_BYTES of names), never while scrolling.
@@ -53,6 +55,8 @@
 #include "ipodui/list.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/safefile.h"
+#include "ipodui/itdbname.h"
+#include "ipodui/sortkey.h"
 
 #define PL_MAX      64          /* files listed */
 #define PL_BYTES    2048        /* their names */
@@ -81,12 +85,31 @@ static bool is_playlist(const char *name)
            (!strcasecmp(dot, ".m3u") || !strcasecmp(dot, ".m3u8"));
 }
 
+static bool is_synced(const char *name)
+{
+    char c[2];
+    return itdb_pl_label(name, c, sizeof(c));
+}
+
+void ui_pl_label(const char *file, char *buf, size_t len)
+{
+    char *dot;
+
+    if (itdb_pl_label(file, buf, len))
+        return;
+    strlcpy(buf, file, len);
+    dot = strrchr(buf, '.');
+    if (dot)
+        *dot = '\0';
+}
+
 int ui_pl_read_dir(short *off, char *names, int max, int bytes)
 {
+    static const char * const from[] = { UI_PL_DIR, UI_PL_ITDIR };
     static bool recovered;
     DIR *dir;
     struct dirent *e;
-    int n = 0, used = 0, i, j;
+    int n = 0, used = 0, i, j, k;
 
     if (!recovered)
     {
@@ -96,34 +119,38 @@ int ui_pl_read_dir(short *off, char *names, int max, int bytes)
         recovered = true;
         safefile_recover_dir(UI_PL_DIR, "_temp", SAFEFILE_PL_INTENT);
     }
-    dir = opendir(UI_PL_DIR);
-
-    if (!dir)
-        return 0;               /* no folder: no playlists */
-    while ((e = readdir(dir)) && n < max)
+    for (k = 0; k < 2; k++)
     {
-        struct dirinfo info = dir_get_info(dir, e);
-        int len = strlen(e->d_name) + 1;
-
-        if ((info.attribute & ATTR_DIRECTORY) || !is_playlist(e->d_name))
-            continue;
-        if (used + len > bytes)
+        dir = opendir(from[k]);
+        if (!dir)
+            continue;           /* no folder: no playlists */
+        while ((e = readdir(dir)) && n < max)
         {
-            logf("ipodui: playlists: listing full");
-            break;
-        }
-        memcpy(names + used, e->d_name, len);
-        off[n++] = used;
-        used += len;
-    }
-    closedir(dir);
+            struct dirinfo info = dir_get_info(dir, e);
+            int len = strlen(e->d_name) + 1;
 
-    /* insertion sort, case-insensitive (a few dozen names) */
+            /* the extension says which folder a name is of */
+            if ((info.attribute & ATTR_DIRECTORY) || !is_playlist(e->d_name)
+                || is_synced(e->d_name) != (k == 1))
+                continue;
+            if (used + len > bytes)
+            {
+                logf("ipodui: playlists: listing full");
+                break;
+            }
+            memcpy(names + used, e->d_name, len);
+            off[n++] = used;
+            used += len;
+        }
+        closedir(dir);
+    }
+
+    /* insertion sort, letter case aside (a few dozen names) */
     for (i = 1; i < n; i++)
     {
         short x = off[i];
-        for (j = i - 1; j >= 0 && strcasecmp(names + off[j], names + x) > 0;
-             j--)
+        for (j = i - 1; j >= 0 && ui_casefold_cmp(names + off[j],
+                                                names + x) > 0; j--)
             off[j + 1] = off[j];
         off[j + 1] = x;
     }
@@ -137,7 +164,7 @@ void ui_pl_changed(void)
 
 bool ui_pl_play(const char *name)
 {
-    if (playlist_create(UI_PL_DIR, name) < 0 || playlist_amount() <= 0)
+    if (playlist_create(is_synced(name) ? UI_PL_ITDIR : UI_PL_DIR, name) < 0 || playlist_amount() <= 0)
     {
         logf("ipodui: playlists: %s empty or unreadable", name);
         return false;
@@ -150,14 +177,10 @@ bool ui_pl_play(const char *name)
 static const char *pl_label(int row, void *data, char *buf, size_t len)
 {
     struct playlists *p = data;
-    char *dot;
 
     if (row == 0)
         return str(LANG_IPODUI_ON_THE_GO);
-    strlcpy(buf, p->names + p->off[row - 1], len);
-    dot = strrchr(buf, '.');
-    if (dot)
-        *dot = '\0';
+    ui_pl_label(p->names + p->off[row - 1], buf, len);
     return buf;
 }
 

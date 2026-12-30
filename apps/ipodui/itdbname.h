@@ -41,4 +41,19 @@ bool itdb_song_text(const char *path, enum itdb_text what, char *buf,
     itdb_song_text(path, ITDB_TITLE, buf, size)
 /* a synced file's 'title' is only its file name without the extension */
 bool itdb_name_is_file(const char *path, const char *title);
+
+/* The playlists iTunes synced, as playlist files of ours in 'dir', one
+ * "<name>.it.m3u8" each: its songs in its order, without the videos; none
+ * for the master list, the podcast list and a list with no songs. A byte
+ * FAT refuses in the name is %XX. The files are made again only when the
+ * database changed (its size and time, kept in 'dir'). alloc: ~8 B a song
+ * and 4 KB, called at most once, NULL: not now; the caller frees it after.
+ * go: false stops it (USB); then the next call starts anew. Returns the
+ * number of playlists written, ITDB_PL_SAME, or ITDB_PL_FAILED. */
+#define ITDB_PL_EXT     ".it.m3u8"
+#define ITDB_PL_SAME    (-1)
+#define ITDB_PL_FAILED  (-2)
+int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void));
+/* the name to show for such a file name; false: not one */
+bool itdb_pl_label(const char *file, char *buf, size_t size);
 #endif
