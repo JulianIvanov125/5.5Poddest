@@ -2880,6 +2880,10 @@ void ui_panel_hide(void)
 
 void ui_panel_draw_now(void)
 {
+    uint64_t key = pv.cover_key;
+    int fx = pv.fx, fy = pv.fy;
+    bool half = pv.shown_pan & 1;
+
     drift_settle();
     /* what the LCD shows is not what is drawn next: ui_panel_sync() */
     if (!pv.fb_valid || pv.sched.pending || pv.hl_k)
@@ -2897,6 +2901,11 @@ void ui_panel_draw_now(void)
     }
     trace_show("now");
     set_anim(ui_panel_compose(&pv.sched.shown, pv.shown_leaf, NULL));
+    /* the same slideshow, but another cover (a row owed one, fresh_draw())
+     * or framing: the LCD has the old one below the header's band */
+    if (drift_shown() && (pv.cover_key != key || pv.fx != fx || pv.fy != fy
+                          || half))
+        pv.lcd_stale = true;
     pv.fb_valid = true;
 }
 
