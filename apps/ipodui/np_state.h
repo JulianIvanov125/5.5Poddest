@@ -44,8 +44,11 @@
  * change on a mode page (scrubbed, rated, shuffle moved: the shown value
  * moved at least once during the visit) returns to Normal instead of
  * advancing (owner, 2026-10-09, #58). Every non-Normal
- * mode but the Visualizer drops back to Normal after NP_MODE_TIMEOUT_MS
- * without input; wheel input (and SELECT) restarts the timer. The
+ * mode but Lyrics and the Visualizer drops back to Normal after
+ * NP_MODE_TIMEOUT_MS without input; wheel input (and SELECT) restarts the
+ * timer. Lyrics stay until SELECT, over track changes too: a track
+ * without lyrics shows Normal, and the next one that has them shows them
+ * again (lyrics_back), unless SELECT or leaving the screen came first. The
  * Visualizer is a view to stay in (owner, 2026-10-24): no timeout, the
  * wheel is the volume (as in Normal), and a track change keeps it unless
  * the new track is an audiobook (never a visualizer for books).
@@ -161,6 +164,7 @@ struct np_state {
     /* Lyrics */
     int lyrics_top;             /* first line shown */
     int lyrics_max;             /* max(0, lines - visible lines) */
+    bool lyrics_back;           /* the lyrics again at the next track */
 };
 
 /* hz: ticks per second (HZ). shuffle: the current setting. */

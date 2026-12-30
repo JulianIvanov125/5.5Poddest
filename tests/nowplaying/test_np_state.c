@@ -130,7 +130,7 @@ static void test_timeout(void)
 
     np_init_info(&st, HZ, NP_SHUFFLE_OFF);
     track(false, true, 0, &music);
-    for (m = NP_SCRUBBER; m <= NP_LYRICS; m++)
+    for (m = NP_SCRUBBER; m < NP_LYRICS; m++)     /* they stay: below */
     {
         int k;
         now = 1000 * m;
@@ -347,6 +347,57 @@ static void test_lyrics(void)
     SELECT(); SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     CHECK_EQ(st.lyrics_top, 0);
+}
+
+/* The lyrics stay until SELECT: no timeout, over track changes */
+static void test_lyrics_stay(void)
+{
+    struct np_result r = { 0 };
+
+    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    track(false, true, 0, &music);
+    SELECT(); SELECT(); SELECT(); SELECT();
+    CHECK_EQ(st.mode, NP_LYRICS);
+    now += 50 * TO;
+    r = TICK();
+    CHECK(r.mode == NP_LYRICS && !r.mode_changed && r.dirty == 0);
+    /* the next track's lyrics, from their top */
+    WHEEL(3);
+    r = np_set_track(&st, false, true, 9, 0, &music, now);
+    CHECK(r.mode == NP_LYRICS && !r.mode_changed);
+    CHECK((r.dirty & NP_DIRTY_FULL) && st.lyrics_top == 0);
+    /* none: Normal; the next that has them: the lyrics again */
+    r = np_set_track(&st, false, false, 0, 0, &music, now);
+    CHECK(r.mode == NP_NORMAL && r.mode_changed);
+    r = np_set_track(&st, false, false, 0, 0, &music, now);
+    CHECK(r.mode == NP_NORMAL && !r.mode_changed);
+    r = np_set_track(&st, false, true, 9, 0, &music, now);
+    CHECK(r.mode == NP_LYRICS && r.mode_changed);
+    /* SELECT ends it */
+    r = SELECT();
+    CHECK_EQ(r.mode, NP_INFO);
+    now += TO;
+    CHECK_EQ(TICK().mode, NP_NORMAL);
+    r = np_set_track(&st, false, true, 9, 0, &music, now);
+    CHECK_EQ(r.mode, NP_NORMAL);
+    /* so does SELECT on a track without, and leaving the screen */
+    SELECT(); SELECT(); SELECT(); SELECT();
+    CHECK_EQ(st.mode, NP_LYRICS);
+    np_set_track(&st, false, false, 0, 0, &music, now);
+    SELECT();
+    r = np_set_track(&st, false, true, 9, 0, &music, now);
+    CHECK_EQ(r.mode, NP_NORMAL);
+    SELECT(); SELECT(); SELECT(); SELECT();
+    CHECK_EQ(st.mode, NP_LYRICS);
+    np_set_track(&st, false, false, 0, 0, &music, now);
+    np_leave(&st);
+    r = np_set_track(&st, false, true, 9, 0, &music, now);
+    CHECK_EQ(r.mode, NP_NORMAL);
+    /* unreadable lyrics have no page to stay on */
+    SELECT(); SELECT(); SELECT(); SELECT();
+    np_set_lyrics(&st, -1);
+    now += TO;
+    CHECK_EQ(TICK().mode, NP_NORMAL);
 }
 
 static void test_scrubber(void)
@@ -666,6 +717,7 @@ int main(void)
     test_shuffle();
     test_repeat();
     test_lyrics();
+    test_lyrics_stay();
     test_scrubber();
     test_select_after_change();
     test_viz();
