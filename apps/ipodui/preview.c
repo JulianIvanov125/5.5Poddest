@@ -209,6 +209,9 @@ static struct {
     bool np_user;                   /* the row was just highlighted: one
                                        wake read allowed (8b-4a M1) */
     bool np_deferred;               /* drawn plain: storage was asleep */
+    const void *row;                /* the main menu's row (ui_panel_row()) */
+    bool fresh;                     /* its slideshow owes another cover */
+    bool fresh_read;                /* ... and drift_tick() may read it */
     bool np_sharp_wait;             /* np-sharp: the stand-in is up, its
                                        panel queued (artcache_npcover_queue()) */
     int np_sharp_seq;               /* artcache_npcover_seq() then */
@@ -1309,6 +1312,35 @@ static void framing(const struct nav_drift_pos *pos, int *x, int *y)
     framing_at(pos, pos->pan, x, y);
 }
 
+/* A main menu row was just highlighted: another cover of its slideshow
+ * than the one it showed last, for the arrival about to be drawn (a row
+ * of the slideshow on screen already: ui_panel_tick()'s fade). From the
+ * bank, else read: a hard drive asleep keeps the old cover. True if the
+ * slot has the new one. A slot of another set needs nothing here:
+ * load_first() starts that set on a random cover */
+static bool fresh_draw(int set)
+{
+    uint64_t keys[LIBFILE_PANELS_MAX];
+    int nxt;
+
+    pv.fresh = false;
+    if (pv.slot <= 0 || !slot_for_set(set))
+        return false;
+    if (!bank_rotate(set))
+    {
+        if (!np_storage_ok())
+            return false;
+        ui_anim_idle();             /* never boosted across I/O */
+        nxt = drift_pick_next(keys, set_keys(set, keys), pv.cover,
+                              pv.cover_key);
+        if (nxt < 0 || !slot_read(set, nxt))
+            return false;           /* (torn: load_first() goes on) */
+    }
+    cover_shown("row");
+    hold_begin_first(set, false);
+    return true;
+}
+
 /* draw(): the set's current cover at the phase's framing (no fade). A
  * cover of the other set is never shown: plain until this set's can be
  * read (storage asleep during playback: the drift tick retries). */
@@ -1318,6 +1350,8 @@ static int drift_draw_set(const struct ui_panel *p, long phase, int set)
     int x, y;
 
     lcd_set_viewport(p->vp);
+    if (pv.fresh && fresh_draw(set))
+        phase = pv.phase.ticks;
 #ifdef HAVE_BCMFW_VIDEO
     /* the last video removed: the slot's poster is gone from the set
      * (artcache_panel_count() reads the 1 KB header only when the builder
@@ -2205,7 +2239,8 @@ static int drift_tick(long phase, long now)
     in.shown_pan = pv.shown_pan;
     in.t = pos.t;
     in.at_rest = true;              /* called only at rest (ui_main.c) */
-    in.storage_ok = storage_ok();
+    in.storage_ok = storage_ok() || (pv.fresh_read && np_storage_ok());
+    pv.fresh_read = false;
     in.playing = audio_status() != 0;
     in.next_kept = pv.next >= 0 && pv.next_set == set
                    && pv.next_key != pv.cover_key
@@ -2804,6 +2839,14 @@ void ui_panel_select(const struct ui_preview_ops *ops, const void *item_arg)
     pv.visible = true;
 }
 
+void ui_panel_row(const void *row)
+{
+    /* scripted shots (a frozen phase) keep the cover they are at */
+    if (row != pv.row)
+        pv.fresh = row && !phase_frozen();
+    pv.row = row;
+}
+
 void ui_panel_select_screen(struct ui_screen *s)
 {
     UPDATE_TRACE("panel want key=%s arg=%p", key_name(s->ops), (void *)s);
@@ -2937,6 +2980,18 @@ int ui_panel_tick(void)
     {
         int dw;
         ui_anim_idle();             /* the drift never runs boosted */
+        if (pv.fresh && !pv.sched.pending)
+        {
+            /* from one row of this slideshow to another: its next cycle
+             * begins now, with the cross-fade every cycle has */
+            pv.fresh = false;
+            pv.fresh_read = true;
+            pv.hold_until = 0;
+            pv.hold_prep = false;
+            phase = pv.phase.ticks - pv.phase.ticks % NAV_DRIFT_CYCLE
+                    + NAV_DRIFT_CYCLE;
+            nav_phase_set(&pv.phase, phase, now);
+        }
         dw = drift_held(now) ? drift_hold_tick(now) : drift_tick(phase, now);
         if (dw != TIMEOUT_BLOCK)
             wake = wake == TIMEOUT_BLOCK ? dw : MIN(wake, dw);
