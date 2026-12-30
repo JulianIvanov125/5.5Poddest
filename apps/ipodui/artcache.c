@@ -52,6 +52,7 @@
 #include "button.h"
 #include "audio.h"
 #include "playback.h"
+#include "playlist.h"
 #include "usb.h"
 #include "events.h"
 #include "appevents.h"
@@ -71,6 +72,8 @@
 #include "ipodui/align_check.h"
 #include "ipodui/ab_book.h"
 #include "ipodui/library.h"             /* lib_book_tracks() */
+#include "ipodui/lib_shuffle.h"         /* lib_shuffle_entry() */
+#include "ipodui/dbqueue.h"             /* dbq_master() */
 #include "ipodui/np_draw.h"             /* QW2: the composed NP art */
 #include "ipodui/unlit.h"               /* ui_unlit_active(): idle build */
 #include "ipodui/uilog.h"               /* pass and wake lines (P10) */
@@ -1315,7 +1318,8 @@ static volatile bool npf_fill;      /* review L5: a fill ended; one
  * A movable block (never read into: a bundle lands in npf_buf first, then
  * one memcpy, no yield, copies it here). Without the block (no memory)
  * everything works from npf_buf alone, as before. */
-#define NPC_SLOTS   8               /* x 51,752 B */
+#define NPC_SLOTS   12              /* x 51,752 B */
+#define NPC_AHEAD   5               /* songs whose covers are read ahead */
 #define NPC_BYTES   ALIGN_UP(ARTCACHE_NP_ONE_READ, 8)
 static struct npc_slot {
     artcache_key_t key;             /* 0: empty */
@@ -1380,6 +1384,33 @@ static int read_bundle(artcache_key_t key, enum artcache_size size,
                        struct bitmap *bm, void *buf, size_t bufsize,
                        size_t *data_off);
 
+/* The next cover worth having: of the songs that follow, the first one
+ * that is not here yet. 0: all are. The songs come from the queue and the
+ * library in RAM; the one buffered next from its own tags as well (a
+ * queue of plain files). */
+static artcache_key_t np_ahead(void)
+{
+    struct mp3entry *id3 = audio_next_track();
+    artcache_key_t key = id3 ? artcache_key_for_id3(id3) : 0;
+    int i;
+
+    if (key && !npc_find(key))
+        return key;
+    for (i = 1; npc_h > 0 && i <= NPC_AHEAD; i++)
+    {
+        int32_t slot = -1;
+        int after = playlist_ahead_ipodui(i, &slot);
+
+        if (after < 0)
+            break;
+        key = lib_track_art_key(slot >= 0 ? dbq_master(slot)
+                                          : lib_shuffle_entry(after));
+        if (key && !npc_find(key))
+            return key;
+    }
+    return 0;
+}
+
 /* builder thread: reads what is wanted, if anything */
 static void np_serve(void)
 {
@@ -1400,8 +1431,6 @@ static void np_serve(void)
     disk = disk_active();
     if (!want)
     {
-        struct mp3entry *id3;
-
         /* the look-ahead: once per fill's end (review L5), only on
          * storage that is up anyway, and never over a requested copy
          * Now Playing has not taken yet */
@@ -1411,10 +1440,9 @@ static void np_serve(void)
         if (!disk || !(audio_status() & AUDIO_STATUS_PLAY)
             || (npc_h <= 0 && TIME_BEFORE(current_tick, npf_keep)))
             return;
-        id3 = audio_next_track();
-        want = id3 ? artcache_key_for_id3(id3) : 0;
+        want = np_ahead();
         why = "next";
-        if (!want || npc_find(want))
+        if (!want)
             return;
     }
     if (npf_state == NPF_READY && npf_key == want && npf_seq == commit_seq
@@ -1444,8 +1472,11 @@ static void np_serve(void)
         npf_keep = current_tick + 2 * HZ;
     }
     npc_store();
-    if (npf_fill && npc_h > 0)
-        npf_post();                 /* the look-ahead a request came before */
+    if (npc_h > 0)
+    {
+        npf_fill = true;            /* storage is up: the next one, until */
+        npf_post();                 /* np_ahead() has them all */
+    }
     UPDATE_TRACE("art npf key=" KEYFMT " res=%d why=%s disk=%d ms=%ld",
                  KEYARG(want), res, why, (int)disk,
                  (current_tick - t0) * 1000 / HZ);
@@ -2905,6 +2936,11 @@ bool artcache_poll_due(long *at)
 static void npr_track_event(unsigned short id, void *data)
 {
     (void)id; (void)data;
+    if (art_thread_id && npf_buf && npc_h > 0)
+    {
+        npf_fill = true;            /* one song on: one more to read */
+        npf_post();
+    }
     if (charger_inserted())
         tagcache_quiet_kick();
 }
