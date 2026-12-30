@@ -7467,7 +7467,7 @@ commit_error:
     return rc;
 }
 
-#if defined(HAVE_IPOD_UI_DEVMODE) && !defined(PLUGIN) && !defined(__PCTOOL__)
+#if defined(HAVE_IPOD_UI) && !defined(PLUGIN) && !defined(__PCTOOL__)
 /* ProkBox Fit-1 M0: the device timings that calibrate the simulator's
  * x200-400 factor (docs/hardware.md, "Tagcache commit buffer"). Every
  * later commit() and tagcache_build() call goes through these. */
@@ -11879,7 +11879,7 @@ again:
 }
 #endif /* __PCTOOL__ */
 
-#if defined(HAVE_IPOD_UI_DEVMODE) && !defined(PLUGIN) && !defined(__PCTOOL__)
+#if defined(HAVE_IPOD_UI) && !defined(PLUGIN) && !defined(__PCTOOL__)
 /* M0: the scan, with the commit it ends in (logged on its own above) */
 static void tagcache_build_timed(void)
 {
