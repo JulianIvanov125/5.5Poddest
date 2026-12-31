@@ -38,6 +38,7 @@
  * (LRC-style) lyrics are skipped. Blank lines are kept (one empty line),
  * as they separate verses. */
 
+#include <stdbool.h>
 #include <stdint.h>
 
 struct np_lyr_font {
@@ -61,6 +62,36 @@ void np_lyrics_line(const char *text, int len, const uint16_t *starts,
 static inline int np_lyrics_max_top(int lines, int visible)
 {
     return lines > visible ? lines - visible : 0;
+}
+
+/* ---- synchronised lyrics (LRC) ------------------------------------------ */
+
+/* Tells whether the text has the times of its lines ("[mm:ss.xx]" before two
+ * lines or more), and if so makes it ready in place: the byte order mark,
+ * the header lines ("[ar:...]") and the times of single words
+ * ("<mm:ss.xx>") go. *offset gets the file's "[offset:ms]" (0 without one).
+ * Returns the new length; text without times is left as it is. */
+int np_lyrics_prepare(char *text, int len, bool *synced, long *offset);
+
+/* The line sung at 'ms': the first screen line of the paragraph with the
+ * latest time <= ms, or -1 before the first one. *next gets the next time
+ * after ms (-1: none). A line may have several times (a chorus). */
+int np_lyrics_at(const char *text, int len, const uint16_t *starts, int n,
+                 long ms, long *next);
+
+/* The screen lines [i, end) of the paragraph that starts at line i */
+int np_lyrics_para_end(const char *text, const uint16_t *starts, int n,
+                       int i);
+
+/* The first line to show for the line sung: two lines above it, within
+ * 0..max_top */
+static inline int np_lyrics_follow_top(int line, int max_top)
+{
+    int top = line - 2;
+
+    if (top > max_top)
+        top = max_top;
+    return top > 0 ? top : 0;
 }
 
 #endif /* _IPODUI_NP_LYRICS_H_ */

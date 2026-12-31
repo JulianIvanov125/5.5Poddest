@@ -88,7 +88,8 @@ struct np_track {
     bool is_audiobook;          /* book or podcast: the audiobook cycle
                                    (NP-2: no Shuffle step) */
     bool is_podcast;            /* the queue counter, never chapters */
-    bool has_lyrics;            /* embedded lyrics located (no I/O) */
+    bool has_lyrics;            /* embedded lyrics located, or an
+                                   .lrc file (looked up once a track) */
     int  stars;                 /* 0..5 from the database at the snapshot
                                    (np_rating_from_tag(id3->rating)); the
                                    screen applies its np_rating_ovr */

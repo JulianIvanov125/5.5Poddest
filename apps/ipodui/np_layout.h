@@ -81,10 +81,11 @@
 #define NP_STRIP_PAGE_OFF   0u
 #define NP_STRIP_BODY_SIZE  (NP_LCD_W * 220 * 2)                   /* 140,800 */
 
-/* Lyrics (frozen default 9.9): the UTF-8 text (cut at 8 KB, logged) and
+/* Lyrics (frozen default 9.9): the UTF-8 text (cut at 16 KB, logged:
+ * the times of a synchronised file take room too) and
  * the start offset of each wrapped line, after the page (Rev 3 fix B; was
  * after the row captures). */
-#define NP_LYRICS_MAX       8192
+#define NP_LYRICS_MAX       16384
 #define NP_LYRICS_LINES_MAX 512     /* uint16_t line starts */
 #define NP_STRIP_LYRICS_OFF \
     NP_ALIGN4(NP_STRIP_PAGE_OFF + NP_STRIP_BODY_SIZE)              /* 140,800 */
@@ -101,7 +102,7 @@
 #define NP_STRIP_VIZ_SIZE   2048
 #define NP_STRIP_END        (NP_STRIP_VIZ_OFF + NP_STRIP_VIZ_SIZE)
 #define NP_STRIP_LIMIT      180000  /* UI_STRIP_SIZE (anim.h) on this target */
-NP_STATIC_ASSERT(NP_STRIP_END <= NP_STRIP_LIMIT);                  /* 152,064 */
+NP_STATIC_ASSERT(NP_STRIP_END <= NP_STRIP_LIMIT);                  /* 160,256 */
 NP_STATIC_ASSERT(NP_STRIP_BODY_SIZE <= NP_STRIP_LYRICS_OFF);
 NP_STATIC_ASSERT(NP_STRIP_ROW_NEW_OFF + NP_STRIP_ROW_SIZE
                  <= NP_STRIP_LYRICS_OFF);

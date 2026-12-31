@@ -36,11 +36,21 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
   1. **Scrubber.** Turn the wheel to slide to another point in the song. It jumps there when you stop turning.
   2. **Rating.** Turn the wheel clockwise to give 1 to 5 stars, or counter-clockwise to remove them.
   3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
-  4. **Lyrics**, only if the song has lyrics saved in it. Turn the wheel to scroll.
+  4. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, the line being sung is black and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
   5. **Visualiser** (see below).
   6. Back to normal.
 
   If you do nothing for a few seconds, it returns to the normal view by itself.
+
+### Lyrics that follow the song
+
+The times of the lines come from the lyrics saved in the song, if they are in the LRC form (`[01:23.45]words`), or from an `.lrc` file (UTF-8). The player looks for the file in this order:
+
+1. next to the song, with the song's file name;
+2. in a folder named **Lyrics** at the top level of the player, as `Artist - Title.lrc`;
+3. in the same folder, as `Title.lrc`.
+
+Songs synced with a computer get random file names, so use the **Lyrics** folder for them. In the file's name, write `_` for `* / : < > ? \ |` and `'` for `"`.
 
 If you leave a menu untouched while music plays, Now Playing comes back on its own after a short while. Press **Menu** to return to where you were.
 

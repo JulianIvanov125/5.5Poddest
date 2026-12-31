@@ -1,0 +1,46 @@
+# Synchronised lyrics from .lrc files: beside the song, and in /Lyrics by its
+# title. The line sung is black, the page follows it; after the wheel the
+# page stays for 4 s, then follows again.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-lyrics-synced.script
+# needs: music
+# needs: np
+# golden: skip
+
+wait 3000
+sim_clock 15:08
+repeat off
+wait_db 30000
+art_wait 60000
+mkdir /NPTest
+copy ../../build/np-fixtures/lyr23.mp3 /NPTest/lyr23.mp3
+copy ../../tests/fixtures/np/synced.lrc /NPTest/lyr23.lrc
+play_files /NPTest/lyr23.mp3
+wait 700
+key SELECT          # Music (the menu re-reads "Now Playing" after a push/pop)
+wait 500
+key MENU
+wait 500
+wheel +10           # "Now Playing"
+wait 300
+key SELECT
+wait 700
+key SELECT          # Scrubber
+wait 250
+key SELECT          # Rating
+wait 250
+key SELECT          # Shuffle
+wait 250
+key SELECT          # Repeat
+wait 250
+key SELECT          # Lyrics
+wait 900
+shot a_early
+wait 3000
+shot b_later
+wait 6500
+shot c_scrolled
+wheel -5
+wait 700
+shot d_wheel
+wait 5500
+shot e_follows_again
