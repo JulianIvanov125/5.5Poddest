@@ -1,44 +1,122 @@
-# ClickBox5g
+# 5.5Poddest
 
 Firmware for the **iPod Video 5.5G (and 5G)**: menus and a Now Playing screen that feel like the original's, almost every audio format, video, audiobooks, album covers everywhere, Cyrillic, and syncing from the Mac's Finder.
 
-**It is a fork of [ProkBox5g](https://github.com/prokbox/prokbox5g) by prokopto-dev**, which is itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see here are their work. Thank you! The changes below are offered back to ProkBox5g in [pull request 19](https://github.com/prokbox/prokbox5g/pull/19). For the original project, its releases and its guide, go [there](https://github.com/prokbox/prokbox5g).
+**It is a fork of [ProkBox5g](https://github.com/prokbox/prokbox5g) by prokopto-dev**, which is itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see here are their work. Thank you! The first part of the changes below is offered back to ProkBox5g in [pull request 19](https://github.com/prokbox/prokbox5g/pull/19). For the original project, its releases and its guide, go [there](https://github.com/prokbox/prokbox5g).
 
-> ClickBox5g is not Apple software. It is an independent fork, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
+> 5.5Poddest is not Apple software. It is an independent fork, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
 
 <p align="center">
   <img src="docs/user/images/readme/navigation.gif" width="640" alt="Moving through the menus, an album and Now Playing">
 </p>
 
-## What it does
-
-What comes from ProkBox5g, and what this fork added or changed (**new**):
-
-| | |
-|---|---|
-| **Music** | MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and many more, without gaps between the tracks of an album. Equaliser, Sound Check, volume limit |
-| **Library** | Artists, albums, genres, composers, Search, On-The-Go. **New:** playlists synced from a computer, with covers and the number of songs; songs with no tags get their names from the synced library; Shuffle Songs shows the whole library's count |
-| **Covers** | On every list, Now Playing and the main menu. **New:** they load ahead and stay in memory for a small library, are read once instead of twice, and are sharper in the main menu |
-| **Now Playing** | Cover, rating, lyrics, visualiser. **New:** a Repeat shelf, a way back to the earlier shuffle, lyrics that stay until you close them, smoother scrolling of long titles |
-| **Video** | H.264 films, TV shows and music videos. **New:** a Music Videos list by artist; films that did not start or lost their sound now play; steadier seeking; smoother playback |
-| **Audiobooks and podcasts** | Chapters, a saved place in every book, a choice of speed |
-| **Languages** | English, German, Dutch, Japanese. **New:** Ukrainian, Cyrillic everywhere, and text fonts nearer the original's |
-| **Computer** | Drag and drop as a disk. **New:** the Finder can sync songs, covers, playlists and star ratings ([one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player)); macOS mounts a 512 GB player in about 9 seconds, where it gave up after 20 |
-| **Extras** | Clocks, alarms, stopwatch, screen lock, notes, contacts, calendars |
-
-<p align="center">
-  <img src="docs/user/images/readme/now-playing.png" width="240" alt="Now Playing">
-  <img src="docs/user/images/readme/videos.png" width="240" alt="Videos, with film posters">
-  <img src="docs/fork/connect-as.png" width="240" alt="Connect As: Sync with Computer or Disk">
-</p>
+## What this fork adds
 
 The pictures show a made-up test library in the simulator.
+
+### Album Flow
+
+Your albums' covers side by side. Turn the wheel to go through them, press Select to turn a cover over and play one of its songs. **Music > Album Flow**.
+
+<p align="center">
+  <img src="docs/fork/album-flow.gif" width="480" alt="Album Flow: going through the covers and turning one over">
+</p>
+
+### Lyrics that follow the song
+
+Lyrics with times are shown in large letters, and the page follows the song. They come from the song's own tags or from an `.lrc` file beside it. Lyrics stay open from song to song until you close them.
+
+<p align="center">
+  <img src="docs/fork/lyrics.gif" width="480" alt="Large lyrics that move with the song">
+</p>
+
+### Light and dark, and seven accent colours
+
+**Settings > Appearance**. Now Playing can also take its colours from the cover.
+
+<p align="center">
+  <img src="docs/fork/themes.gif" width="480" alt="Choosing the dark theme and an orange accent">
+</p>
+<p align="center">
+  <img src="docs/fork/now-playing.png" width="320" alt="Now Playing, light">
+  <img src="docs/fork/now-playing-dark.png" width="320" alt="Now Playing, dark">
+</p>
+
+### Repeat and brightness on Now Playing
+
+Press Select to step through the controls. The brightness is in the video player too.
+
+<p align="center">
+  <img src="docs/fork/repeat.png" width="320" alt="The Repeat shelf: Off, One, All, Album">
+  <img src="docs/fork/brightness.png" width="320" alt="The brightness bar">
+</p>
+
+### Smart Mixes and playlists
+
+Mixes the player makes by itself: recently added, never played, by genre, by decade and more. Playlists synced from the computer have covers and the number of songs.
+
+<p align="center">
+  <img src="docs/fork/smart-mixes.png" width="320" alt="Smart Mixes">
+  <img src="docs/fork/playlists.png" width="320" alt="Playlists with covers">
+</p>
+
+### Search with covers
+
+It finds Cyrillic names, and shows the cover beside each result.
+
+<p align="center">
+  <img src="docs/fork/search.png" width="480" alt="Search results with covers">
+</p>
+
+### Ten-band equaliser and effects
+
+Ten bands to set with the wheel, and equaliser files for headphones. Crossfeed, mono, Sound Check by song or by album, and song speed from 50 to 200%.
+
+<p align="center">
+  <img src="docs/fork/equaliser.png" width="320" alt="The ten bands">
+  <img src="docs/fork/effects.png" width="320" alt="The Effects page">
+</p>
+
+### Three ways to connect
+
+When you plug the player in, it asks: **Sync with Computer** (the Finder syncs songs, covers, playlists and star ratings, after a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player)), **Disk**, or **USB DAC**, which makes it a sound card for the computer. macOS mounts a 512 GB player in about 9 seconds, where it gave up after 20.
+
+<p align="center">
+  <img src="docs/fork/connect-as.png" width="320" alt="Connect As: Sync with Computer, Disk, USB DAC">
+  <img src="docs/fork/usb-dac.png" width="320" alt="The USB DAC screen">
+</p>
+
+### Video
+
+A Music Videos list by artist. Films that did not start or lost their sound now play, seeking is steadier, and the decoder does about 30% less work for the same picture.
+
+<p align="center">
+  <img src="docs/fork/music-videos.png" width="480" alt="Music Videos by artist">
+</p>
+
+### Ukrainian, and Cyrillic everywhere
+
+The whole interface in Ukrainian, Cyrillic in every list, and text fonts nearer the original's.
+
+<p align="center">
+  <img src="docs/fork/ukrainian.png" width="480" alt="A page in Ukrainian">
+</p>
+
+### And smaller things
+
+- Covers load ahead, stay in memory for a small library, and are sharper in the main menu.
+- Songs with no tags get their names from the synced library.
+- Shuffle goes back through the songs you heard, and shows the whole library's count.
+
+## What comes from ProkBox5g
+
+MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and many more, without gaps between the tracks of an album. H.264 films and TV shows. Audiobooks and podcasts with chapters, a saved place and a choice of speed. A visualiser, ratings, On-The-Go playlists, clocks, alarms, a stopwatch, a screen lock, notes, contacts and calendars. English, German, Dutch and Japanese.
 
 Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](docs/changes-from-rockbox.md).
 
 ## Before you try it
 
-- It has run on **one player**: a 5.5G with 512 GB of flash storage and 32 MB of memory, with a Mac. Hard drives, the 5G, Windows and Linux are untested.
+- It has run on **one player**: a 5.5G with 512 GB of flash storage and 32 MB of memory, with a Mac. Hard drives, the 5G, Windows and Linux are untested. Album Flow, the effects, the brightness bar and the faster decoder are checked in the simulator and not yet confirmed on a real player.
 - **Back up your music first.** If the computer offers to restore or update the player while it is syncing, refuse: a restore erases it.
 - On the player it still calls itself ProkBox.
 
