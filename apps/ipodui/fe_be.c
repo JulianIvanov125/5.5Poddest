@@ -47,6 +47,7 @@
 #include "storage.h"
 #include "ata_idle_notify.h"
 #include "powerlog.h"
+#include "ipodui/history.h"
 #include "battlog.h"
 #include "batcal.h"
 #include "bootbatt.h"
@@ -416,6 +417,7 @@ static intptr_t be_dispatch(uint32_t kind, uint32_t *args, unsigned n)
          * their old order; the ui thread waits, as it did */
         ui_log_service();           /* a due log rotation, disk spinning */
         powerlog_service();         /* #10, devmode: rotation, overflow */
+        history_service();          /* the songs heard, disk up */
         battlog_service();          /* P19 PW4: the battery session line */
         batcal_service();           /* #70: a run's fit, writes, disk up */
         bootbatt_service();         /* the drained latch at 0 % */

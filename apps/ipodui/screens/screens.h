@@ -55,6 +55,16 @@ extern const struct ui_screen_ops ui_playlists_screen; /* arg: title */
 struct ui_screen;
 void ui_quick_open(const struct ui_screen *s);
 extern const struct ui_screen_ops ui_mixes_screen;  /* Smart Mixes */
+extern const struct ui_screen_ops ui_history_screen;    /* Listening History */
+/* Smart playlists (smart.c); arg: the playlist's number + 1 as a pointer,
+ * or NULL for a new one */
+extern const struct ui_screen_ops ui_smart_screen;
+struct lib_smart;
+#define UI_SMART_MAX 8
+int  ui_smart_count(void);
+int  ui_smart_changes(void);            /* counts the changes to them */
+const struct lib_smart *ui_smart_get(int i);
+const char *ui_smart_name(const struct lib_smart *m, char *buf, size_t len);
 extern const struct ui_screen_ops ui_coverflow_screen;
 /* about.c (P11, U2b; the stub.c one before it), .name "about"; devmode
  * arms on this pointer (docs/phase8a-brief.md Revision 1 M6; hook H3

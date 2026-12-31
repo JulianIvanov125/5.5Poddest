@@ -1351,6 +1351,8 @@ const struct settings_list settings[] = {
                   "ipodui cover colours", NULL),
     INT_SETTING(0, ipodui_album_order, LANG_IPODUI_SORT_BY, 0,
                 "ipodui album order", UNIT_INT, 0, 2, 1, NULL, NULL, NULL),
+    OFFON_SETTING(0, ipodui_lastfm, LANG_IPODUI_LASTFM, false,
+                  "ipodui lastfm log", NULL),
     INT_SETTING(0, ipodui_night, LANG_IPODUI_NIGHT, 0,
                 "ipodui night", UNIT_INT, 0, 2, 1, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_night_from, LANG_IPODUI_NIGHT_FROM, 22,

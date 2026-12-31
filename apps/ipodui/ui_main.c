@@ -63,6 +63,7 @@
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
 #include "ipodui/night.h"
+#include "ipodui/history.h"
 #include "ipodui/input.h"
 #include "ipodui/screen_stack.h"
 #include "ipodui/header.h"
@@ -1628,6 +1629,7 @@ static void shell_main(void);
 void ipodui_main(void)
 {
     fe_be_init();                   /* the now record, the playback events */
+    history_init();                 /* the songs heard */
     ui_log_init();                  /* the log's idle flush (idempotent) */
     usb_buf_set_log(usb_buf_trace); /* before any USB configuration */
 #ifdef HAVE_PCM_WAIT_REPORT

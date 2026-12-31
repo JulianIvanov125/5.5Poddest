@@ -1,4 +1,4 @@
-# Smart Mixes, the last row of Music: the list with its covers, and one
+# Smart Mixes, above the last row of Music: the list with its covers, and one
 # played, shuffled.
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-mixes.script
 # needs: library
@@ -17,6 +17,8 @@ wait 800
 wheel +40 20
 wait 800
 shot music
+wheel -1 300
+wait 400
 key SELECT          # Smart Mixes
 wait 2500
 shot mixes

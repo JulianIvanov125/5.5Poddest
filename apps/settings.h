@@ -790,6 +790,7 @@ struct user_settings
     int ipodui_accent;
     bool ipodui_cover_colours;
     int ipodui_album_order;     /* enum lib_album_order (ipodui/library.h) */
+    bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */
     int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
     int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
     int ipodui_song_speed;      /* Settings > Effects: per cent, music */

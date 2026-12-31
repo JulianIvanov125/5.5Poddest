@@ -114,6 +114,7 @@
 #include "ipodui/artcache.h"
 #include "button.h"              /* button_boost_release() (#272) */
 #include "ipodui/library.h"
+#include "ipodui/history.h"
 #include "ipodui/lib_shuffle.h"
 #include "ipodui/align_check.h"
 #include "ipodui/uilog.h"
@@ -7782,6 +7783,352 @@ int lib_mix_play(const struct lib_mix *m)
     tagcache_context_release(held);
     return result;
 }
+
+/* -- Listening History, smart playlists -- */
+#if !defined(ARTFMT_HOST) || defined(LIB_HISTORY_HOST)
+#include "timefuncs.h"
+
+struct tally {                          /* a hash table's slot */
+    uint32_t k[2];
+    int32_t  idx, plays;                /* plays 0: free */
+};
+#define TALLY_MAX 16384                 /* slots, 3/4 used at most */
+
+/* k's slot in t[size], or the free one it would take */
+static struct tally *tally_at(struct tally *t, int size, uint32_t k0,
+                              uint32_t k1)
+{
+    int i = (k0 ^ k1 * 2654435761u) & (size - 1);
+
+    while (t[i].plays && (t[i].k[0] != k0 || t[i].k[1] != k1))
+        i = (i + 1) & (size - 1);
+    return &t[i];
+}
+
+/* The files' records into the first table of the scratch view h, by song;
+ * the pool may move at each read */
+static void tally_files(int h, int size, int year,
+                        struct lib_played_total *tot)
+{
+    static struct history_rec r[32];
+    int one = year, used = 0, i, n, fd;
+
+    if (year == 0)
+        year = history_year_before(2100);
+    for (; year; year = one ? 0 : history_year_before(year))
+    {
+        fd = history_open(year);
+        while (fd >= 0 && (n = history_read(fd, r, ARRAYLEN(r))) > 0
+               && get_view(h))
+            for (i = 0; i < n; i++)
+            {
+                struct tally *t = tally_at((void *)get_view(h), size,
+                                           r[i].key[0], r[i].key[1]);
+
+                tot->plays++;
+                tot->secs += r[i].secs;
+                if (!t->plays)
+                {
+                    if (used >= size / 4 * 3)
+                        continue;
+                    used++;
+                    t->k[0] = r[i].key[0];
+                    t->k[1] = r[i].key[1];
+                }
+                t->plays++;
+            }
+        if (fd >= 0)
+            close(fd);
+    }
+}
+
+static int played_keep(struct lib_played *row, int n, int max, int idx,
+                       int plays)
+{
+    int i;
+
+    if (n == max && plays <= row[n - 1].plays)
+        return n;
+    for (i = n < max ? n++ : n - 1; i > 0 && row[i - 1].plays < plays; i--)
+        row[i] = row[i - 1];
+    row[i] = (struct lib_played) { idx, plays };
+    return n;
+}
+
+static int history_held(int year, enum lib_played_kind kind,
+                        struct lib_played *row, int max,
+                        struct lib_played_total *tot)
+{
+    struct tagcache_context *ctx = tagcache_context_active();
+    int gen = tagcache_ui_generation(), size = 1024, songs, h = -1;
+    int i, n = 0, total;
+    struct tally *t, *g;
+    int32_t flag;
+
+    if (lib_state() != LIB_READY || (total = tagcache_ui_count()) <= 0)
+        return -1;
+    i = MIN(total, history_count(year));    /* different songs, at most */
+    while (size < TALLY_MAX && size / 4 * 3 <= i)
+        size *= 2;
+    pool_sync();
+    for (; size >= 1024 && h <= 0; size /= 2)
+        h = slot_new(2 * (size_t)size * sizeof(struct tally));
+    if (h <= 0)
+        return -1;
+    size *= 2;
+    memset(get_view(h), 0, 2 * (size_t)size * sizeof(struct tally));
+    tally_files(h, size, year, tot);
+    if (gen != tagcache_ui_generation() || !(t = (void *)get_view(h)))
+    {
+        slot_free(h);
+        return -1;
+    }
+    g = t + size;                       /* no yield below */
+    songs = 0;
+    for (i = 0; i < total && songs < size / 4 * 3; i++)
+    {
+        const int32_t *s = tagcache_ui_seeks_ctx(ctx, i, &flag);
+        struct tally *a, *b;
+        uint64_t key;
+        uint32_t k[2];
+        int tag;
+
+        if (!s || !class_ok(C_MUSIC, flag, s))
+            continue;
+        key = history_key(str_of(ctx, s, tag_title),
+                          str_of(ctx, s, tag_artist),
+                          str_of(ctx, s, tag_album));
+        a = tally_at(t, size, (uint32_t)key, (uint32_t)(key >> 32));
+        if (a->plays <= 0 || a->idx)
+            continue;                   /* not played, or its twin */
+        a->idx = i + 1;
+        if (kind == LIB_PLAYED_SONGS)
+        {
+            n = played_keep(row, n, max, i, a->plays);
+            continue;
+        }
+        if (!eff_artist(ctx, s, &tag))
+            continue;
+        k[0] = s[tag];
+        k[1] = tag;
+        if (kind == LIB_PLAYED_ALBUMS)
+        {
+            if (!str_of(ctx, s, tag_album))
+                continue;
+            k[0] = s[tag_album];
+            k[1] = flag & TAGCACHE_UI_COMPILATION ? 0xffffffffu
+                                                  : (uint32_t)s[tag];
+        }
+        b = tally_at(g, size, k[0], k[1]);
+        if (!b->plays)
+        {
+            songs++;
+            b->k[0] = k[0];
+            b->k[1] = k[1];
+            b->idx = i;
+        }
+        b->plays += a->plays;
+    }
+    for (i = 0; kind != LIB_PLAYED_SONGS && i < size; i++)
+        if (g[i].plays)
+            n = played_keep(row, n, max, g[i].idx, g[i].plays);
+    slot_free(h);
+    return n;
+}
+
+int lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
+                int max, struct lib_played_total *tot)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int n;
+
+    *tot = (struct lib_played_total) { 0, 0 };
+    n = history_held(year, kind, row, max, tot);
+    tagcache_context_release(held);
+    UPDATE_TRACE("lib history year=%d kind=%d n=%d plays=%d", year, kind, n,
+                 tot->plays);
+    return n;
+}
+
+const char *lib_played_label(int idx, enum lib_played_kind kind, char *buf,
+                             size_t len)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    struct tagcache_context *ctx = tagcache_context_active();
+    const int32_t *s = idx >= 0 && idx < tagcache_ui_count()
+                       ? tagcache_ui_seeks_ctx(ctx, idx, NULL) : NULL;
+    const char *l = NULL;
+    int tag;
+
+    if (s)
+        l = kind == LIB_PLAYED_ARTISTS ? eff_artist(ctx, s, &tag)
+            : str_of(ctx, s, kind == LIB_PLAYED_ALBUMS ? tag_album
+                                                       : tag_title);
+    strlcpy(buf, l ? l : "", len);
+    tagcache_context_release(held);
+    return buf;
+}
+
+/* A queue of the n songs idx(k, data); start < 0: shuffled. The view is
+ * made before the songs are known to be there still. */
+static int play_rows(int n, int (*song)(int k, const void *data),
+                     const void *data, int start)
+{
+    int gen = tagcache_ui_generation(), h, k, rc = -1;
+
+    org.ok = false;
+    if (lib_state() != LIB_READY || n <= 0)
+        return -1;
+    h = track_view(n, LIB_SONGS, C_MUSIC, 0);
+    if (h <= 0)
+        return -1;
+    if (gen == tagcache_ui_generation())    /* the pool may have yielded */
+    {
+        for (k = 0; k < n; k++)
+            get_view(h)->rows[k] = song(k, data);
+        rc = play_view(h, start < 0 ? rand() % n : start, start < 0, 0, 0,
+                       NULL, false);
+    }
+    grp_book = false;
+    if (rc == 0)
+        lib_shuffle_note_book(false);
+    slot_free(h);
+    return rc;
+}
+
+static int played_song(int k, const void *data)
+{
+    return ((const struct lib_played *)data)[k].idx;
+}
+
+int lib_played_play(const struct lib_played *row, int n, int start)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int rc = play_rows(n, played_song, row, start);
+
+    tagcache_context_release(held);
+    UPDATE_TRACE("lib history play n=%d rc=%d", n, rc);
+    return rc;
+}
+
+/* The songs of a smart playlist: how many it has; the first of them, as
+ * many as fit, into row[] in its order. No yield. */
+static int smart_rows(struct tagcache_context *ctx, const struct lib_smart *m,
+                      int32_t *row, int max)
+{
+    static uint32_t rank[LIB_SMART_LIMIT];
+    int32_t plays = mix_plays(ctx), flag, genre = -1;
+    uint32_t now = (uint32_t)mktime(get_time()), seed = rand();
+    int i, k, n = 0, total = tagcache_ui_count_ctx(ctx);
+    bool all = m->limit == 0;           /* row in the library's order */
+
+    max = all ? max : MIN(max, MIN(m->limit, LIB_SMART_LIMIT));
+    for (i = 0; i < total; i++)
+    {
+        const int32_t *s = tagcache_ui_seeks_ctx(ctx, i, &flag);
+        const char *g;
+        uint32_t r;
+        bool lately;
+
+        if (!s || !class_ok(C_MUSIC, flag, s))
+            continue;
+        lately = s[tag_playcount] > 0
+                 && s[tag_lastplayed] > plays - LIB_MIX_RECENT;
+        if ((m->decade && (s[tag_year] < m->decade
+                           || s[tag_year] > m->decade + 9))
+            || s[tag_rating] < 2 * m->stars
+            || (m->plays == 255 ? s[tag_playcount] != 0
+                                : s[tag_playcount] < m->plays)
+            || (m->last && lately != (m->last == LIB_SMART_LATELY))
+            || (m->days && now > (uint32_t)s[tag_mtime]
+                && now - (uint32_t)s[tag_mtime] > m->days * 86400u))
+            continue;
+        if (m->genre[0] && s[tag_genre] != genre)
+        {
+            g = str_of(ctx, s, tag_genre);
+            if (!g || strcasecmp(g, m->genre))
+                continue;
+            genre = s[tag_genre];
+        }
+        if (all)
+        {
+            if (row && n < max)
+                row[n] = i;
+            n++;
+            continue;
+        }
+        switch (m->by)
+        {
+        case LIB_SMART_MOST:    r = s[tag_playcount]; break;
+        case LIB_SMART_LEAST:   r = ~(uint32_t)s[tag_lastplayed]; break;
+        case LIB_SMART_NEWEST:  r = s[tag_mtime]; break;
+        case LIB_SMART_RATED:   r = s[tag_rating]; break;
+        default:                r = (i + seed) * 2654435761u;
+                                r ^= r >> 15; r *= 2246822519u; break;
+        }
+        if (n == max && r <= rank[n - 1])
+            continue;
+        for (k = n < max ? n++ : n - 1; k > 0 && rank[k - 1] < r; k--)
+        {
+            rank[k] = rank[k - 1];
+            if (row)
+                row[k] = row[k - 1];
+        }
+        rank[k] = r;
+        if (row)
+            row[k] = i;
+    }
+    return n;
+}
+
+int lib_smart_count(const struct lib_smart *m, int *rep)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    static int32_t row[LIB_SMART_LIMIT];
+    int n = 0;
+
+    if (lib_state() == LIB_READY && tagcache_ui_count() > 0)
+        n = smart_rows(tagcache_context_active(), m, row, LIB_SMART_LIMIT);
+    *rep = n > 0 ? row[0] : -1;
+    tagcache_context_release(held);
+    return n;
+}
+
+static int smart_play_held(const struct lib_smart *m)
+{
+    int gen = tagcache_ui_generation(), n, h, rc = -1;
+    bool shuffled = m->by == LIB_SMART_RANDOM || m->limit == 0;
+
+    org.ok = false;
+    if (lib_state() != LIB_READY || tagcache_ui_count() <= 0)
+        return -1;
+    n = smart_rows(tagcache_context_active(), m, NULL, INT_MAX);
+    h = n > 0 ? track_view(n, LIB_SONGS, C_MUSIC, 0) : -1;
+    if (h <= 0)
+        return -1;
+    if (gen == tagcache_ui_generation()     /* the pool may have yielded */
+        && smart_rows(tagcache_context_active(), m, get_view(h)->rows, n)
+           == n)
+        rc = play_view(h, shuffled ? rand() % n : 0, shuffled, 0, 0, NULL,
+                       false);
+    grp_book = false;
+    if (rc == 0)
+        lib_shuffle_note_book(false);
+    slot_free(h);
+    UPDATE_TRACE("lib smart n=%d rc=%d", n, rc);
+    return rc;
+}
+
+int lib_smart_play(const struct lib_smart *m)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int rc = smart_play_held(m);
+
+    tagcache_context_release(held);
+    return rc;
+}
+
+#endif /* !ARTFMT_HOST || LIB_HISTORY_HOST */
 
 /* -- On-The-Go views (otg.c) -- */
 static int lib_otg_view_new_held(int n, size_t names)

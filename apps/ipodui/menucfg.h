@@ -43,7 +43,8 @@ enum ui_mm_bit { UI_MM_MUSIC, UI_MM_COVERFLOW, UI_MM_PLAYLISTS, UI_MM_ARTISTS,
     UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES, UI_MM_BITS };
 enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
     UI_MU_ALBUMS, UI_MU_COMPILATIONS, UI_MU_SONGS, UI_MU_GENRES, UI_MU_COMPOSERS,
-    UI_MU_AUDIOBOOKS, UI_MU_SEARCH, UI_MU_MIXES, UI_MU_BITS };
+    UI_MU_AUDIOBOOKS, UI_MU_SEARCH, UI_MU_MIXES, UI_MU_HISTORY,
+    UI_MU_BITS };
 
 /* Defaults (section 3.4): Main = today's main menu; Music = everything but
  * Compilations (off per G12 p.30, ⚠️ C4). */
@@ -52,7 +53,8 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 #define UI_MU_DEFAULT ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)|(1u<<UI_MU_COMPOSERS)| \
                        (1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
-                       (1u<<UI_MU_MIXES)|(1u<<UI_MU_COVERFLOW))
+                       (1u<<UI_MU_MIXES)|(1u<<UI_MU_COVERFLOW)| \
+                       (1u<<UI_MU_HISTORY))
 /* The rows offered (shipped screens only, ⚠️ C1; compile-time constants,
  * owner section 1.2): Main = MUSIC..COMPOSERS, then
  * AUDIOBOOKS, SEARCH, PODCASTS, EXTRAS, SETTINGS, SHUFFLE. Music =
@@ -90,10 +92,11 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 #define UI_MU_OFFERED ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_COMPILATIONS)|(1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)| \
                        (1u<<UI_MU_COMPOSERS)|(1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
-                       (1u<<UI_MU_MIXES)|(1u<<UI_MU_COVERFLOW))
+                       (1u<<UI_MU_MIXES)|(1u<<UI_MU_COVERFLOW)| \
+                       (1u<<UI_MU_HISTORY))
 /* The settings' ranges (settings_list.c): every bit, offered or not */
 #define UI_MM_MASK    ((1u<<UI_MM_BITS) - 1)        /* 0x7ffffff */
-#define UI_MU_MASK    ((1u<<UI_MU_BITS) - 1)        /* 0xfff */
+#define UI_MU_MASK    ((1u<<UI_MU_BITS) - 1)        /* 0x1fff */
 
 bool ui_mm_visible(enum ui_mm_bit b);    /* setting & offered; SETTINGS always */
 bool ui_mu_visible(enum ui_mu_bit b);

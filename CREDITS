@@ -39,7 +39,8 @@ RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
   and on work by Anthony Fletcher (PodBox) and John Harvey. Smart Mixes,
   Album Flow, the themes, the ten-band equaliser, the Effects page, Night
-  Mode, the Quick Menu, Continue Watching and Sort By on album lists follow
+  Mode, the Quick Menu, Continue Watching, Sort By on album lists, the
+  Listening History and the smart playlists follow
   features of its. The H.264 decoder (bcmfw/h264, bcmfw/video/disp.c) began
   here, was made faster there, and came back with its work.
 

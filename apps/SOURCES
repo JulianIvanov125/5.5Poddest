@@ -178,6 +178,8 @@ ipodui/qscroll.c
 ipodui/screens/browse.c
 ipodui/screens/audiobooks.c
 ipodui/screens/mixes.c
+ipodui/screens/smart.c
+ipodui/screens/historylist.c
 ipodui/screens/coverflow.c
 ipodui/cflow_draw.c
 ipodui/screens/playlists.c
@@ -337,6 +339,7 @@ ipodui/ab_book.c
 ipodui/ab_store.c
 ipodui/ab_speed.c
 ipodui/night.c
+ipodui/history.c
 /* P11 (docs/phase11-brief.md section 4): owners append their files here */
 ipodui/screens/setwidgets.c
 ipodui/menucfg.c

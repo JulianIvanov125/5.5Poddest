@@ -114,6 +114,7 @@ VIS_MU(audiobooks, UI_MU_AUDIOBOOKS)
 VIS_MU(search, UI_MU_SEARCH)
 VIS_MU(coverflow, UI_MU_COVERFLOW)
 VIS_MU(mixes, UI_MU_MIXES)
+VIS_MU(history, UI_MU_HISTORY)
 VIS_MM(music, UI_MM_MUSIC)
 VIS_MM(playlists, UI_MM_PLAYLISTS)
 VIS_MM(artists, UI_MM_ARTISTS)
@@ -170,6 +171,7 @@ static struct ui_menu_item music_items[] = {
     ITEM(&ui_search_screen, NULL, mu_vis_search, NULL),
     ITEM(&ui_coverflow_screen, NULL, mu_vis_coverflow, NULL),
     ITEM(&ui_mixes_screen, NULL, mu_vis_mixes, NULL),
+    ITEM(&ui_history_screen, NULL, mu_vis_history, NULL),
 };
 
 static struct ui_menu music_menu = {
@@ -231,7 +233,7 @@ static const short music_lang[] = {
     LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS, LANG_IPODUI_ALBUMS,
     LANG_IPODUI_COMPILATIONS, LANG_IPODUI_SONGS, LANG_IPODUI_GENRES,
     LANG_IPODUI_COMPOSERS, LANG_IPODUI_AUDIOBOOKS, LANG_IPODUI_SEARCH,
-    LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES,
+    LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES, LANG_IPODUI_HISTORY,
 };
 static const short main_lang[] = {
     LANG_IPODUI_MUSIC, LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS,

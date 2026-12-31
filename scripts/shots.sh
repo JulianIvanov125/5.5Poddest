@@ -187,6 +187,8 @@ fi
 # so a script can boot a library of just the files it names. Each
 # "# disk-file: <file under the repo root> <sim path>" line copies one file
 # in before boot. The library setups below are skipped for it.
+# "# add-file: <file under the repo root> <sim path>" does so on any disk,
+# next to what is there.
 bare_disk=0
 if grep -qE '^#[[:space:]]*disk:[[:space:]]*bare([[:space:]]|$)' "$script"; then
     bare_disk=1
@@ -214,6 +216,10 @@ if grep -qE '^#[[:space:]]*disk:[[:space:]]*bare([[:space:]]|$)' "$script"; then
         cp "$ROOT/$src" "$SIMDISK/$dst"
     done || exit 2
 fi
+grep -E '^#[[:space:]]*add-file:' "$script" | while read -r _ _ src dst; do
+    mkdir -p "$(dirname "$SIMDISK/$dst")" && cp "$ROOT/$src" "$SIMDISK/$dst" \
+        || exit 2
+done
 
 # Mini music library (idempotent; instant when already set up)
 case "$name" in

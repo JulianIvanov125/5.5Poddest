@@ -292,6 +292,50 @@ int  lib_mixes(struct lib_mix *m);
 const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len);
 /* Replaces the playlist with the mix, shuffled. 0, or < 0. */
 int  lib_mix_play(const struct lib_mix *m);
+/* Listening History (history.h): what was played most in a year (0: ever),
+ * the most plays first. Returns how many rows, 0 with nothing, < 0 without
+ * memory or a library; tot counts every play, of songs gone since too.
+ * May block (reads the year's file). */
+enum lib_played_kind { LIB_PLAYED_SONGS, LIB_PLAYED_ARTISTS,
+                       LIB_PLAYED_ALBUMS };
+#define LIB_PLAYED_MAX  50
+struct lib_played {
+    int idx;                            /* a song of it, played most */
+    int plays;
+};
+struct lib_played_total {
+    int  plays;
+    long secs;
+};
+int  lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
+                 int max, struct lib_played_total *tot);
+/* A row's name (its song's title, artist or album); "" if gone */
+const char *lib_played_label(int idx, enum lib_played_kind kind, char *buf,
+                             size_t len);
+/* Plays the songs of the rows in their order, from row 'start' */
+int  lib_played_play(const struct lib_played *row, int n, int start);
+
+/* A smart playlist of the user's: songs that meet every condition set (0
+ * or "": any), the first 'limit' of them in the order 'by'. */
+enum lib_smart_by { LIB_SMART_RANDOM, LIB_SMART_MOST, LIB_SMART_LEAST,
+                    LIB_SMART_NEWEST, LIB_SMART_RATED, LIB_SMART_BY_N };
+enum { LIB_SMART_LATELY = 1, LIB_SMART_NOT_LATELY };
+#define LIB_SMART_LIMIT 200
+struct lib_smart {
+    char     genre[56];
+    uint16_t decade;                    /* its first year */
+    uint8_t  stars;                     /* as many or more */
+    uint8_t  plays;                     /* as many or more; 255: none */
+    uint8_t  last;                      /* LATELY, NOT_LATELY */
+    uint8_t  by;
+    uint16_t days;                      /* file as new as that */
+    uint8_t  limit;                     /* up to LIB_SMART_LIMIT, 0: all */
+    uint8_t  spare;
+};
+/* How many songs it has now; *rep: the first of them (its cover) */
+int  lib_smart_count(const struct lib_smart *m, int *rep);
+/* Replaces the playlist with it: in its order, or at random. 0, or < 0 */
+int  lib_smart_play(const struct lib_smart *m);
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume
  * position, or -1 if unknown/never played. Book and show rows are
  * computed once, all together, by lib_open() (two passes over the

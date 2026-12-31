@@ -37,6 +37,7 @@ enum tag_type {
     tag_lastelapsed, tag_lastoffset, tag_playcount, tag_lastplayed,
     tag_bitrate,                /* shared search/statistics host harness */
     tag_year,
+    tag_rating,
     TAG_COUNT
 };
 

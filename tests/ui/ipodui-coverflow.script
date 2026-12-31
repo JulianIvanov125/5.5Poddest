@@ -16,7 +16,7 @@ key SELECT          # Music
 wait 800
 wheel +40 20
 wait 400
-wheel -1
+wheel -2 200
 wait 800
 shot a_music
 key SELECT          # Cover Flow
