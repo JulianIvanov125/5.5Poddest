@@ -256,6 +256,21 @@ if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes-ratings' "$script"; then
 elif grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --disk "$SIMDISK" || exit 2
 fi
+# "# needs: playlist-pictures": red for a list of ours, blue for a synced one
+rm -f "$SIMDISK/Playlists/Accents & Symbols.bmp" \
+    "$SIMDISK/Playlists/Band%3A Deep Cuts.bmp"
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*playlist-pictures' "$script"; then
+    python3 - "$SIMDISK/Playlists" <<'PY' || exit 2
+import struct, sys
+for name, bgr in (("Accents & Symbols", b"\0\0\xf0"),
+                  ("Band%3A Deep Cuts", b"\xf0\0\0")):
+    rows = (bgr * 55 + b"\0" * 3) * 55
+    with open("%s/%s.bmp" % (sys.argv[1], name), "wb") as f:
+        f.write(struct.pack("<2sIIIIiiHHIIiiII", b"BM", 54 + len(rows), 0, 54,
+                            40, 55, 55, 1, 24, 0, len(rows), 0, 0, 0, 0))
+        f.write(rows)
+PY
+fi
 # "# needs: usb-ident": an identity of no unit at all (the USB screen asks)
 rm -f "$SIMDISK/.rockbox/usbident.dat"
 if grep -qE '^#[[:space:]]*needs:.*usb-ident' "$script"; then

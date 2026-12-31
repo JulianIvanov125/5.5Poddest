@@ -27,7 +27,11 @@
 #include <stddef.h>
 #include <stdint.h>
 typedef uint16_t fb_data;
-struct bitmap { int width, height; };
+struct bitmap { int width, height; unsigned char *data; };
+#define MAX_PATH 260
+#define FORMAT_NATIVE 1
+#define FORMAT_DITHER 0x20000000
+int read_bmp_file(const char *f, struct bitmap *bm, int max, int format, const void *c);
 struct artcache_dim { int w, h; };
 enum { ARTCACHE_THUMB };
 enum artcache_result { ARTCACHE_OK, ARTCACHE_NOART, ARTCACHE_PENDING, ARTCACHE_ERR };

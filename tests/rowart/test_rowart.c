@@ -43,6 +43,12 @@ int artcache_get(uint64_t k, int s, struct bitmap *bm, void *buf, size_t n)
 { (void)s; fb_data *p = buf; reads++; for (size_t i = 0; i < n / 2; i++) p[i] = (fb_data)k; bm->width = bm->height = 55; return ARTCACHE_OK; }
 void lcd_bitmap_part(const fb_data *src, int a, int b, int st, int x, int y, int w, int h)
 { (void)a; (void)b; (void)x; (void)y; (void)st; memcpy(shown, src, (size_t)w * h * 2); }
+/* a list's own pictures: file 1 is good, 2 has another size, 3 is not there */
+static bool a_file(uint64_t k, char *buf, size_t n)
+{ return k == ROWART_FILE_KEY(9) ? false : snprintf(buf, n, "%d", (int)(uint32_t)k) > 0; }
+int read_bmp_file(const char *f, struct bitmap *bm, int max, int format, const void *c)
+{ int i = atoi(f); (void)format; (void)c; reads++; if (i == 3) return -1; bm->width = 55; bm->height = i == 2 ? 20 : 55;
+  for (int j = 0; j < max / 2; j++) ((fb_data *)bm->data)[j] = 0x1234; return max; }
 #define CHECK(c, ...) do { if (!(c)) { bad++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 static void draw(uint64_t k, bool fetch, bool want)
 {
@@ -69,6 +75,16 @@ int main(int c, char **v)
         pending_from = 5000; CHECK(!ui_rowart_prefetch(5001), "pending"); draw(5001, false, true);
         pending_from = 1 << 30; seq++; CHECK(ui_rowart_poll(), "poll"); draw(5001, false, false); draw(5001, true, true);
         ui_rowart_flush(); draw(5, false, false);
+    }
+    if (small)
+    {
+        ui_rowart_set_files(a_file); ui_rowart_draw(ROWART_FILE_KEY(1), UI_GLYPH_NOTE, 0, 0, 55, true);
+        CHECK(shown[0] == 0x1234 && shown[3024] == 0x1234, "own picture");
+        for (k = 2; k <= 3; k++) { ui_rowart_draw(ROWART_FILE_KEY(k), UI_GLYPH_NOTE, 0, 0, 55, true); CHECK(shown[0] != 0x1234, "bad file %d shown", (int)k); }
+        i = reads; ui_rowart_set_files(NULL); ui_rowart_draw(ROWART_FILE_KEY(1), UI_GLYPH_NOTE, 0, 0, 55, true);
+        CHECK(reads == i && shown[0] == 0x1234, "held after the list closed");
+        ui_rowart_set_files(a_file); draw(ROWART_FILE_KEY(9), true, true);      /* an album's key with the tag */
+        ui_rowart_set_files(NULL);
     }
     else if (c == 1) CHECK(ui_rowart_capacity() == 16, "capacity");
     else CHECK(ui_rowart_capacity() < 512 && ui_rowart_capacity() >= 16, "capacity");

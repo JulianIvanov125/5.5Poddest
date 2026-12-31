@@ -25,8 +25,8 @@
 # Host test of apps/ipodui/rowart.c over stubs; see test_rowart.c.
 set -eu
 cd "$(dirname "$0")/../.."
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT; mkdir -p "$TMP/ipodui"
-for h in config system lcd core_alloc logf tagcache ipodui/theme ipodui/paint ipodui/artcache ipodui/anim ipodui/ptrace; do echo '#include "rowart_host.h"' > "$TMP/$h.h"; done
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT; mkdir -p "$TMP/ipodui" "$TMP/recorder"
+for h in config system file recorder/bmp lcd core_alloc logf tagcache ipodui/theme ipodui/paint ipodui/artcache ipodui/anim ipodui/ptrace; do echo '#include "rowart_host.h"' > "$TMP/$h.h"; done
 cp apps/ipodui/rowart.h apps/ipodui/rowglyphs.h "$TMP/ipodui/"; cp apps/ipodui/rowart.c "$TMP/"
 ${HOSTCC:-cc} -std=gnu99 -g -O1 -w -DHAVE_BCMFW_VIDEO -fsanitize=address,undefined -I"$TMP" -Itests/rowart/stub -o "$TMP/t" tests/rowart/test_rowart.c "$TMP/rowart.c"
 "$TMP/t"; "$TMP/t" small; "$TMP/t" tight

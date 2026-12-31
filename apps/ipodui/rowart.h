@@ -26,6 +26,7 @@
 #define _IPODUI_ROWART_H_
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* The art boxes of two-line list rows (docs/phase4b-brief.md, agent C).
@@ -64,6 +65,13 @@ bool ui_rowart_init(void);              /* once, at shell start */
  * might find art), true otherwise. May yield when 'fetch' is set. */
 bool ui_rowart_draw(uint64_t key, enum ui_rowart_glyph glyph, int x, int y,
                     int size, bool fetch);
+
+/* A list's own pictures: a key with this tag is a BMP file of the box's
+ * size, whose name 'path' gives (false: not one of its keys, which are
+ * looked up as any other). Set by the list while it is open, NULL after. */
+#define ROWART_FILE_KEY(n)  (0x504cULL << 48 | (uint32_t)(n))
+#define ROWART_IS_FILE(key) ((key) >> 32 == 0x504cULL << 16)
+void ui_rowart_set_files(bool (*path)(uint64_t key, char *buf, size_t len));
 
 /* Thumbnails held at most (0: no block). */
 int ui_rowart_capacity(void);
