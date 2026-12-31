@@ -185,6 +185,8 @@ int playlist_reserve_ipodui(int n, bool keep);
 /* The entry at 'index' of the queue just built is the track that plays:
  * it plays on, only what follows it is new */
 void playlist_keep_ipodui(int index);
+/* The current queue is the one the boot resumed: nothing replaced it */
+bool playlist_resumed_ipodui(void);
 /* The Songs order of an earlier shuffle again (seed 0: the order stays),
  * with its first and its current entry; what plays plays on */
 void playlist_again_ipodui(unsigned int seed, int first, int index);

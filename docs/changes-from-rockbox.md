@@ -2603,6 +2603,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `lib/rbcodec/codecs/aac.c` (+3 -1) | with a packed table one bad frame is skipped | the next chunk's place is right again | none | No (bug fix) |
 | `tools/buildzip.pl` (+3 -3) | ships `OFL-SHELLSANS.txt` in place of the DejaVu notice | the text fonts come from Source Sans 3 | `HAVE_IPOD_UI` | Yes |
 | `apps/playlist.{c,h}` (+45) | `playlist_keep_ipodui()`, `playlist_again_ipodui()`: a new queue, or an earlier shuffle's order, under the song that plays; `playlist_ahead_ipodui()`: the database slot of a following entry | Repeat Album, Shuffle Off with the whole library behind it, the way back to the shuffle; covers read ahead | `HAVE_IPOD_UI` | Yes |
+| `apps/playlist.{c,h}` (+18) | `playlist_resumed_ipodui()`: the current queue is the one the boot resumed | the record of a library shuffle counted an album or a playlist started first after a boot | `HAVE_IPOD_UI` | No (shell) |
 | `apps/playback.{c,h}` (+9 -1) | the shell's reserve is 96 KB (was 64 KB); `audio_shell_reserve()` | a queue changed under the song needs no stop | `HAVE_IPOD_UI` | Yes |
 | `apps/lang/ukrainian.lang` | the shell's strings (`ipodui:` targets); Latin "i" in core words the shell shows is now Cyrillic; two-letter weekdays; Shuffle and Settings reworded to fit | Ukrainian in Settings > Language | none for the core words | No (translation) |
 | `tools/buildzip.pl` (+1 -1) | keeps `ukrainian.lng` in the shell's package | as above | `HAVE_IPOD_UI` | Yes |

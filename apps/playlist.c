@@ -598,6 +598,17 @@ static void update_playlist_filename_unlocked(struct playlist_info* playlist,
         "%s%s%s", dir, sep, file);
 }
 
+#ifdef HAVE_IPOD_UI
+/* the current queue is the one playlist_resume() read (a boot), and
+ * nothing has replaced it since */
+static volatile bool ipodui_resumed;
+
+bool playlist_resumed_ipodui(void)
+{
+    return ipodui_resumed;
+}
+#endif
+
 /*
  * remove any files and indices associated with the playlist
  */
@@ -620,6 +631,10 @@ static void empty_playlist_unlocked(struct playlist_info* playlist, bool resume)
     playlist->last_insert_pos = -1;
     playlist->created_tick = current_tick;
     playlist->started = false;
+#ifdef HAVE_IPOD_UI
+    if (playlist == &current_playlist)
+        ipodui_resumed = false;
+#endif
 
     if (!resume && playlist == &current_playlist)
     {
@@ -3599,6 +3614,7 @@ int playlist_resume(void)
 #endif
     empty_playlist_unlocked(playlist, true);
 #ifdef HAVE_IPOD_UI
+    ipodui_resumed = true;
     /* #109 H4: room for the persisted database slots before the replay
      * (audio is stopped at resume: any shrink takes the stopped path) */
     reserve_unlocked(playlist,

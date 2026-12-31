@@ -639,7 +639,17 @@ bool lib_shuffle_active(void)
 {
     if (rec.source == LIB_SHUF_SRC_NONE)
         return false;
-    return boot_check || playlist_get_current()->created_tick == src_tick;
+    /* a resumed record not checked yet: only for the queue the boot
+     * resumed, and with a length it can have (boot_resume_check()). An
+     * album or a playlist started first is an ordinary queue */
+    if (boot_check)
+    {
+        uint32_t q = (uint32_t)playlist_amount();
+
+        return playlist_resumed_ipodui() && q >= rec.queued
+               && q <= rec.queued + LIB_SHUF_WINDOW;
+    }
+    return playlist_get_current()->created_tick == src_tick;
 }
 
 int lib_shuffle_lap_pos(int after)
@@ -866,6 +876,23 @@ void sim_shuf_refill_force(void)
 }
 #endif
 
+/* Another queue plays: the library source is over, on disk too. Left
+ * there, the next boot would take that queue for the shuffle's (count the
+ * library in it, and queue library songs behind it). UI thread. */
+static void source_end(void)
+{
+    if (rec.source == LIB_SHUF_SRC_NONE || lib_shuffle_active()
+        || (playlist_resumed_ipodui() && !boot_check)
+        || !audio_status() || playlist_amount() <= 0)
+        return;
+    rec.source = LIB_SHUF_SRC_NONE;
+    rec.flags &= ~(LIB_SHUF_F_QUEUE | LIB_SHUF_F_ALL | LIB_SHUF_F_LAP);
+    rec.queued = (uint32_t)playlist_amount();
+    boot_check = upgraded = false;
+    rec_write();
+    UPDATE_TRACE("shuf: source %s", "over");
+}
+
 int lib_shuffle_idle(void)
 {
     int left;
@@ -932,6 +959,7 @@ int lib_shuffle_idle(void)
                ses.ms, ses.max_ms, ses.chunks, rc, (int)ses.disk);
         return TIMEOUT_BLOCK;
     }
+    source_end();
     if (!want_refill || !lib_shuffle_active())
         return TIMEOUT_BLOCK;
     /* #281: a stopped queue, or one playback is ending because nothing
