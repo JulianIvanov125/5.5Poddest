@@ -25,6 +25,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stddef.h>
+#include <stdlib.h>
 #ifdef ITDBNAME_HOST                    /* tests/itdbname: plain POSIX */
 #include <fcntl.h>
 #include <unistd.h>
@@ -412,11 +414,14 @@ static struct {
     bool (*go)(void);
 } pl;
 
-static uint32_t db_time(void)
+/* The time of a file beside the database, 0: not there */
+static uint32_t file_time(const char *name)
 {
 #ifdef ITDBNAME_HOST
     struct stat st;
-    return stat(ITDBNAME_DB, &st) ? 0 : (uint32_t)st.st_mtime;
+    char p[300];
+    snprintf(p, sizeof(p), "%s/%s", ITDBNAME_DIR, name);
+    return stat(p, &st) ? 0 : (uint32_t)st.st_mtime;
 #else
     DIR *d = opendir(ITDBNAME_DIR);
     struct dirent *e;
@@ -425,7 +430,7 @@ static uint32_t db_time(void)
     if (!d)
         return 0;
     while ((e = readdir(d)))
-        if (!strcasecmp(e->d_name, "iTunesDB"))
+        if (!strcasecmp(e->d_name, name))
         {
             t = (uint32_t)dir_get_info(d, e).mtime;
             break;
@@ -731,7 +736,7 @@ int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void))
     if (db_len)
     {
         want[2] = db_len;
-        want[3] = db_time();
+        want[3] = file_time("iTunesDB");
         fd = open(stamp, O_RDONLY);
         if (fd < 0 || read(fd, have, sizeof(have)) != (ssize_t)sizeof(have)
             || memcmp(have, want, sizeof(have)))
@@ -760,4 +765,448 @@ int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void))
         close(db_fd);
     UNLOCK();
     return rc;
+}
+
+/* -- ratings (itdbname.h) ------------------------------------------------- */
+
+#define PC_NAME     "Play Counts"
+#define PC_FILE     ITDBNAME_DIR "/" PC_NAME
+#define PC_HEAD     96
+#define PC_BUF      4096
+#define PC_ENTRY    64                  /* the longest entry taken */
+#define RATE_VERSION 1
+
+struct rate_head {
+    uint32_t magic, version, db_len, db_time, pc_time, lib, sum, n;
+};
+static uint32_t rate_len;               /* the database of the file we left */
+static const char *rate_dir;
+
+/* The time of the file we wrote, into the state: ours is of the database
+ * it was written for, whatever the two clocks say */
+static void rate_stamp(void)
+{
+    char state[128];
+    uint32_t t = file_time(PC_NAME);
+    off_t o = offsetof(struct rate_head, pc_time);
+    int fd;
+
+    snprintf(state, sizeof(state), "%s/ratings", rate_dir);
+    fd = open(state, O_RDWR);
+    if (fd < 0)
+        return;
+    if (lseek(fd, o, SEEK_SET) == o)
+        (void)!write(fd, &t, sizeof(t));
+    close(fd);
+}
+
+bool itdb_rate_key(const char *path, struct itdb_rated *r)
+{
+    if (!(path = synced(path)))
+        return false;
+    r->h1 = 2166136261u;
+    r->h2 = 5381;
+    for (; *path; path++)
+    {
+        r->h1 = mix(r->h1, (unsigned char)*path);
+        r->h2 = r->h2 * 33 + fold((unsigned char)*path);
+    }
+    return true;
+}
+
+static int rated_cmp(const void *a, const void *b)
+{
+    const struct itdb_rated *x = a, *y = b;
+    if (x->h1 != y->h1)
+        return x->h1 < y->h1 ? -1 : 1;
+    return x->h2 < y->h2 ? -1 : x->h2 > y->h2;
+}
+
+static int stars_of(const struct itdb_rated *t, uint32_t n,
+                    const struct itdb_rated *key)
+{
+    uint32_t lo = 0, hi = n;
+
+    while (lo < hi)
+    {
+        uint32_t m = (lo + hi) / 2;
+        int c = rated_cmp(&t[m], key);
+        if (!c)
+            return t[m].stars;
+        if (c < 0)
+            lo = m + 1;
+        else
+            hi = m;
+    }
+    return 0;
+}
+
+static void wr32(uint8_t *p, uint32_t v)
+{
+    p[0] = v;
+    p[1] = v >> 8;
+    p[2] = v >> 16;
+    p[3] = v >> 24;
+}
+
+/* A buffered file, read or written in whole records */
+struct rec { int fd; uint8_t *buf; uint32_t pos, len; };
+
+static const uint8_t *rec_get(struct rec *r, uint32_t n)
+{
+    if (r->pos == r->len)
+    {
+        uint32_t want = PC_BUF / n * n;
+        ssize_t got = read(r->fd, r->buf, want);
+        r->pos = 0;
+        r->len = got > 0 ? (uint32_t)got / n * n : 0;
+        if (!r->len)
+            return NULL;
+    }
+    r->pos += n;
+    return r->buf + r->pos - n;
+}
+
+static bool rec_flush(struct rec *r)
+{
+    bool ok = write(r->fd, r->buf, r->pos) == (ssize_t)r->pos;
+    r->pos = 0;
+    return ok;
+}
+
+static bool rec_put(struct rec *r, const void *p, uint32_t n)
+{
+    if (r->pos + n > PC_BUF && !rec_flush(r))
+        return false;
+    memcpy(r->buf + r->pos, p, n);
+    r->pos += n;
+    return true;
+}
+
+/* The header of a Play Counts file of n songs: its entries' length, or 0 */
+static uint32_t pc_head(int fd, uint32_t n)
+{
+    uint8_t h[16];
+    uint32_t hl, el;
+
+    if (fd < 0 || read(fd, h, 16) != 16 || memcmp(h, "mhdp", 4))
+        return 0;
+    hl = rd32(h + 4);
+    el = rd32(h + 8);
+    if (rd32(h + 12) != n || hl < 16 || hl > 4096 || el < 16 || el > PC_ENTRY
+        || (el & 3) || lseek(fd, 0, SEEK_END) < (off_t)(hl + n * el)
+        || lseek(fd, hl, SEEK_SET) != (off_t)hl)
+        return 0;
+    return el;
+}
+
+/* The song list: its first song at *p, its end, the number of songs */
+static bool song_list(uint32_t *p, uint32_t *end, uint32_t *n)
+{
+    uint32_t hl, tl, sd, sl, st;
+
+    if (!chunk(0, db_len, "mhbd", &hl, &tl) || tl > db_len)
+        return false;
+    for (sd = hl; chunk(sd, db_len, "mhsd", &sl, &st); sd += st)
+    {
+        const uint8_t *h = at(sd, 16);
+
+        if (!h || st < sl || st < 12 || st > db_len - sd)
+            return false;
+        if (rd32(h + 12) != 1)
+            continue;
+        if (!chunk(sd + sl, sd + st, "mhlt", &hl, n) || *n > db_len / 0x9c)
+            return false;
+        *p = sd + sl + hl;
+        *end = sd + st;
+        return true;
+    }
+    return false;
+}
+
+/* old: the file there now (its songs are this database's), or fd < 0 */
+static bool rate_songs(struct itdb_rate_ops *o, uint32_t p, uint32_t end,
+                       uint32_t n, struct rec *old, uint32_t el,
+                       struct rec *out, struct rec *base, uint32_t *bases,
+                       const struct itdb_rated *mine, uint32_t n_mine,
+                       const struct itdb_rated *was, uint32_t n_was,
+                       bool *changed)
+{
+    char path[260];
+    uint32_t hl, tl;
+
+    for (; n; n--, p += tl)
+    {
+        uint8_t e[PC_ENTRY] = { 0 };
+        struct itdb_rated key;
+        const uint8_t *h;
+        uint32_t ods, raw;
+        int db, now, ours, seen, stars;
+        bool gone = false;
+
+        if (!o->go() || !chunk(p, end, "mhit", &hl, &tl) || tl < hl
+            || tl > end - p || hl < 112 || !(h = at(p, 112)))
+            return false;
+        ods = rd32(h + 12);
+        raw = h[31];
+        db = raw > 100 ? 5 : raw / 20;
+        wr32(e + 4, rd32(h + 88));      /* last played, as the iPod's own */
+        wr32(e + 8, rd32(h + 108));     /* where it was left */
+        wr32(e + 12, raw);
+        if (old->fd >= 0)
+        {
+            const uint8_t *f = rec_get(old, el);
+            if (!f)
+                return false;
+            memcpy(e, f, el);
+            raw = rd32(e + 12);
+        }
+        now = raw > 100 ? 5 : raw / 20;
+        if (text_of(p + hl, p + tl, ods, 2, path, sizeof(path)))
+        {
+            for (char *c = path; *c; c++)
+                if (*c == ':')
+                    *c = '/';
+            if (itdb_rate_key(path, &key))
+            {
+                ours = stars_of(mine, n_mine, &key);
+                seen = stars_of(was, n_was, &key);
+                if (!ours && seen)
+                    gone = !o->alive || !o->has(path);
+                stars = ours != seen && !gone ? ours : now;
+                key.stars = db;
+                if (stars != ours)
+                {
+                    /* not known to have landed: seen again next time */
+                    if (o->set(path, stars))
+                        o->in++;
+                    key.stars = stars ? 0 : seen;
+                }
+                if (stars != now)
+                {
+                    wr32(e + 12, stars * 20);
+                    *changed = true;
+                    o->out++;
+                }
+                if (key.stars)
+                {
+                    if (!rec_put(base, &key, sizeof(key)))
+                        return false;
+                    ++*bases;
+                }
+            }
+        }
+        if (!rec_put(out, e, el))
+            return false;
+    }
+    return true;
+}
+
+static int rate_run(struct itdb_rate_ops *o, struct rate_head *h, bool same_db,
+                    bool ours,
+                    int was_fd, uint32_t n_was)
+{
+    char tmp[2][128], state[128];
+    struct rec old = { .fd = -1 }, out = { .fd = -1 }, base = { .fd = -1 };
+    struct itdb_rated *mine, *was;
+    uint32_t p, end, n, el = 0, n_mine = 0;
+    uint8_t *blk, head[PC_HEAD] = "mhdp";
+    const uint8_t *v = at(0, 20);
+    bool ok = false, changed;
+    int rc = 0;
+
+    if (!v || !song_list(&p, &end, &n) || !n
+        || !(blk = o->alloc(3 * PC_BUF
+                            + (o->rated + n_was) * sizeof(*mine))))
+        return ITDB_PL_FAILED;
+    v = at(0, 20);
+    el = !v ? 0 : rd32(v + 16) >= 0x13 ? 28 : rd32(v + 16) >= 0xd ? 20 : 16;
+    old.buf = blk;
+    out.buf = blk + PC_BUF;
+    base.buf = blk + 2 * PC_BUF;
+    mine = (struct itdb_rated *)(blk + 3 * PC_BUF);
+    was = mine + o->rated;
+    if (!el || (n_was && read(was_fd, was, n_was * sizeof(*was))
+                         != (ssize_t)(n_was * sizeof(*was))))
+        return ITDB_PL_FAILED;
+    for (rc = 1; n_mine < o->rated && rc > 0; n_mine += rc > 0)
+        rc = o->go() ? o->next(&mine[n_mine]) : -1;
+    if (rc < 0)
+        return ITDB_PL_FAILED;
+    qsort(mine, n_mine, sizeof(*mine), rated_cmp);
+    qsort(was, n_was, sizeof(*was), rated_cmp);
+
+    /* ours, or one older than the database: of the songs before the sync */
+    if (h->pc_time && (same_db || (!ours && h->pc_time > h->db_time)))
+    {
+        uint32_t l;
+        old.fd = open(PC_FILE, O_RDONLY);
+        if ((l = pc_head(old.fd, n)))
+            el = l;
+        else if (old.fd >= 0)
+        {
+            close(old.fd);
+            old.fd = -1;
+        }
+    }
+    changed = old.fd < 0;
+    snprintf(state, sizeof(state), "%s/ratings", o->dir);
+    snprintf(tmp[0], sizeof(tmp[0]), "%s/counts.new", o->dir);
+    snprintf(tmp[1], sizeof(tmp[1]), "%s/ratings.new", o->dir);
+    out.fd = open(tmp[0], O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    base.fd = open(tmp[1], O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    wr32(head + 4, PC_HEAD);
+    wr32(head + 8, el);
+    wr32(head + 12, n);
+    h->n = 0;
+    if (out.fd >= 0 && base.fd >= 0 && rec_put(&out, head, PC_HEAD)
+        && rec_put(&base, h, sizeof(*h)))
+        ok = rate_songs(o, p, end, n, &old, el, &out, &base, &h->n,
+                        mine, n_mine, was, n_was, &changed)
+            && rec_flush(&out) && rec_flush(&base);
+    if (old.fd >= 0)
+        close(old.fd);
+    if (out.fd >= 0 && close(out.fd) < 0)
+        ok = false;
+    if (ok && changed)
+    {
+        remove(PC_FILE);                /* cut here: made anew at a boot */
+        ok = rename(tmp[0], PC_FILE) >= 0;
+    }
+    else
+        remove(tmp[0]);
+    h->pc_time = file_time(PC_NAME);
+    if (ok)
+        ok = lseek(base.fd, 0, SEEK_SET) == 0
+            && write(base.fd, h, sizeof(*h)) == (ssize_t)sizeof(*h);
+    if (base.fd >= 0 && close(base.fd) < 0)
+        ok = false;
+    if (ok)
+    {
+        remove(state);
+        ok = rename(tmp[1], state) >= 0;
+    }
+    if (!ok)
+        remove(tmp[1]);
+    return ok ? 0 : ITDB_PL_FAILED;
+}
+
+int itdb_ratings(struct itdb_rate_ops *o)
+{
+    struct rate_head h = { 0x74527449, RATE_VERSION, 0, 0, 0, o->lib, o->sum,
+                           0 }, w;
+    char state[128];
+    int rc = ITDB_PL_SAME, fd;
+    off_t len;
+
+    o->in = o->out = 0;
+    LOCK();
+    db_fd = open(ITDBNAME_DB, O_RDONLY);
+    len = db_fd >= 0 ? lseek(db_fd, 0, SEEK_END) : 0;
+    db_len = len > 0 && len < 0x7fffffff ? (uint32_t)len : 0;
+    win_len = 0;
+    if (db_len)
+    {
+        uint32_t n = 0;
+        bool same = false, ours = false;
+
+        rate_dir = o->dir;
+        h.db_len = db_len;
+        h.db_time = file_time("iTunesDB");
+        h.pc_time = file_time(PC_NAME);
+        make_dir(o->dir);
+        snprintf(state, sizeof(state), "%s/ratings", o->dir);
+        fd = open(state, O_RDONLY);
+        if (fd >= 0 && (len = lseek(fd, 0, SEEK_END)) >= (off_t)sizeof(w)
+            && lseek(fd, 0, SEEK_SET) == 0
+            && read(fd, &w, sizeof(w)) == (ssize_t)sizeof(w)
+            && w.magic == h.magic && w.version == h.version
+            && w.n == (len - sizeof(w)) / sizeof(struct itdb_rated))
+        {
+            n = w.n;
+            same = w.db_len == h.db_len && w.db_time == h.db_time;
+            ours = w.pc_time == h.pc_time;
+        }
+        if (!same)
+            idx_len = 0;                /* songs elsewhere, maybe */
+        if (!same || !h.pc_time || w.pc_time != h.pc_time || w.lib != h.lib
+            || w.sum != h.sum)
+            rc = rate_run(o, &h, same, ours, fd, n);
+        rate_len = rc == ITDB_PL_FAILED ? 0 : db_len;
+        if (fd >= 0)
+            close(fd);
+    }
+    if (db_fd >= 0)
+        close(db_fd);
+    UNLOCK();
+    return rc;
+}
+
+/* The song's place in the database, or -1 */
+static long song_place(const char *path)
+{
+    struct itdb_rated key;
+    uint32_t i, p, tl;
+    struct text t;
+
+    if ((idx_len != db_len && !index_songs()) || !itdb_rate_key(path, &key))
+        return -1;
+    for (i = 0; i < songs; i++)
+    {
+        bool hit = false;
+        if (song[i].hash == key.h1
+            && song_at(song[i].off, rest_end, &tl, path, 0, &hit, &t, NULL)
+            && hit)
+            return i;
+    }
+    for (i = 0, p = rest_off; i < rest_n; i++, p += tl)
+    {
+        bool hit = false;
+        if (!song_at(p, rest_end, &tl, path, 0, &hit, &t, NULL))
+            break;
+        if (hit)
+            return songs + i;
+    }
+    return -1;
+}
+
+bool itdb_rate_one(const char *path, int stars)
+{
+    bool ok = false;
+    off_t len;
+    int fd = -1;
+
+    if (!(path = synced(path)))
+        return false;
+    LOCK();
+    db_fd = open(ITDBNAME_DB, O_RDONLY);
+    len = db_fd >= 0 ? lseek(db_fd, 0, SEEK_END) : 0;
+    db_len = len > 0 && len < 0x7fffffff ? (uint32_t)len : 0;
+    win_len = 0;
+    if (db_len && db_len == rate_len)
+    {
+        long i = song_place(path);
+        uint32_t el;
+        uint8_t v[4];
+
+        fd = i >= 0 ? open(PC_FILE, O_RDWR) : -1;
+        if ((el = pc_head(fd, songs + rest_n)))
+        {
+            off_t o = lseek(fd, 0, SEEK_CUR) + i * el + 12;
+            ok = lseek(fd, o, SEEK_SET) == o && read(fd, v, 4) == 4;
+            if (ok && rd32(v) / 20 != (uint32_t)stars)
+            {
+                wr32(v, stars * 20);
+                ok = lseek(fd, o, SEEK_SET) == o && write(fd, v, 4) == 4;
+            }
+        }
+        if (fd >= 0 && close(fd) < 0)
+            ok = false;
+        if (fd >= 0)
+            rate_stamp();
+    }
+    if (db_fd >= 0)
+        close(db_fd);
+    UNLOCK();
+    return ok;
 }

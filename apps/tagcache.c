@@ -8413,9 +8413,38 @@ void tagcache_context_release_passive(struct tagcache_context *ctx)
 }
 #endif
 
+#ifdef UI_COMMIT
+/* Stars for iTunes (itdbname.h): the last few songs rated, for this
+ * library's thread to write at its next pass; more, or a file that is not
+ * there: all of them, at the next stop (ui_rate_due; at boot and after USB
+ * too). */
+static struct { int32_t token, row, stars; } ui_rate_q[4];
+static volatile uint8_t ui_rate_n;
+static volatile bool ui_rate_due = true;
+
+static int32_t ui_bind_token(const struct tagcache_context *ctx);
+static void ui_rate_note(long row, long value)
+{
+    int level = disable_irq_save();
+    if (ui_rate_n < ARRAYLEN(ui_rate_q))
+    {
+        ui_rate_q[ui_rate_n].token = ui_bind_token(ui_active);
+        ui_rate_q[ui_rate_n].row = row;
+        ui_rate_q[ui_rate_n++].stars = value / 2;
+    }
+    else
+        ui_rate_due = true;
+    restore_irq(level);
+}
+#endif
+
 void tagcache_update_numeric(int idx_id, int tag, long data)
 {
     queue_command(CMD_UPDATE_NUMERIC, idx_id, tag, data);
+#ifdef UI_COMMIT
+    if (tag == tag_rating)
+        ui_rate_note(idx_id, data);
+#endif
 #ifdef UI_COMMIT
     ui_stats_gen++;
     ui_stats_tick = current_tick;
@@ -8423,7 +8452,7 @@ void tagcache_update_numeric(int idx_id, int tag, long data)
 #ifdef TC_QUIET_WAIT
     /* P19 19-1a: a drain the poll would have started now (the disk
      * awake, or the queue half full); else the next storage-idle notice */
-    if (tc_quiet_blocked && ui_drain_wanted())
+    if (tc_quiet_blocked && (ui_drain_wanted() || ui_rate_n))
         tagcache_quiet_kick();
 #endif
 }
@@ -13126,6 +13155,138 @@ void tagcache_quiet_kick(void)
 }
 #endif
 
+#ifdef UI_COMMIT
+/* Ratings, both ways with iTunes (itdbname.h) */
+static struct { int row; int h; } ui_rate;
+
+static bool ui_rate_ready(void)
+{
+    return ui_rate_due && audio_status() == 0 && !tagcache_usb_quiescing
+        && !ui_shutdown_intent && !ui_sleep_cut && ui_boot_stats_replayed
+        && ui_build == ui_active && ui_active->stat.ready
+        && ui_active->stat.ramcache && ui_active->ram.hdr
+        && !ui_active->stat.commit_step && !ui_scan_pending
+        && !ui_commit_pending && !ui_import_pending && !ui_rebuild_again;
+}
+
+static bool ui_rate_go(void)
+{
+    return !tagcache_usb_quiescing && !ui_shutdown_intent && !ui_play_req;
+}
+
+static void *ui_rate_alloc(size_t len)
+{
+    ui_rate.h = core_alloc_ex(len, &buflib_ops_locked);
+    return ui_rate.h > 0 ? core_get_data(ui_rate.h) : NULL;
+}
+
+static long ui_rate_value(int row)
+{
+    const struct index_entry *e = &ui_active->ram.hdr->indices[row];
+    return e->flag & FLAG_DELETED ? 0 : e->tag_seek[tag_rating];
+}
+
+static int ui_rate_next(struct itdb_rated *r)
+{
+    char path[MAX_PATH];
+
+    while (ui_rate.row < ui_active->master.tch.entry_count)
+    {
+        int row = ui_rate.row++;
+        if (ui_rate_value(row) < 2)
+            continue;
+        if (!ui_entry_filename(ui_active, row, path, sizeof(path)))
+            return -1;
+        if (!itdb_rate_key(path, r))
+            continue;                   /* a song iTunes doesn't know */
+        r->stars = MIN(ui_rate_value(row) / 2, 5);
+        return 1;
+    }
+    return 0;
+}
+
+static long ui_rate_row(const char *path)
+{
+    long row = find_index(ui_active, path);
+    return row >= 0 && !(ui_active->ram.hdr->indices[row].flag & FLAG_DELETED)
+           ? row : -1;
+}
+
+static bool ui_rate_has(const char *path)
+{
+    return ui_rate_row(path) >= 0;
+}
+
+static bool ui_rate_set(const char *path, int stars)
+{
+    unsigned char tag = tag_rating;
+    long value = stars * 2;
+    return ui_stats_enqueue(ui_active, ui_rate_row(path), 1, &tag, &value);
+}
+
+static void ui_rate_run(void)
+{
+    struct itdb_rate_ops o = { .dir = ROCKBOX_DIR "/itpl",
+        .alloc = ui_rate_alloc, .go = ui_rate_go, .next = ui_rate_next,
+        .has = ui_rate_has, .set = ui_rate_set };
+    long t0 = current_tick;
+    int rc;
+
+    if (!ui_rate_ready())
+        return;
+    ui_rate_due = false;
+    ui_rate.row = ui_rate.h = 0;
+    o.lib = ui_active->master.tch.entry_count;
+    for (int i = 0; i < (int)o.lib; i++)
+    {
+        long v = ui_rate_value(i);
+        if (v >= 2)
+        {
+            o.rated++;
+            o.sum = (o.sum ^ (i * 16 + v)) * 16777619u;
+        }
+        o.alive = o.alive || v > 0
+            || ui_active->ram.hdr->indices[i].tag_seek[tag_playcount] > 0;
+    }
+    rc = itdb_ratings(&o);
+    if (ui_rate.h > 0)
+    {
+        core_free(ui_rate.h);
+        audio_buffer_regrow();
+    }
+    if (rc == ITDB_PL_SAME)
+        return;
+    ui_rate_due = o.in > 0 || ui_play_req;  /* seen to have landed */
+    ui_log("db", "ratings rc=%d in=%d out=%d n=%lu ms=%ld", rc, o.in, o.out,
+           (unsigned long)o.rated, (current_tick - t0) * (1000 / HZ));
+}
+
+/* The songs rated since the last pass */
+static void ui_rate_poll(void)
+{
+    char path[MAX_PATH];
+    struct itdb_rated key;
+
+    while (ui_rate_n && !tagcache_usb_quiescing)
+    {
+        int level = disable_irq_save();
+        int32_t token = ui_rate_q[0].token, row = ui_rate_q[0].row;
+        int stars = ui_rate_q[0].stars;
+        ui_rate_n--;
+        memmove(ui_rate_q, ui_rate_q + 1, ui_rate_n * sizeof(ui_rate_q[0]));
+        restore_irq(level);
+        if (token != ui_bind_token(ui_active)
+            || !ui_entry_filename(ui_active, row, path, sizeof(path)))
+            ui_rate_due = true;
+        else if (itdb_rate_key(path, &key) && !itdb_rate_one(path, stars))
+        {
+            ui_rate_due = true;
+            ui_log("db", "rating owed");
+        }
+    }
+}
+#endif
+
 #ifdef TC_QUIET_WAIT
 /* P19 19-1a: work the 1 s pass would find or start. Each of these keeps
  * the old poll while it is set; becoming set from outside this thread
@@ -13147,6 +13308,7 @@ static bool tc_quiet_owed(bool check_done)
         || ui_drain_force || ui_drain_sleep || ui_stats_recovering
         || (ui_pathq && ui_pathq->state == 2)
         || dbq_prepare_wait() || ui_drain_wanted()
+        || ui_rate_n || ui_rate_ready()
         || maint_active() || maint_window_open()
         || (maint_wanted() && audio_status() != AUDIO_STATUS_PLAY);
 }
@@ -13507,6 +13669,7 @@ static void tagcache_thread(void)
             ui_pathq_run();
             if (ui_drain_wanted())
                 command_queue_sync_callback();
+            ui_rate_poll();
         }
 #endif
         switch (ev.id)
@@ -13837,7 +14000,10 @@ static void tagcache_thread(void)
 #ifdef UI_COMMIT
                     ui_boot_state = 2;  /* nothing to hold the boot for */
                     if (check_done)
+                    {
                         ui_export_idle();
+                        ui_rate_run();
+                    }
 #endif
                     break ;
                 }
@@ -14061,6 +14227,7 @@ static void tagcache_thread(void)
                 ui_boot_stamp_usb_exit();   /* #89 M1: the exit, not entry */
 #ifdef HAVE_IPOD_UI
                 ui_itpl_run();
+                ui_rate_due = true;
 #endif
 #endif
 #ifdef HAVE_IPOD_UI

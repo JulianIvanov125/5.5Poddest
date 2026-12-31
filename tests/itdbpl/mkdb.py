@@ -24,6 +24,7 @@
 """An iTunesDB with playlists: mkdb.py OUT, or mkdb.py --disk SIMDISK with
 the songs of the test library (scripts/shots.sh, "# needs: itunes")."""
 import os
+import shutil
 import struct
 import sys
 
@@ -64,26 +65,35 @@ def sd(t, tag, items):
 def build(songs, lists):
     # iTunes' order: songs, the lists with podcasts grouped, the lists
     b = sd(1, b"mhlt", songs) + sd(3, b"mhlp", lists[:1]) + sd(2, b"mhlp", lists)
-    return struct.pack("<4sII", b"mhbd", 244, 244 + len(b)).ljust(244, b"\0") + b
+    return struct.pack("<4sIIII", b"mhbd", 244, 244 + len(b), 1, 0x75).ljust(244, b"\0") + b
 
 
 def path(i):
     return "/iPod_Control/Music/F%02d/S%03d.m4a" % (i % 50, i)
 
 
-def disk(root):
+def disk(root, rated=False):
     with open(os.path.join(root, "Playlists", "Road Trip.m3u"), encoding="utf-8") as f:
         p = [x.strip() for x in f if x.strip() and x[0] != "#"]
     S = [song(200 + i, x, "x") for i, x in enumerate(p)]
     L = [plist("iPod", [200 + i for i in range(len(p))], master=1),
          plist("Band: Deep Cuts", [205, 201, 203]), plist("Дощ", [202, 204])]
+    if rated:                           # two songs of its own, one with stars
+        S = []
+        for i, name in enumerate(("RATA", "RATB")):
+            q = "/iPod_Control/Music/F00/%s.mp3" % name
+            os.makedirs(root + os.path.dirname(q), exist_ok=True)
+            shutil.copyfile(root + p[i], root + q)
+            S.append(bytearray(song(200 + i, q, "x")))
+        S[1][31] = 80
+        L = [plist("iPod", [200, 201], master=1), plist("!Rated", [200, 201])]
     d = os.path.join(root, "iPod_Control", "iTunes")
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "iTunesDB"), "wb").write(build(S, L))
 
 
-if __name__ == "__main__" and sys.argv[1] == "--disk":
-    disk(sys.argv[2])
+if __name__ == "__main__" and sys.argv[1] in ("--disk", "--rated"):
+    disk(sys.argv[2], sys.argv[1] == "--rated")
 elif __name__ == "__main__":
     # ids 100.. out of order at the end; every tenth is a music video
     ids = list(range(100, 398)) + [399, 398]

@@ -244,8 +244,13 @@ if [ $needs_library = 1 ] && [ $bare_disk = 0 ]; then
 fi
 # "# needs: itunes" (with library): a database with synced playlists
 # (tests/itdbpl/mkdb.py); without the line none is left from another run
-rm -rf "$SIMDISK/iPod_Control/iTunes/iTunesDB" "$SIMDISK/.rockbox/itpl"
-if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
+# "# needs: itunes-ratings": with two songs of its own, one with stars
+rm -rf "$SIMDISK/iPod_Control/iTunes/iTunesDB" "$SIMDISK/.rockbox/itpl" \
+    "$SIMDISK/iPod_Control/iTunes/Play Counts" \
+    "$SIMDISK"/iPod_Control/Music/F00/RAT[AB].mp3
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes-ratings' "$script"; then
+    python3 "$ROOT/tests/itdbpl/mkdb.py" --rated "$SIMDISK" || exit 2
+elif grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --disk "$SIMDISK" || exit 2
 fi
 # Phase 5 Now Playing fixtures (lyrics, wide/tall/banner covers, a book

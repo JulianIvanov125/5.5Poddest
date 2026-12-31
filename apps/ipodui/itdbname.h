@@ -54,6 +54,34 @@ bool itdb_name_is_file(const char *path, const char *title);
 #define ITDB_PL_SAME    (-1)
 #define ITDB_PL_FAILED  (-2)
 int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void));
+/* Ratings, both ways. iTunes reads them back from its "Play Counts" file:
+ * an entry a song in the database's order, each with the song's whole
+ * rating (not a change), so the file always has every song. A song whose
+ * stars changed here since the database's were last seen keeps ours, any
+ * other takes iTunes'. The database's are kept in 'dir' for that. */
+#include <stdint.h>
+struct itdb_rated { uint32_t h1, h2, stars; };  /* a path's key, 1..5 */
+bool itdb_rate_key(const char *path, struct itdb_rated *r); /* false: not
+                                                               synced */
+struct itdb_rate_ops {
+    const char *dir;
+    uint32_t lib, sum;      /* the library's songs and its ratings: neither
+                             * changed, nor the files: nothing is read */
+    uint32_t rated;         /* next() gives this many at most */
+    bool alive;             /* the library has statistics at all: without
+                             * any, no stars means lost, not taken away */
+    void *(*alloc)(size_t); /* once; the caller frees it after */
+    bool (*go)(void);
+    int (*next)(struct itdb_rated *r);  /* 1: a rated song, 0: end, -1 */
+    bool (*has)(const char *path);      /* the library has the song */
+    bool (*set)(const char *path, int stars);
+    int in, out;            /* results: stars taken, stars given */
+};
+/* 0, or ITDB_PL_SAME, or ITDB_PL_FAILED (nothing changed, owed) */
+int itdb_ratings(struct itdb_rate_ops *o);
+/* One song's new stars into the file itdb_ratings() left. false: no such
+ * song or file; the next itdb_ratings() has them */
+bool itdb_rate_one(const char *path, int stars);
 /* the name to show for such a file name; false: not one */
 bool itdb_pl_label(const char *file, char *buf, size_t size);
 #endif
