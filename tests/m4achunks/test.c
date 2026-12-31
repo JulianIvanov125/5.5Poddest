@@ -68,13 +68,12 @@ static void codec_malloc_trim(void *p, size_t n)
 }
 static int32_t stream_tell(stream_t *s) { return s->pos; }
 static void stream_seek(stream_t *s, int32_t p) { s->pos = p; }
-static void stream_skip(stream_t *s, int32_t n) { s->pos += n; }
-static uint32_t stream_read_uint32(stream_t *s)
+static long reads;
+static void stream_read(stream_t *s, size_t n, void *buf)
 {
-    const uint8_t *p = s->d + s->pos;
-
-    s->pos += 4;
-    return (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3];
+    memcpy(buf, s->d + s->pos, n);
+    s->pos += n;
+    reads++;
 }
 #include "chunk.inc"
 #include "pack.inc"

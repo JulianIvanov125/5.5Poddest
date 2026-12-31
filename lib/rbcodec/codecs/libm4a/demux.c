@@ -298,6 +298,48 @@ static bool read_chunk_stsd(qtmovie_t *qtmovie, size_t chunk_len)
     return got_codec_data;
 }
 
+/* A table of big-endian numbers read in blocks: a long film's tables hold a
+ * million of them, and a call into the buffer for each took seconds. Reads
+ * no further than the table's last number; where the stream stands is known
+ * only once all are taken. */
+typedef struct
+{
+    stream_t *stream;
+    uint32_t left;              /* numbers not read from the stream yet */
+    uint32_t at, n;             /* bytes used and held in buf */
+    uint8_t buf[256];
+} table_t;
+
+static void table_open(table_t *t, stream_t *stream, uint32_t count)
+{
+    t->stream = stream;
+    t->left = count;
+    t->at = t->n = 0;
+}
+
+static uint32_t table_next(table_t *t)
+{
+    const uint8_t *p;
+
+    if (t->at == t->n)
+    {
+        uint32_t m = sizeof(t->buf) / 4;
+
+        if (!t->left)
+            return 0;
+        if (m > t->left)
+            m = t->left;
+        stream_read(t->stream, m * 4, t->buf);
+        t->left -= m;
+        t->n = m * 4;
+        t->at = 0;
+    }
+    p = t->buf + t->at;
+    t->at += 4;
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16
+           | (uint32_t)p[2] << 8 | p[3];
+}
+
 static bool read_chunk_stts(qtmovie_t *qtmovie, size_t chunk_len)
 {
     unsigned int i;
@@ -341,10 +383,12 @@ static bool read_chunk_stts(qtmovie_t *qtmovie, size_t chunk_len)
     }
 
     DEBUGF("stts numentires %d, size: %ld\n", numentries, numentries * sizeof(*qtmovie->res->time_to_sample));
+    table_t t;
+    table_open(&t, qtmovie->stream, numentries * 2);
     for (i = 0; i < numentries; i++)
     {
-        qtmovie->res->time_to_sample[i].sample_count = stream_read_uint32(qtmovie->stream);
-        qtmovie->res->time_to_sample[i].sample_duration = stream_read_uint32(qtmovie->stream);
+        qtmovie->res->time_to_sample[i].sample_count = table_next(&t);
+        qtmovie->res->time_to_sample[i].sample_duration = table_next(&t);
         size_remaining -= 8;
     }
 
@@ -395,10 +439,11 @@ static bool read_chunk_stsz(qtmovie_t *qtmovie, size_t chunk_len)
 
     if (qtmovie->res->sample_byte_sizes)
     {
+        table_t t;
+        table_open(&t, qtmovie->stream, numsizes);
         for (i = 0; i < numsizes; ++i)
         {
-            qtmovie->res->sample_byte_sizes[i] =
-                stream_read_uint32(qtmovie->stream);
+            qtmovie->res->sample_byte_sizes[i] = table_next(&t);
             size_remaining -= 4;
         }
 
@@ -443,11 +488,12 @@ static bool read_chunk_stsc(qtmovie_t *qtmovie, size_t chunk_len)
     return true;
 }
 
-static void stream_read_sample_to_chunk(stream_t *stream, uint32_t *first_chunk, uint32_t *num_samples)
+static void read_sample_to_chunk(table_t *t, uint32_t *first_chunk,
+    uint32_t *num_samples)
 {
-    (*first_chunk) = stream_read_uint32(stream);
-    (*num_samples) = stream_read_uint32(stream);
-    stream_skip(stream, 4);
+    (*first_chunk) = table_next(t);
+    (*num_samples) = table_next(t);
+    table_next(t);
 }
 
 /* The decoder's own memory, allocated after the tables */
@@ -466,6 +512,7 @@ static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
     uint32_t i, k, last = 0, run_first = 0, first, count = 0, next_count;
     size_t len = 0, size;
     chunk_mark_t c;
+    table_t t;
     uint8_t *p;
 
     /* with every chunk's place known a seek is exact to a chunk: the sizes
@@ -491,10 +538,11 @@ static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
         goto no;
 
     /* the places; the samples' two bits stay 0 */
+    table_open(&t, qtmovie->stream, wide ? n * 2 : n);
     for (i = 0; i < n; i++)
     {
-        uint32_t high = wide ? stream_read_uint32(qtmovie->stream) : 0;
-        uint32_t offset = stream_read_uint32(qtmovie->stream);
+        uint32_t high = wide ? table_next(&t) : 0;
+        uint32_t offset = table_next(&t);
         uint32_t v = offset - last;
 
         if (high || offset < last || v >= 1u << 30 || len + 5 > size)
@@ -511,7 +559,8 @@ static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
     res->packed_len = len;
     memset(&c, 0, sizeof(c));
     stream_seek(qtmovie->stream, res->sample_to_chunk_offset);
-    stream_read_sample_to_chunk(qtmovie->stream, &first, &next_count);
+    table_open(&t, qtmovie->stream, res->num_sample_to_chunks * 3);
+    read_sample_to_chunk(&t, &first, &next_count);
     for (i = 1, k = 1; k <= n; k++)
     {
         while (first == k && first > run_first)
@@ -519,8 +568,7 @@ static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
             run_first = first;
             count = next_count;
             if (i++ < res->num_sample_to_chunks)
-                stream_read_sample_to_chunk(qtmovie->stream, &first,
-                                            &next_count);
+                read_sample_to_chunk(&t, &first, &next_count);
         }
         if (count >= 1 && count <= 3)
             p[c.pos] |= count;
@@ -634,18 +682,16 @@ static bool read_chunk_stco(qtmovie_t *qtmovie, size_t chunk_len, bool wide)
      * table. This reduces the memory consumption by a factor of 2 or even
      * more. */
     uint32_t idx = 0;
+    table_t t;
+    table_open(&t, qtmovie->stream, wide ? numentries * 2 : numentries);
     for (i = 0; i < numentries; ++i)
     {
+        uint32_t high = wide ? table_next(&t) : 0;
+        uint32_t offset = table_next(&t);
         if (i % accuracy_divider == 0)
         {
-            uint32_t high = wide ? stream_read_uint32(qtmovie->stream) : 0;
-            uint32_t offset = stream_read_uint32(qtmovie->stream);
             qtmovie->res->lookup_table[idx++].offset =
                 high ? 0xffffffff : offset;
-        }
-        else
-        {
-            stream_skip(qtmovie->stream, wide ? 8 : 4);
         }
         size_remaining -= wide ? 8 : 4;
     }
@@ -657,7 +703,8 @@ static bool read_chunk_stco(qtmovie_t *qtmovie, size_t chunk_len, bool wide)
 
     int32_t current_offset = stream_tell(qtmovie->stream);
     stream_seek(qtmovie->stream, qtmovie->res->sample_to_chunk_offset);
-    stream_read_sample_to_chunk(qtmovie->stream, &new_first, &new_frame);
+    table_open(&t, qtmovie->stream, qtmovie->res->num_sample_to_chunks * 3);
+    read_sample_to_chunk(&t, &new_first, &new_frame);
     for (k = 1; k <= numentries; ++k)
     {
         for (; i <= qtmovie->res->num_sample_to_chunks; ++i)
@@ -668,7 +715,7 @@ static bool read_chunk_stco(qtmovie_t *qtmovie, size_t chunk_len, bool wide)
                 old_first = new_first;
                 old_frame = new_frame;
                 if (i < qtmovie->res->num_sample_to_chunks)
-                    stream_read_sample_to_chunk(qtmovie->stream, &new_first, &new_frame);
+                    read_sample_to_chunk(&t, &new_first, &new_frame);
                 old_i = i;
             }
 

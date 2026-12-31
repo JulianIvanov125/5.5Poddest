@@ -31,7 +31,7 @@ O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
 L=../../lib/rbcodec/codecs/libm4a
 sed -n '/^#define M4A_MARK_CHUNKS/,/^} chunk_mark_t;/p' $L/m4a.h > "$O/mark.inc"
 sed -n '/^bool m4a_next_chunk(/,/^}/p; /^static void find_chunk(/,/^}/p; /^int m4a_check_sample_offset(/,/^}/p' $L/m4a.c > "$O/chunk.inc"
-sed -n '/^static void stream_read_sample_to_chunk(/,/^}/p; /^#define DECODER_KEEP/p; /^static bool read_packed_chunks(/,/^}/p' $L/demux.c > "$O/pack.inc"
+sed -n '/^\/\* A table of big-endian/,/^static bool read_chunk_stts(/{/^static bool read_chunk_stts(/!p;}; /^static void read_sample_to_chunk(/,/^}/p; /^#define DECODER_KEEP/p; /^static bool read_packed_chunks(/,/^}/p' $L/demux.c > "$O/pack.inc"
 ${CC:-cc} -std=gnu99 -O1 -g -Wall -Wextra -Werror \
     -fsanitize=address,undefined -I"$O" test.c -o "$O/t"
 "$O/t"
