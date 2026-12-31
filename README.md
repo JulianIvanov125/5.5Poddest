@@ -1,161 +1,72 @@
-# ProkBox5g
+# SyncBox5g
 
-**ProkBox5g: a device-tuned fork of Rockbox for the iPod Video (5G/5.5G).**
+Firmware for the **iPod Video 5.5G (and 5G)** that plays almost every format, shows Cyrillic, and can still be **synced from the Mac's Finder** like the original.
 
-ProkBox5g is free, open-source firmware for the iPod Video, 5th generation and 5.5. It gives the player menus, a Now Playing screen and settings designed to feel like the iPod classic's final software (2.0.5), and keeps what [Rockbox](https://www.rockbox.org), the firmware it is built on, does well: almost every music format, and audiobooks with chapters, a saved place in every book and a choice of speed. You copy music on and off over USB, with no sync app. Apple's own software stays on the player, so you can always go back.
+**It is a fork of [ProkBox5g](https://github.com/prokbox/prokbox5g) by prokopto-dev**, which is itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see here are their work. Thank you! The changes below are offered back to ProkBox5g in [pull request 19](https://github.com/prokbox/prokbox5g/pull/19). For the original project, its releases and its guide, go [there](https://github.com/prokbox/prokbox5g).
 
-**Current release: ProkBox5g 0.9.0, a pre-release, published 17 November 2026.** It is in daily use on one modded player. Only one kind of player (flash, 64 MB, 3,000 mAh battery, USB-C) has been tested on real hardware so far, so back up your music before you install.
-
-> ProkBox5g is not Apple software. It is an independent, community-driven fork of Rockbox, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc.
-
-## Contents
-
-- [Features at a glance](#features-at-a-glance)
-- [Screenshots](#screenshots)
-- [Download and install](#download-and-install)
-- [What's coming](#whats-coming)
-- [Documentation](#documentation)
-- [Reporting problems and contact](#reporting-problems-and-contact)
-- [Building from source](#building-from-source)
-- [How it is made](#how-it-is-made)
-- [Credits](#credits)
-- [Sister projects](#sister-projects)
-- [Licence](#licence)
-- [Not affiliated with Apple](#not-affiliated-with-apple)
-
-## Features at a glance
-
-What ProkBox5g does today. The [Features](https://prokbox.github.io/prokbox5g/features/) page compares it, row by row, with the player's original software (1.3) and with Rockbox 4.0, and marks what is still planned.
-
-- **Drag and drop.** Copy music onto the player over USB, and copy it back off again, with no sync app. Music a computer sync already put on the player plays too, with its covers; ProkBox5g only reads it and never changes it.
-- **Almost every format.** MP3, AAC, Apple Lossless (ALAC), WAV and AIFF; FLAC, Ogg Vorbis and Opus; WMA, Monkey's Audio, WavPack, Musepack and many less common formats; music from game consoles and trackers. No gap between tracks of a continuous album, for most formats.
-- **Audiobooks.** An Audiobooks menu, chapters in .m4b and MP3 books, a saved place in every book, and Slower, Normal or Faster playback at the same pitch. Podcasts have their own menu too.
-- **Browsing and playlists.** Artists, albums, genres, composers and Search; an On-The-Go playlist made on the player; .m3u playlist files from a Playlists folder.
-- **Sound.** Every format through a 24-bit output; 22 equaliser presets and three settings of your own; Sound Check (using ReplayGain tags in your files); a volume limit with an optional code; and optional 88.2 and 96 kHz output.
-- **Languages.** Menus in English, German, Dutch and Japanese, and Japanese, Korean and Chinese characters in song, artist and album names.
-- **Album art** on Now Playing, from the picture inside the file, a picture file in the same folder, or covers already on the player.
-- **Video.** H.264 video at 320 × 240, once converted with the free converter that comes with ProkBox5g.
-- **Extras.** Clocks, alarms, a stopwatch, screen lock, notes, contacts and calendars.
-- **A short settings list,** like the original, in place of Rockbox's hundreds of options.
-- **Safe to try.** Apple's software stays on the player: slide Hold on and restart, or hold Menu as it starts.
-
-Not there yet, among others: the instant sleep and wake of the original software, and the rarer Chinese characters in song names, which still show as blanks. The [0.9.0 release notes](https://prokbox.github.io/prokbox5g/releases/0.9.0/) list the known issues, and [What's coming](#whats-coming) says when each is planned.
-
-## Screenshots
+> SyncBox5g is not Apple software. It is an independent fork, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
 
 <p align="center">
-  <img src="docs/user/images/readme/navigation.gif" width="640" alt="Moving through the menus: the main menu, Music, a quick spin down the album list, an album, then Now Playing and back out">
+  <img src="docs/fork/connect-as.png" width="320" alt="The Connect As screen: Sync with Computer or Disk">
+  <img src="docs/user/images/readme/main-menu.png" width="320" alt="Main menu with album art beside it">
 </p>
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/user/images/readme/main-menu.png" width="320" alt="Main menu with album art drifting in the side panel"><br><sub>Main menu, with your album art drifting beside it</sub></td>
-    <td align="center"><img src="docs/user/images/readme/albums.png" width="320" alt="Album list with cover thumbnails"><br><sub>Albums, each with its cover</sub></td>
-    <td align="center"><img src="docs/user/images/readme/now-playing.png" width="320" alt="Now Playing with cover, song details and progress bar"><br><sub>Now Playing</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/user/images/readme/videos.png" width="320" alt="Videos menu with a film poster in the side panel"><br><sub>Videos, with posters from your films</sub></td>
-    <td align="center"><img src="docs/user/images/readme/settings.png" width="320" alt="Settings list with the free-space panel"><br><sub>Settings, showing how much room is left</sub></td>
-    <td align="center"><img src="docs/user/images/readme/usb.png" width="320" alt="USB screen while connected to a computer"><br><sub>Plugged in: copy music across, no sync app needed</sub></td>
-  </tr>
-</table>
+## What this fork adds
 
-Every screen here is the simulator running a made-up test library: the artists, albums and cover patterns are generated by our test scripts, never taken from anyone's music. `scripts/docs_shots.sh` makes these images and the user guide's screenshots from named simulator scripts (listed in `tests/ui/docs/images.tsv`).
+**Sync and USB**
+- Sync from the Finder without leaving the firmware: songs, covers and playlists. When a computer is connected the player asks **Sync with Computer** or **Disk**. This needs a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player)
+- Star ratings go both ways with the Mac's Music app
+- macOS mounts a 512 GB player in about 9 seconds; before, it gave up after 20
 
-## Download and install
+**Languages**
+- Cyrillic in the menus, and a Ukrainian interface
 
-Download from the [Releases page on GitHub](https://github.com/prokbox/prokbox5g/releases). From 0.8.3 there is **one zip for every iPod Video**, whichever battery, storage and memory it has:
+**Library**
+- Music Videos have their own list, by artist
+- Playlists synced from a computer show under Music > Playlists, each with the cover of its first song
+- Covers load ahead, and are kept in memory for a small library
 
-```
-ProkBox5g-0.9.0.zip
-```
+**Now Playing and video**
+- A Repeat shelf, lyrics that stay on the screen, smoother scrolling of long titles
+- Films that did not start or lost their sound now play; smoother playback and steadier seeking
 
-The player finds out by itself whether it has a hard drive or flash and 32 or 64 MB of memory, and the first start asks which battery is fitted (stock, 2,000 mAh or 3,000 mAh). The dock connector works on every player.
+Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](docs/changes-from-rockbox.md).
 
-Only **flash, 64 MB, 3,000 mAh and USB-C** has been tested on a real player. Hard-drive players, 32 MB players, the original batteries and accessories on the dock connector should work but are untested; reports from testers are very welcome.
+## Before you try it
 
-Each release also carries the install tool, `ipodpatcher`, ready to run on macOS, Windows and Linux; a `SHA256SUMS` file to check the downloads; the user guide as a PDF; and the complete source code for that release.
+- It has run on **one player**: a 5.5G with 512 GB of flash storage and 32 MB of memory, with a Mac. Hard drives, the 5G, Windows and Linux are untested.
+- **Back up your music first.** If the computer offers to restore or update the player while it is syncing, refuse: a restore erases it.
+- On the player it still calls itself ProkBox.
 
-[Getting started](https://prokbox.github.io/prokbox5g/guide/getting-started/) walks through choosing the right zip, checking it, installing and the first start. Installing is a one-time step of about 20 minutes; after that, an update is a matter of copying files. [Going back to Apple's firmware](https://prokbox.github.io/prokbox5g/guide/going-back/) explains every way back, from a single restart to a full restore.
+## Install
 
-## What's coming
+1. Install ProkBox5g 0.9.0 first, following its [guide](https://prokbox.github.io/prokbox5g/guide/getting-started/), and check that it starts.
+2. Download the zip from [Releases](https://github.com/JulianIvanov125/SyncBox5g/releases) and compare it with `SHA256SUMS`.
+3. Connect the player as a disk and copy the `.rockbox` folder from the zip over the one on the player. Let it **merge and replace**: your settings and library are in that folder. In the Finder choose **Merge** if it offers it, or use `ditto .rockbox /Volumes/YOUR_IPOD/.rockbox` in Terminal.
+4. Eject the player and restart it: hold Menu and the centre button.
 
-ProkBox5g is in its 0.9 pre-releases, which add features theme by theme, and 1.0 brings our own start-up software, Disk Mode, recovery and an installer, so you can fully replace the original software if you want to. The next release, 0.9.1, is about album art and other screen improvements, with fixes.
+To go back, copy the folder from ProkBox5g's own zip the same way.
 
-- [What's coming](https://prokbox.github.io/prokbox5g/roadmap/): the release plan, release by release, with the state of every item. It is a plan, not a promise.
-- [Changelog](https://prokbox.github.io/prokbox5g/changelog/): everything that has changed, release by release.
-- [Release notes](https://prokbox.github.io/prokbox5g/releases/): what is new, what is fixed and the known issues for each release.
-- [Features](https://prokbox.github.io/prokbox5g/features/): where ProkBox5g stands against the original software and Rockbox, with planned items linked to the release plan.
+## Build
 
-## Documentation
-
-Everything is on the [ProkBox5g site](https://prokbox.github.io/prokbox5g/); a version picker on every page shows the docs for earlier releases.
-
-- [User Guide](https://prokbox.github.io/prokbox5g/guide/): [Getting started](https://prokbox.github.io/prokbox5g/guide/getting-started/), [Music](https://prokbox.github.io/prokbox5g/guide/music/), [Audiobooks](https://prokbox.github.io/prokbox5g/guide/audiobooks/), [Video](https://prokbox.github.io/prokbox5g/guide/video/), [Making videos that play well](https://prokbox.github.io/prokbox5g/guide/video-converter/), [USB and syncing](https://prokbox.github.io/prokbox5g/guide/usb-and-syncing/), [Settings](https://prokbox.github.io/prokbox5g/guide/settings/), [Troubleshooting](https://prokbox.github.io/prokbox5g/guide/troubleshooting/) and [Going back to Apple's firmware](https://prokbox.github.io/prokbox5g/guide/going-back/).
-- [Developers](https://prokbox.github.io/prokbox5g/developers/): *The ProkBox Reference*, for building, testing and changing the firmware, and for how the player's hardware works. Its sources are in [`docs/manual/`](docs/manual/_index.md).
-- In this repository: the hardware references for the main processor ([`docs/pp5022-reference/`](docs/pp5022-reference/index.md)) and the video processor ([`docs/bcm2722-reference/`](docs/bcm2722-reference/index.md)), still being written.
-
-## Reporting problems and contact
-
-- **Bugs:** open an issue on [GitHub Issues](https://github.com/prokbox/prokbox5g/issues/new/choose); the form asks for what we need. On the player, Settings › About › Save Diagnostics writes a report file you can attach; [Troubleshooting](https://prokbox.github.io/prokbox5g/guide/troubleshooting/) shows how.
-- **Testing a variant nobody has tried yet:** the tester report form on the same page is the place for it.
-- **Questions and ideas:** [Discussions](https://github.com/prokbox/prokbox5g/discussions).
-- **Everything else,** including trademark or takedown requests: **prokbox.project@gmail.com**. We answer complaints within a few days.
-
-## Building from source
-
-You need GCC 16 as an ARM cross-compiler (`arm-none-eabi-gcc`) and a native compiler for the simulator. [FW-3](https://prokbox.github.io/prokbox5g/developers/fw/03-toolchain/) sets up either on macOS with Homebrew or on Linux with the project's Nix environment (`flake.nix`). Every build lives in its own directory under `build/`:
+You need GCC 16 for ARM (`arm-none-eabi-gcc`), a native compiler, and Python 3 with Pillow for the zip's Japanese, Korean and Chinese fonts.
 
 ```sh
-# the simulator, with the ProkBox5g interface
-mkdir -p build/sim && cd build/sim
-../../tools/configure --target=22 --type=s --ipodui </dev/null && make -j8
-
-# the firmware for the player
 mkdir -p build/fw && cd build/fw
 ../../tools/configure --target=22 --type=n --ipodui --compiler-prefix=arm-none-eabi- </dev/null
 make -j8 && make zip
 ```
 
-The release zips themselves come from `scripts/release_build.sh`, the same script the release workflow runs. [FW-4](https://prokbox.github.io/prokbox5g/developers/fw/04-building/) covers every build, [FW-18](https://prokbox.github.io/prokbox5g/developers/fw/18-testing/) the tests, and [FW-20](https://prokbox.github.io/prokbox5g/developers/fw/20-contributing/) how to send a change. Rockbox's own build notes are in [`docs/README`](docs/README).
+The original project's README, with the full build notes, is in [docs/README-ProkBox5g.md](docs/README-ProkBox5g.md).
+
+## Videos and music for it
+
+[iPod Converter](https://github.com/JulianIvanov125/Ipod-Converter) prepares video and music for the iPod: the right size and bitrate, tags and covers.
 
 ## How it is made
 
-ProkBox5g is developed with the help of AI coding assistants. A person directs the work, reviews and tests it, and decides what ships; the assistants write much of the code and documentation under that direction. Every change goes through the same build, test and review gates, whoever wrote it.
-
-## Credits
-
-The full list is in [`CREDITS`](CREDITS).
-
-- **ProkBox** is by prokopto-dev, released under the **GNU General Public License v2 or later** ([`docs/COPYING`](docs/COPYING)). Every file the project adds carries the ProkBox header ([`docs/templates/prokbox-header.txt`](docs/templates/prokbox-header.txt)).
-- **Rockbox:** this firmware is a fork of Rockbox (<https://www.rockbox.org>, <https://github.com/Rockbox/rockbox>), the work of many contributors over two decades, also GPL v2 or later. Files taken from upstream keep their original headers and credits. This repository keeps Rockbox's own history up to the upstream commit we forked from; on top of it sit one commit that removes the upstream code this build never compiles, then one import commit per ProkBox5g release and later development.
-- **ipodpatcher** (the install tool attached to releases): Dave Chapman and Rockbox contributors (<https://www.rockbox.org>), GPL v2 or later, built unmodified from [`utils/ipodpatcher`](utils/ipodpatcher) in the matching source download.
-- **Fonts:** TeX Gyre Heros (GUST Font License), shipped as "ShellSans", with ten glyphs from DejaVu Sans (Bitstream Vera Fonts licence; DejaVu changes public domain). Licence texts are in [`apps/ipodui/fonts/`](apps/ipodui/fonts).
-- **Codec and support libraries** (under `lib/`) keep their own licences and notices.
-- **Artwork:** all glyphs, gradients and images are original to this project.
-- **Test footage:** the video clips used by the developer device test are not in this repository or in any release. `bcmfw/video/mkclip-real.sh` (a 13-second excerpt) and `bcmfw/video/mkclip-conv.sh` (a 40-second excerpt) make them from the *Sintel* trailer, (c) Blender Foundation | durian.blender.org, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); the clips they make keep that credit.
-
-## Sister projects
-
-Other people are building software for these players too, and we credit what we learn from them. The full list, with what each one gave us, is on the site's [Sister projects](docs/user/sister-projects.md) page.
-
-- [Rockbox](https://www.rockbox.org/), the base of ProkBox5g;
-- [RockWheel](https://github.com/ssarkisy/RockWheel), by Sergei Sarkisian: fixes and ideas;
-- [PodBox](https://github.com/anthonyfletcher/podbox), by Anthony Fletcher: fixes that reached us through Rockbox;
-- [AstraPod](https://github.com/gfhdhytghd/AstraPod): research on how the original software behaves;
-- [Linnet](https://github.com/jspann21/linnet): ideas;
-- [iPod emulator](https://github.com/siggifly/ipod-emulator), by siggifly: our test emulator is a copy of it;
-- also followed: [Knurl](https://github.com/akbyrner/knurl-ipod), [RockPod](https://github.com/nuxcodes/rockpod) and [RepriseOS](https://github.com/lgreitis/osos-lab).
+The changes in this fork are written with Claude Code (AI), and tried on a real player by JulianIvanov125.
 
 ## Licence
 
-- **Code:** GNU General Public License, version 2 or (at your option) any later version ([`docs/COPYING`](docs/COPYING)). Rockbox's own files keep their original copyright headers; files we changed are listed, with what changed, in [`docs/changes-from-rockbox.md`](docs/changes-from-rockbox.md), and each also carries a "Modified for ProkBox5g" line in its header.
-- **Third-party code and fonts:** their own licences, kept in [`docs/LICENSES`](docs/LICENSES), under `lib/` and in [`apps/ipodui/fonts/`](apps/ipodui/fonts).
-- **Docs and site prose:** CC BY-SA 4.0.
-- Every release ships its complete corresponding source next to the binaries. How each obligation is met is recorded in [`docs/legal.md`](docs/legal.md).
-
-## Not affiliated with Apple
-
-ProkBox5g is not Apple software and not an Apple product. It is free, open-source, community-driven firmware: a fork of Rockbox, tuned for the iPod Video (5th generation and 5.5). Apple Inc. did not make it, has not approved or endorsed it, does not support it, and has no connection with this project. If something goes wrong with ProkBox5g, ask the ProkBox community, not Apple. iPod, iPod classic, iTunes, Click Wheel, Cover Flow and Apple are trademarks of Apple Inc., registered in the U.S. and other countries. We use those names only to say which hardware ProkBox5g runs on. ProkBox5g contains no Apple software, fonts, logos or artwork.
-
-Reference material used during development stays private and is never committed.
+GNU General Public License, version 2 or later ([docs/COPYING](docs/COPYING)), like ProkBox5g and Rockbox. Credits are in [CREDITS](CREDITS), and each library and font keeps its own licence.
