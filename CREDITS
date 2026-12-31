@@ -37,8 +37,9 @@ RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   letters Search leaves out are after it, and the two fonts above come
   from its files. The USB DAC (firmware/usbstack/usb_dac.c) is after its
   usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
-  and on work by Anthony Fletcher (PodBox) and John Harvey. Smart Mixes
-  are its idea. The H.264 decoder (bcmfw/h264, bcmfw/video/disp.c) began
+  and on work by Anthony Fletcher (PodBox) and John Harvey. Smart Mixes,
+  Album Flow, the themes, the ten-band equaliser and the Effects page follow
+  features of its. The H.264 decoder (bcmfw/h264, bcmfw/video/disp.c) began
   here, was made faster there, and came back with its work.
 
 Other third-party components
