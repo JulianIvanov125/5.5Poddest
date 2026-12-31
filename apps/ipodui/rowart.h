@@ -56,7 +56,8 @@ enum ui_rowart_glyph { UI_GLYPH_NOTE, UI_GLYPH_PODCAST, UI_GLYPH_BOOK,
 #endif
 };
 
-bool ui_rowart_init(void);              /* once, at shell start */
+bool ui_rowart_init(void);
+void ui_rowart_recolour(void);           /* after ui_theme_colours() */              /* once, at shell start */
 
 /* Draws the art box for 'key' (0: no art, the glyph) at x, y of the
  * current viewport, 'size' px square: the thumbnail (the art cache's

@@ -123,8 +123,10 @@ extern void lcd_alpha_bitmap_part(const unsigned char *src, int src_x,
 #define BOX_PAD     2           /* box beyond the letter's advance, each side */
 #define CUR_H       13          /* the text cursor */
 
-#define TILE_BG     LCD_RGBPACK(0xeb, 0xeb, 0xee)   /* ~ the icon tile */
-#define GLYPH_FG    LCD_RGBPACK(0x8a, 0x8c, 0x92)   /* ~ its grey glyph */
+#define TILE_BG     UI_DK(LCD_RGBPACK(0xeb, 0xeb, 0xee), \
+                        LCD_RGBPACK(0x2a, 0x2a, 0x2d))   /* ~ the icon tile */
+#define GLYPH_FG    UI_DK(LCD_RGBPACK(0x8a, 0x8c, 0x92), \
+                        LCD_RGBPACK(0x9c, 0x9e, 0xa4))   /* ~ its grey glyph */
 #define STRIP_FG    LCD_RGBPACK(0xff, 0xff, 0xff)
 #define FIELD_FG    LCD_RGBPACK(0x00, 0x00, 0x00)
 #define FIELD_RIM   LCD_RGBPACK(0x7a, 0x7a, 0x7c)   /* its top inner shadow */

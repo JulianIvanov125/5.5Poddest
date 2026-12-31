@@ -249,6 +249,13 @@ bool ui_rowart_init(void)
     return true;
 }
 
+/* the book's tile stands on the list's background */
+void ui_rowart_recolour(void)
+{
+    if (handle > 0)
+        ((struct rowart *)core_get_data(handle))->alt = -1;
+}
+
 /* -- key table ------------------------------------------------------------ */
 
 static struct key_ent *find(struct rowart *r, uint64_t key)

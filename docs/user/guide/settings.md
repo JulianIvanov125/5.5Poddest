@@ -26,6 +26,7 @@ Choose **Settings** on the main menu. Turn the wheel to pick a row; the right si
 | **Clicker** | The small tick you feel and hear as you scroll. On or Off. |
 | **Date & Time** | Set the clock. |
 | **Sort By** | How lists such as artists and albums are ordered. |
+| **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. |
 | **Language** | Choose the language. |
 | **Legal** | Reads the licence notice again. |
 | **Reset Settings** | Puts every setting back to how it started. Your music is not touched. |

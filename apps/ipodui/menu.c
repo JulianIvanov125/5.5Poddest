@@ -434,8 +434,10 @@ static void menu_leave(struct ui_screen *s)
 #define FOOT_DARK       166             /* /256 of the list bg: ~35 % darker */
 #define FOOT_GRAD       8               /* +- around it, top to bottom */
 #define FOOT_HI         224             /* /256: the top line */
-#define FOOT_TEXT       LCD_RGBPACK(0x1e, 0x1e, 0x1e)
-#define FOOT_DOT        LCD_RGBPACK(0x1e, 0x1e, 0x1e)
+#define FOOT_TEXT       UI_DK(LCD_RGBPACK(0x1e, 0x1e, 0x1e), \
+                        LCD_RGBPACK(0xe0, 0xe0, 0xe0))
+#define FOOT_DOT        UI_DK(LCD_RGBPACK(0x1e, 0x1e, 0x1e), \
+                        LCD_RGBPACK(0xe0, 0xe0, 0xe0))
 
 /* the glyph's 8 dots, clockwise from the top (the old strip's spinner) */
 static const signed char spin_pos[8][2] = {
@@ -453,7 +455,7 @@ static struct {
     unsigned char from;         /* the level the current fade began at */
     unsigned char spin;         /* glyph phase */
     bool want;                  /* fading in (or shown) */
-    bool built;                 /* rows[] filled */
+    unsigned char look;         /* ui_theme_look rows[] were filled for */
 } foot;
 
 static unsigned foot_scale(unsigned c, int k)
@@ -480,7 +482,7 @@ static void foot_build(void)
             foot.rows[lv - 1][r] = ui_paint_blend(bg, full,
                                                   lv * 15 / UI_LIBFOOT_STEPS);
     }
-    foot.built = true;
+    foot.look = ui_theme_look;
 }
 
 static int foot_y(const struct ui_list *l)
@@ -503,7 +505,7 @@ static void foot_draw(const struct ui_list *l, int y, int h)
     y1 = MIN(y + h, fy + UI_LIBFOOT_H);
     if (!foot.level || y1 <= y0)
         return;
-    if (!foot.built)
+    if (foot.look != ui_theme_look)
         foot_build();
     col = foot.rows[foot.level - 1];
 

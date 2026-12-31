@@ -614,6 +614,57 @@ static void test_composed(void)
     CHECK(!np_ph_decode(NPG_STAR_BIG, comp));
 }
 
+/* An image composed against white and put on another ground is within a
+ * step or two of one composed on that ground */
+static void test_ground(void)
+{
+    static const int asp[][2] = { { 1, 1 }, { 16, 9 }, { 4, 3 } };
+    static const np_px bg[] = { NP_RGB(18, 18, 18), NP_RGB(140, 70, 60) };
+    static np_px want[NP_COMPOSED_W * NP_COMPOSED_H];
+    struct np_canvas cc;
+    unsigned k, b;
+    int i, x, y;
+
+    for (k = 0; k < sizeof(asp) / sizeof(asp[0]); k++)
+        for (b = 0; b < 2; b++)
+        {
+            struct np_fit f;
+            int far = 0;
+
+            np_fit_rect(asp[k][0] * 100, asp[k][1] * 100, 142, &f);
+            for (y = 0; y < f.h; y++)
+                for (x = 0; x < f.w; x++)
+                    art[y * f.w + x] = NP_RGB(x * 200 / f.w, y * 200 / f.h,
+                                              90);
+            comp_render(art, f.w, f.h);
+            for (i = 0; i < NP_COMPOSED_W * NP_COMPOSED_H; i++)
+                want[i] = bg[b];
+            np_comp_canvas(&cc, want);
+            np_art_render(&cc, art, f.w, f.h, bg[b]);
+            np_comp_ground(comp, bg[b]);
+            for (i = 0; i < NP_COMPOSED_W * NP_COMPOSED_H; i++)
+                far += abs((int)(comp[i] >> 11) - (int)(want[i] >> 11)) > 3
+                       || abs((int)(comp[i] & 31) - (int)(want[i] & 31)) > 3
+                       || comp[i] == NP_WHITE;
+            /* a wide one is cropped by up to 2 rows at either edge */
+            CHECK(far <= (k ? 4 * NP_COMPOSED_W : 0));
+            if (far)
+                printf("ground %d:%d far=%d\n", asp[k][0], asp[k][1], far);
+        }
+    /* a white cover with a dark foot is a cover, not a wide image */
+    for (i = 0; i < 142 * 142; i++)
+        art[i] = i < 142 * 40 ? NP_WHITE : NP_RGB(30, 30, 30);
+    comp_render(art, 142, 142);
+    np_comp_ground(comp, bg[0]);
+    CHECK_EQ(comp[50 + 20 * NP_COMPOSED_W], NP_WHITE);
+    /* the colour: the strong one before a larger grey */
+    for (i = 0; i < 142 * 142; i++)
+        art[i] = i % 3 ? NP_RGB(120, 120, 120) : NP_RGB(200, 30, 30);
+    comp_render(art, 142, 142);
+    i = np_comp_colour(comp);
+    CHECK((i >> 11) > 20 && (i & 31) < 8);
+}
+
 int main(void)
 {
     const char *dir = getenv("NPSCREEN_PREVIEW");
@@ -635,5 +686,6 @@ int main(void)
     test_ticks();
     test_glyph_clip();
     test_composed();
+    test_ground();
     CHECK_DONE("test_draw");
 }

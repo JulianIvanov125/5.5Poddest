@@ -96,11 +96,16 @@
 #define ROW_H           33              /* six weeks: 22 + 6 x 33 = 220 */
 #define WEEKS           6
 #define DOT             5
-#define C_WD_BG         LCD_RGBPACK(0xe9, 0xea, 0xee)
-#define C_GRID          LCD_RGBPACK(0xd2, 0xd4, 0xda)
-#define C_OTHER         LCD_RGBPACK(0xa9, 0xab, 0xb1)
-#define C_DOT           LCD_RGBPACK(0x55, 0x58, 0x60)
-#define C_TODAY         LCD_RGBPACK(0x1f, 0x5f, 0xd0)
+#define C_WD_BG         UI_DK(LCD_RGBPACK(0xe9, 0xea, 0xee), \
+                        LCD_RGBPACK(0x26, 0x27, 0x2b))
+#define C_GRID          UI_DK(LCD_RGBPACK(0xd2, 0xd4, 0xda), \
+                        LCD_RGBPACK(0x34, 0x35, 0x3a))
+#define C_OTHER         UI_DK(LCD_RGBPACK(0xa9, 0xab, 0xb1), \
+                        LCD_RGBPACK(0x62, 0x64, 0x6a))
+#define C_DOT           UI_DK(LCD_RGBPACK(0x55, 0x58, 0x60), \
+                        LCD_RGBPACK(0xb0, 0xb3, 0xba))
+#define C_TODAY         UI_DK(LCD_RGBPACK(0x1f, 0x5f, 0xd0), \
+                        LCD_RGBPACK(0x62, 0xb0, 0xf6))
 
 /* the event page */
 #define MARGIN          10

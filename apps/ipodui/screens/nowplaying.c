@@ -185,18 +185,57 @@ NP_STATIC_ASSERT(sizeof(fb_data) == sizeof(np_px));
 #define STATE_POLL      (HZ / 10)               /* settle / timeouts */
 #define WAKE_POLL       (HZ / 20)               /* lit yet? (after a wake) */
 
-/* colours */
-#define C_BG        LCD_RGBPACK(0xff, 0xff, 0xff)
-#define C_TITLE     LCD_RGBPACK(0x00, 0x00, 0x00)
-#define C_DIM       LCD_RGBPACK(0x3c, 0x3c, 0x3c)
-#define C_GLYPH     LCD_RGBPACK(0x55, 0x55, 0x55)
-#define C_SPEAKER   LCD_RGBPACK(0x1c, 0x1c, 0x1c)   /* near-black, solid */
+/* colours: the theme's, or the cover's (Settings > Appearance > Cover
+ * Colors): a ground, the text's colour on it and shades between them */
+static struct {
+    np_px bg, title, dim, glyph, speaker, lyr_dim, sel;
+    bool dark;                          /* light text on a dark ground */
+} pal;
+
+static bool pal_set(np_px bg, bool dark)
+{
+    np_px fg = dark ? LCD_RGBPACK(0xf6, 0xf6, 0xf6) : LCD_RGBPACK(0, 0, 0);
+    bool was = pal.bg != bg || pal.title != fg;
+
+    pal.bg = bg;
+    pal.dark = dark;
+    pal.title = fg;
+    pal.dim = np_blend256(bg, fg, 196);
+    pal.glyph = np_blend256(bg, fg, 170);
+    pal.speaker = np_blend256(bg, fg, 227);
+    pal.lyr_dim = np_blend256(bg, fg, 95);
+    pal.sel = ui_accent(dark ? LCD_RGBPACK(0x62, 0xb0, 0xf6)
+                             : LCD_RGBPACK(0x2b, 0x67, 0xd0));
+    return was;
+}
+
+static bool pal_theme(void)
+{
+    return pal_set(ui_theme->list_bg, ui_dark);
+}
+
+/* the cover's colour, dark enough or light enough for the text */
+static bool pal_cover(np_px c)
+{
+    int l = (RGB_UNPACK_RED(c) * 77 + RGB_UNPACK_GREEN(c) * 150
+             + RGB_UNPACK_BLUE(c) * 29) >> 8;
+
+    if (l < 168 && l > 104)
+        c = np_blend256(0, c, 104 * 256 / l);
+    return pal_set(c, l < 168);
+}
+
+#define C_BG        pal.bg
+#define C_TITLE     pal.title
+#define C_DIM       pal.dim
+#define C_GLYPH     pal.glyph
+#define C_SPEAKER   pal.speaker
 #define C_SPEAKER_DARK LCD_RGBPACK(0xd8, 0xe0, 0xea) /* #126: over the dark Visualizer */
-#define C_STAR_S    LCD_RGBPACK(0x22, 0x22, 0x22)
-#define C_DOT       LCD_RGBPACK(0x1a, 0x1a, 0x1a)
-#define C_SEL_TXT   LCD_RGBPACK(0x2b, 0x67, 0xd0)
-#define C_LYRICS    LCD_RGBPACK(0x3c, 0x3c, 0x3c)
-#define C_LYR_DIM   LCD_RGBPACK(0xa0, 0xa0, 0xa0)   /* not sung now */
+#define C_STAR_S    pal.speaker
+#define C_DOT       pal.speaker
+#define C_SEL_TXT   pal.sel
+#define C_LYRICS    pal.dim
+#define C_LYR_DIM   pal.lyr_dim                     /* not sung now */
 
 /* What tick() still has to draw */
 #define NPD_ROW     0x01
@@ -232,6 +271,7 @@ NP_STATIC_ASSERT(sizeof(struct np_styles) <= NP_BLK_GLYPHS_SIZE);
 
 /* This screen's state, in the block after NP_BLK_END */
 struct np_scr {
+    unsigned char look;         /* ui_theme_look it was built for */
     bool ready;                 /* styles and atlas built */
     bool have_track;
     bool stopped;               /* playback ended: pop */
@@ -505,8 +545,9 @@ static int font_bold12(void)
  * little for the camera's saturation; tests/material pins them to the
  * values this screen had before the move). */
 /* the gel's faint lighter top line and its 1 px darker bottom edge */
-#define GEL_TOP     ui_mat_color(UI_MAT_GEL_BLUE, 0, NP_BAR_H)
-#define GEL_EDGE    ui_mat_color(UI_MAT_GEL_BLUE, NP_BAR_H - 1, NP_BAR_H)
+#define GEL_TOP     ui_accent(ui_mat_color(UI_MAT_GEL_BLUE, 0, NP_BAR_H))
+#define GEL_EDGE    ui_accent(ui_mat_color(UI_MAT_GEL_BLUE, NP_BAR_H - 1, \
+                                           NP_BAR_H))
 
 /* n rows of material m from the kit (n is one of its run-time heights) */
 static void mat_rows(np_px *rows, enum ui_mat m, int n)
@@ -515,7 +556,11 @@ static void mat_rows(np_px *rows, enum ui_mat m, int n)
     int i;
 
     for (i = 0; i < n; i++)
+    {
         rows[i] = t ? t[i] : ui_mat_color(m, i, n);
+        if (m == UI_MAT_GEL_BLUE)
+            rows[i] = ui_accent(rows[i]);
+    }
 }
 
 /* The flat reflection rows under an object whose rows are src[h] */
@@ -540,6 +585,8 @@ static void build_styles(struct np_styles *s)
     mat_rows(grow, UI_MAT_GROOVE, NP_BAR_H);
     for (i = 0; i < NP_BAR_H; i++)
     {
+        if (pal.dark)           /* the groove, a step above the ground */
+            grow[i] = np_blend256(C_BG, grow[i], 64);
         s->bar.track[i] = grow[i];
         /* the fill's left end slightly darker (rounded look); the
          * groove's square ends a touch darker than its body */
@@ -558,7 +605,7 @@ static void build_styles(struct np_styles *s)
     /* the scrubber diamond in the gel, composed once over what it moves
      * on: row 0 is the background above the bar, rows 1-14 the groove */
     mat_rows(s->diamond, UI_MAT_GEL_BLUE, 15);
-    s->diamond_edge = LCD_RGBPACK(0x14, 0x44, 0x96);
+    s->diamond_edge = ui_accent(LCD_RGBPACK(0x14, 0x44, 0x96));
     tc.px = s->dia_on;
     tc.stride = tc.w = tc.h = 15;
     for (r = 0; r < 15; r++)
@@ -615,6 +662,8 @@ static void build_styles(struct np_styles *s)
             g = 0xc6;
         else if (i == SHELF_H - 1)
             g = 0xf2;
+        if (pal.dark)           /* the same steps, near black */
+            g = (g - 0x80) * 5 / 8;
         s->shelf[i] = (np_px)LCD_RGBPACK(g, g, g + 2 > 255 ? 255 : g + 2);
     }
     /* ... and the raised satin button: a light top edge, a body from a
@@ -628,6 +677,8 @@ static void build_styles(struct np_styles *s)
             g = 0xa6;
         else if (i == BTN_H - 2)
             g = 0xc8;
+        if (pal.dark)
+            g = (g - 0x80) * 3 / 4 + 0x18;
         s->btn[i] = (np_px)LCD_RGBPACK(g, g, g);
     }
 }
@@ -661,6 +712,8 @@ static void build_atlas(struct np_mem *m)
     a->px = m->atlas;
     a->stride = maxw;
     a->h = ATLAS_H;
+    a->bg = C_BG == NP_WHITE ? 0 : C_BG;
+    a->fg = C_BG == NP_WHITE ? 0 : C_TITLE;
 
     memset(&fb, 0, sizeof(fb));
     fb.fb_ptr = m->atlas;
@@ -894,7 +947,7 @@ static void art_placeholder(struct np_mem *m, bool book)
 /* npfix: art reads in this np_tick pass (the slow-pass line's cause) */
 static unsigned char np_pass_art_reads;
 
-static bool art_load(struct np_mem *m, bool may_defer)
+static bool art_fetch(struct np_mem *m, bool may_defer)
 {
     struct np_scr *sc = m->sc;
     artcache_key_t key = sc->art_want;
@@ -1040,6 +1093,29 @@ static bool art_load(struct np_mem *m, bool may_defer)
         sc->art_ph = false;
     art_placeholder(m, book);
     return !showing_ph;
+}
+
+/* art_fetch(), then the ground: the page takes the cover's colour if it
+ * is asked for, and an image composed against white is put on it. A new
+ * colour paints the whole page (NPD_BODY). */
+static bool art_load(struct np_mem *m, bool may_defer)
+{
+    struct np_scr *sc = m->sc;
+    bool set;
+
+    if (!art_fetch(m, may_defer))
+        return false;
+    set = global_settings.ipodui_cover_colours && !sc->art_ph
+          && !sc->art_legacy ? pal_cover(np_comp_colour(m->art)) : pal_theme();
+    if (set)
+    {
+        build_styles(m->sty);
+        build_atlas(m);
+        sc->dirty |= NPD_BODY;
+    }
+    if (C_BG != NP_WHITE && !sc->art_legacy)
+        np_comp_ground(m->art, C_BG);
+    return true;
 }
 
 /* The art column from y BODY_Y down to the reflection's limit (it reaches
@@ -2055,8 +2131,8 @@ static bool lyrics_big(struct np_mem *m, struct frame_buffer_t *fb)
 /* The scrollbar on the right edge, in the lists' style (list.c: a 1 px
  * edged track with rounded ends, the glossy grey thumb of
  * ui_theme->sbar_gloss): thumb = visible lines over all lines. */
-#define LYR_SB_TRACK    LCD_RGBPACK(0xe4, 0xe4, 0xe4)   /* = list.c */
-#define LYR_SB_EDGE     LCD_RGBPACK(0xb4, 0xb4, 0xb4)   /* = list.c */
+#define LYR_SB_TRACK    np_blend256(C_BG, C_TITLE, 27)
+#define LYR_SB_EDGE     np_blend256(C_BG, C_TITLE, 75)
 static void lyrics_sbar(struct np_mem *m, struct frame_buffer_t *fb)
 {
     struct np_scr *sc = m->sc;
@@ -3144,8 +3220,15 @@ static int np_enter(struct ui_screen *s, const void *arg)
     (void)arg;
     if (!np_reserve() || !mem_get(&m))
         return -1;                  /* logged; the screen below repaints */
+    if (m.sc->look != ui_theme_look)    /* Settings > Appearance */
+    {
+        m.sc->look = ui_theme_look;
+        m.sc->ready = m.sc->art_held = m.sc->art_ph = false;
+        m.sc->art_key = 0;
+    }
     if (!m.sc->ready)
     {
+        pal_theme();
         build_styles(m.sty);
         build_atlas(&m);
         m.sc->ready = true;

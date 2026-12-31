@@ -29210,3 +29210,258 @@
     ipodui: "10 banden"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_APPEARANCE
+  desc: iPod UI shell, Settings > Appearance
+  user: core
+  <source>
+    *: none
+    ipodui: "Appearance"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Weergave"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Weergave"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_APPEARANCE
+  desc: iPod UI shell, the Appearance caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose the theme and its colors."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Kies het thema en de kleuren."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Kies het thema en de kleuren."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_THEME
+  desc: iPod UI shell, Appearance: light or dark
+  user: core
+  <source>
+    *: none
+    ipodui: "Theme"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Thema"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Thema"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_LIGHT
+  desc: iPod UI shell, Appearance > Theme
+  user: core
+  <source>
+    *: none
+    ipodui: "Light"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Licht"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Licht"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DARK
+  desc: iPod UI shell, Appearance > Theme
+  user: core
+  <source>
+    *: none
+    ipodui: "Dark"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Donker"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Donker"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ACCENT
+  desc: iPod UI shell, Appearance: the selection's colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Accent Color"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Accentkleur"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Accentkleur"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BLUE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Blue"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Blauw"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Blauw"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_GRAPHITE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Graphite"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Grafiet"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Grafiet"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RED
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Red"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Rood"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Rood"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORANGE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Orange"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Oranje"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Oranje"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_GREEN
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Green"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Groen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Groen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PURPLE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Purple"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Paars"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Paars"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PINK
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Pink"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Roze"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Roze"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_COVER_COLOURS
+  desc: iPod UI shell, Appearance: Now Playing in the cover's colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Cover Colors"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hoeskleuren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hoeskleuren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_COVER_COLOURS
+  desc: iPod UI shell, the Cover Colors caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Now Playing takes the color of the cover."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Speelt nu krijgt de kleur van de hoes."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Speelt nu krijgt de kleur van de hoes."
+  </voice>
+</phrase>

@@ -61,6 +61,7 @@
 #include "ipodui/theme.h"
 #include "ipodui/paint.h"
 #include "ipodui/list.h"
+#include "ipodui/rowart.h"
 #include "ipodui/menu.h"
 #include "ipodui/preview.h"
 #include "ipodui/screens/panels.h"
@@ -369,6 +370,67 @@ static void width_set(int i)
 }
 #endif
 
+/* Appearance: Theme and Cover Colors step in their rows, Accent Color is
+ * a value list. The whole screen is painted again in the new colours. */
+static void recolour(void)
+{
+    ui_theme_colours();
+    ui_rowart_recolour();
+    ui_invalidate(UI_DIRTY_ALL);
+    UPDATE_TRACE("appearance dark=%d accent=%d cover=%d", (int)ui_dark,
+                 global_settings.ipodui_accent,
+                 (int)global_settings.ipodui_cover_colours);
+}
+
+static int theme_lang(void)
+{
+    return global_settings.ipodui_dark ? LANG_IPODUI_DARK
+                                       : LANG_IPODUI_LIGHT;
+}
+
+static void act_theme(void)
+{
+    global_settings.ipodui_dark = !global_settings.ipodui_dark;
+    recolour();
+    changed();
+}
+
+static int cover_lang(void)
+{
+    return global_settings.ipodui_cover_colours ? LANG_ON : LANG_OFF;
+}
+
+static void act_cover(void)
+{
+    global_settings.ipodui_cover_colours =
+        !global_settings.ipodui_cover_colours;
+    recolour();
+    changed();
+}
+
+static const short accent_lang[UI_ACCENT_N] = {
+    LANG_IPODUI_BLUE, LANG_IPODUI_GRAPHITE, LANG_IPODUI_RED,
+    LANG_IPODUI_ORANGE, LANG_IPODUI_GREEN, LANG_IPODUI_PURPLE,
+    LANG_IPODUI_PINK };
+
+static int accent_value(void)
+{
+    int v = global_settings.ipodui_accent;
+    return v >= 0 && v < UI_ACCENT_N ? v : UI_ACCENT_BLUE;
+}
+
+static const char *accent_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(accent_lang[i]);
+}
+
+static void accent_set(int i)
+{
+    global_settings.ipodui_accent = i;
+    recolour();
+}
+
 /* Backlight (stock values; no 15 s): seconds, -1 = Off, 0 = Always On */
 static const signed char bl_values[] = { -1, 2, 5, 10, 20, 30, 0 };
 #define BL_COUNT ((int)ARRAYLEN(bl_values))
@@ -449,6 +511,10 @@ CAPTION(ap_osr128, str(!global_settings.ipodui_hirate ?
                        LANG_IPODUI_AP_CAP_OSR128_ON :
                        LANG_IPODUI_AP_CAP_OSR128_OFF))
 #endif
+CAPTION(look, str(LANG_IPODUI_CAP_APPEARANCE))
+CAPTION(theme, str(theme_lang()))
+CAPTION(accent, str(accent_lang[accent_value()]))
+CAPTION(cover, str(LANG_IPODUI_CAP_COVER_COLOURS))
 CAPTION(legal, str(LANG_IPODUI_CAP_LEGAL))
 CAPTION(reset, str(LANG_IPODUI_CAP_RESET))
 
@@ -500,6 +566,10 @@ static const struct set_tile
     t_clicker  = { LANG_IPODUI_CLICKER, PANELART_CLICKER, cap_clicker },
     t_date     = { LANG_IPODUI_DATE_TIME, UI_TILE_CALENDAR, cap_date },
     t_sort     = { LANG_IPODUI_SORT_BY, PANELART_CONTACTS, cap_sort },
+    t_look     = { LANG_IPODUI_APPEARANCE, PANELART_SUN, cap_look },
+    t_theme    = { LANG_IPODUI_THEME, PANELART_SUN, cap_theme },
+    t_accent   = { LANG_IPODUI_ACCENT, PANELART_SUN, cap_accent },
+    t_cover    = { LANG_IPODUI_COVER_COLOURS, PANELART_SUN, cap_cover },
     t_language = { LANG_LANGUAGE, UI_TILE_WORDS, NULL },
     t_legal    = { LANG_IPODUI_LEGAL, UI_TILE_LOGO, cap_legal },
     t_reset    = { LANG_IPODUI_RESET_SETTINGS, PANELART_RESET, cap_reset };
@@ -525,6 +595,10 @@ static void bl_set(int i)
 
 static const struct set_choice c_backlight = {
     LANG_BACKLIGHT, &t_backl, BL_COUNT, bl_index, bl_set, bl_label };
+
+static const struct set_choice c_accent = {
+    LANG_IPODUI_ACCENT, &t_accent, UI_ACCENT_N, accent_value, accent_set,
+    accent_label };
 
 #ifdef IPODUI_AUDIOPHILE   /* 0.9.0 (ipodvideo.h scope switch) */
 static const struct set_choice c_width = {
@@ -829,6 +903,35 @@ static void ap_refresh(void)
 }
 #endif
 
+/* -- Appearance: Theme, Accent Color, Cover Colors ------------------------- */
+
+static void look_refresh(void);
+
+static struct ui_menu_item look_items[] = {
+    VALUE(act_theme, t_theme),
+    ROW(&choice_screen, &c_accent, NULL, t_accent),
+    VALUE(act_cover, t_cover),
+};
+
+static char look_value[2][48];
+
+static struct ui_menu look_menu = {
+    NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
+};
+
+/* menu.c calls it on enter and before every full draw */
+static void look_refresh(void)
+{
+    look_menu.title = str(LANG_IPODUI_APPEARANCE);
+    snprintf(look_value[0], sizeof(look_value[0]), "%s%c%s",
+             str(LANG_IPODUI_THEME), UI_VALUE_SEP, str(theme_lang()));
+    snprintf(look_value[1], sizeof(look_value[1]), "%s%c%s",
+             str(LANG_IPODUI_COVER_COLOURS), UI_VALUE_SEP, str(cover_lang()));
+    look_items[0].label = look_value[0];
+    look_items[1].label = str(LANG_IPODUI_ACCENT);
+    look_items[2].label = look_value[1];
+}
+
 static struct ui_menu_item items[] = {
     { NULL, &ui_about_screen, NULL, refresh, NULL, &ui_preview_capacity,
       NULL },                                           /* About */
@@ -848,6 +951,7 @@ static struct ui_menu_item items[] = {
     VALUE(act_clicker, t_clicker),
     ROW(&ui_datetime_menu_screen, NULL, NULL, t_date),
     VALUE(act_sort, t_sort),
+    ROW(&ui_menu_screen, &look_menu, NULL, t_look),
     ROW(&ui_language_screen, NULL, NULL, t_language),
     ROW(&ui_legal_screen, NULL, NULL, t_legal),
     ROW(&ui_reset_screen, NULL, NULL, t_reset),
@@ -863,8 +967,8 @@ static const short item_lang[ARRAYLEN(items)] = {
     LANG_IPODUI_AUDIOPHILE,
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
-    LANG_IPODUI_SORT_BY, LANG_LANGUAGE, LANG_IPODUI_LEGAL,
-    LANG_IPODUI_RESET_SETTINGS,
+    LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_LANGUAGE,
+    LANG_IPODUI_LEGAL, LANG_IPODUI_RESET_SETTINGS,
 };
 
 /* the rows with an inline value, and its LANG id now */
@@ -917,6 +1021,7 @@ void ui_settings_init(void)
         items[i].label = str(item_lang[i]);
     refresh();
     ab_refresh();
+    look_refresh();
 #ifdef IPODUI_AUDIOPHILE
     ap_refresh();
 #endif

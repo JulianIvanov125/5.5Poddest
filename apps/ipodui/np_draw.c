@@ -26,6 +26,7 @@
  * instruction-counted bare metal). See np_draw.h. No divisions in the
  * per-pixel loops: the ARM7TDMI has no divide instruction. */
 #include <stddef.h>
+#include <string.h>
 #include "np_draw.h"
 #include "npglyphs.h"
 #include "npph_data.h"
@@ -393,6 +394,125 @@ void np_comp_canvas(struct np_canvas *cv, np_px *comp)
     cv->stride = NP_COMPOSED_W;
     cv->w = NP_COMPOSED_X + NP_COMPOSED_W;
     cv->h = NP_COMPOSED_Y + NP_COMPOSED_H;
+}
+
+/* A wide image stands between two white bars in its box: how high the bar
+ * is, in 1/256 of the box's 142 rows (0: none). Told from a cover that is
+ * white at the top by the reflection under the image's own bottom edge. */
+static int comp_bar(const np_px *comp)
+{
+    const int W = NP_COMPOSED_W;
+    int c, y, bar = 60 * 256, seen = 0;
+
+    for (c = 4; c < W; c += 8)
+    {
+        const np_px *col = comp + c;
+        int y0 = (slant_top[c] >> 8) - NP_COMPOSED_Y, t;
+
+        for (y = y0; y < y0 + 60 && col[y * W] == NP_WHITE; y++)
+            ;
+        t = (y - y0) * 256 * NP_SLANT_BOX / (slant_h[c] >> 8);
+        if (t < bar)
+            bar = t;
+    }
+    if (bar < 4 * 256)
+        return 0;
+    for (c = 4; c < W; c += 8)
+    {
+        const np_px *col = comp + c;
+        int y1 = ((slant_top[c] + slant_h[c]
+                   - (bar >> 4) * slant_h[c] / (NP_SLANT_BOX * 16)) >> 8)
+                 - NP_COMPOSED_Y;
+        int in = (col[(y1 - 4) * W] >> 5) & 63;
+        int out = (col[(y1 + 4) * W] >> 5) & 63;
+
+        if (in > 48)
+            continue;                   /* too light to tell */
+        if (out < 63 - (63 - in) / 2)
+            return 0;                   /* the cover goes on */
+        seen++;
+    }
+    return seen ? bar + 256 : 0;        /* its soft edge goes, too */
+}
+
+void np_comp_ground(np_px *comp, np_px bg)
+{
+    const int W = NP_COMPOSED_W;
+    const int bar = comp_bar(comp);
+    int c, y;
+
+    for (c = 0; c < W; c++)
+    {
+        int cut = (bar >> 4) * slant_h[c] / (NP_SLANT_BOX * 16);
+        int y0f = slant_top[c] + cut, y1f = slant_top[c] + slant_h[c] - cut;
+        int y0 = (y0f >> 8) - NP_COMPOSED_Y;
+        int y1 = ((y1f + 255) >> 8) - NP_COMPOSED_Y;    /* exclusive */
+        int rl = NP_COMPOSED_H - y1;
+        unsigned x16 = (unsigned)NP_REFL_K_Q8 * 65536u / (unsigned)(y1f - y0f);
+        np_px *col = comp + c, p;
+
+        if (rl > NP_REFL_LEN)
+            rl = NP_REFL_LEN;
+        if (rl > y1 - y0 - 5)           /* the blur reads 2 rows past it */
+            rl = y1 - y0 - 5;
+        for (y = 0; y < y0; y++)
+            col[y * W] = bg;
+        if (y0f & 255)
+            col[y0 * W] = blend32(bg, col[(y0 + 1) * W],
+                                  (256 - (y0f & 255)) >> 3);
+        p = col[(y1 - 2) * W];
+        if (y1f & 255)
+            col[(y1 - 1) * W] = blend32(blend32(bg, p, (NP_REFL_A0 + 4) >> 3),
+                                        p, (y1f & 255) >> 3);
+        col_reflect(col + y1 * W, W, col, W * sizeof(np_px),
+                    (unsigned)(y1 - 2) << 16, 1u << 16, rl,
+                    65536u - x16 + ((x16 * x16) >> 17), y1 + NP_COMPOSED_Y,
+                    true, (NP_SLANT_X + c + y1 + NP_COMPOSED_Y) & 1, bg);
+        for (y = y1 + rl; y < NP_COMPOSED_H; y++)
+            col[y * W] = bg;
+    }
+}
+
+np_px np_comp_colour(const np_px *comp)
+{
+    struct { uint16_t n, r, g, b; } bin[64];
+    unsigned best = 0, top = 0;
+    int x, y, i;
+
+    memset(bin, 0, sizeof(bin));
+    for (y = 14; y < 128; y += 3)       /* rows every column has */
+        for (x = 2; x < NP_COMPOSED_W - 2; x += 4)
+        {
+            unsigned p = comp[y * NP_COMPOSED_W + x];
+            unsigned r = p >> 11, g = (p >> 6) & 31, b = p & 31;
+
+            i = (r >> 3) << 4 | (g >> 3) << 2 | b >> 3;
+            bin[i].n++;
+            bin[i].r += r;
+            bin[i].g += g;
+            bin[i].b += b;
+        }
+    for (i = 0; i < 64; i++)
+    {
+        unsigned n = bin[i].n, r, g, b, hi, lo, s;
+
+        if (!n)
+            continue;
+        r = bin[i].r / n;
+        g = bin[i].g / n;
+        b = bin[i].b / n;
+        hi = r > g ? r : g;
+        hi = b > hi ? b : hi;
+        lo = r < g ? r : g;
+        lo = b < lo ? b : lo;
+        s = n * (4 + hi - lo);
+        if (s > top)
+        {
+            top = s;
+            best = r << 11 | (g << 1 | g >> 4) << 5 | b;
+        }
+    }
+    return (np_px)best;
 }
 
 typedef char npph_size_ok[(NPPH_W == NP_COMPOSED_W
@@ -833,6 +953,17 @@ int np_atlas_draw_mul(const struct np_canvas *cv, const struct np_atlas *a,
                 for (k = 0; k < n; k++)
                 {
                     unsigned p = src[k], q = dst[k];
+                    if (a->bg != a->fg)     /* another ground: the ink's
+                                             * weight from its green */
+                    {
+                        int lo = (a->bg >> 5) & 63, hi = (a->fg >> 5) & 63;
+                        int w = hi == lo ? 32 :
+                                ((int)((p >> 5) & 63) - lo) * 32 / (hi - lo);
+                        if (w > 0)
+                            dst[k] = w >= 32 ? a->fg
+                                   : blend32((np_px)q, a->fg, (unsigned)w);
+                        continue;
+                    }
                     if (p == NP_WHITE)
                         continue;
                     dst[k] = (np_px)(

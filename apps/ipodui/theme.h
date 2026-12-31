@@ -106,6 +106,18 @@ struct ui_theme {
 };
 
 extern const struct ui_theme *ui_theme;
+
+/* Settings > Appearance: the dark palette, and the colour that stands in
+ * for the selection's blue (0: the blue itself) */
+extern bool ui_dark;
+extern unsigned char ui_theme_look;     /* another number for every change */
+#define UI_DK(light, dark)  (ui_dark ? (dark) : (light))
+enum { UI_ACCENT_BLUE, UI_ACCENT_GRAPHITE, UI_ACCENT_RED, UI_ACCENT_ORANGE,
+       UI_ACCENT_GREEN, UI_ACCENT_PURPLE, UI_ACCENT_PINK, UI_ACCENT_N };
+/* a colour of the blue gels (material.h) in the accent's hue */
+unsigned ui_accent(unsigned blue);
+/* takes both from the settings; the caller repaints the whole screen */
+void ui_theme_colours(void);
 void ui_theme_init(void);                    /* loads fonts, sets ui_theme */
 /* ShellCJK companions (#235/#266): (re)load them with the glyph cache the
  * current UI language and library need (Japanese or a CJK library: the

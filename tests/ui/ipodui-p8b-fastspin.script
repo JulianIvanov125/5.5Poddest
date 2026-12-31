@@ -13,10 +13,10 @@ wheel +3 40
 wait 600
 key SELECT
 wait 1500
-wheel +17 40         # fast spin to Reset Settings (row 17)
+wheel +18 40         # fast spin to Reset Settings (row 18)
 wait 900
 shot settings_spin   # Reset Settings' tile, not a stale row's
-wheel -17 40         # fast back to About
+wheel -18 40         # fast back to About
 wait 900
 shot settings_back   # the capacity panel
 wheel +13 40         # Date & Time

@@ -59,15 +59,24 @@
 #define PLOT_H      (FREQ_Y + 6 - PLOT_Y)
 #define FRAME_TICKS (HZ / 30 + 1)
 
-#define COL_BG      LCD_RGBPACK(0xff, 0xff, 0xff)
-#define COL_SEL     LCD_RGBPACK(0xdc, 0xe7, 0xfa)
-#define COL_GRID    LCD_RGBPACK(0xe2, 0xe2, 0xe2)
-#define COL_TRACK   LCD_RGBPACK(0xc8, 0xc8, 0xc8)
-#define COL_ZERO    LCD_RGBPACK(0xa8, 0xa8, 0xa8)
-#define COL_BLUE    LCD_RGBPACK(0x1e, 0x6c, 0xdc)
-#define COL_KNOB    LCD_RGBPACK(0x70, 0x78, 0x88)
-#define COL_GREY    LCD_RGBPACK(0x70, 0x70, 0x70)
-#define COL_HINT    LCD_RGBPACK(0x8c, 0x8c, 0x8c)
+#define COL_BG      UI_DK(LCD_RGBPACK(0xff, 0xff, 0xff), \
+                        LCD_RGBPACK(0x12, 0x12, 0x12))
+#define COL_SEL     UI_DK(LCD_RGBPACK(0xdc, 0xe7, 0xfa), \
+                        LCD_RGBPACK(0x1e, 0x2c, 0x46))
+#define COL_GRID    UI_DK(LCD_RGBPACK(0xe2, 0xe2, 0xe2), \
+                        LCD_RGBPACK(0x2c, 0x2c, 0x2c))
+#define COL_TRACK   UI_DK(LCD_RGBPACK(0xc8, 0xc8, 0xc8), \
+                        LCD_RGBPACK(0x40, 0x40, 0x40))
+#define COL_ZERO    UI_DK(LCD_RGBPACK(0xa8, 0xa8, 0xa8), \
+                        LCD_RGBPACK(0x60, 0x60, 0x60))
+#define COL_BLUE    UI_DK(LCD_RGBPACK(0x1e, 0x6c, 0xdc), \
+                        LCD_RGBPACK(0x62, 0xb0, 0xf6))
+#define COL_KNOB    UI_DK(LCD_RGBPACK(0x70, 0x78, 0x88), \
+                        LCD_RGBPACK(0xa8, 0xb0, 0xc0))
+#define COL_GREY    UI_DK(LCD_RGBPACK(0x70, 0x70, 0x70), \
+                        LCD_RGBPACK(0x98, 0x98, 0x98))
+#define COL_HINT    UI_DK(LCD_RGBPACK(0x8c, 0x8c, 0x8c), \
+                        LCD_RGBPACK(0x84, 0x84, 0x84))
 
 static const unsigned short band_hz[BANDS] = {
     32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };

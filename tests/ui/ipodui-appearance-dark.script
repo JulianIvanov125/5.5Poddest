@@ -1,0 +1,80 @@
+# Settings > Appearance: the dark theme with the orange accent, in
+# lists, Now Playing and Search
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-appearance-dark.script
+# needs: library
+# golden: skip
+# timeout: 160
+# log: appearance dark=1 accent=3 cover=0
+rm_file /.rockbox/config.cfg
+rm_file /.rockbox/config.cfg.new
+rm_file /.rockbox/config.cfg.old
+reboot
+wait 3000
+wait_db 30000
+battery 60
+sim_clock 15:08
+art_wait 60000
+wheel +4
+wait 350
+key SELECT
+wait 900
+wheel +15
+wait 350
+key SELECT
+wait 900
+key SELECT
+wait 900
+wheel +1
+wait 350
+key SELECT
+wait 900
+wheel +3
+wait 350
+key SELECT
+wait 900
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -20
+wait 350
+key SELECT
+wait 900
+wheel +3
+wait 350
+shot a_music
+key SELECT
+wait 900
+shot b_songs
+wait 400
+key SELECT
+wait 900
+wait 1800
+shot c_np
+key SELECT
+wait 500
+shot d1scrub
+key SELECT
+wait 500
+shot d2rating
+key SELECT
+wait 500
+shot d3shuffle
+key SELECT
+wait 500
+shot d4info
+key MENU
+wait 900
+key MENU
+wait 900
+wheel +5
+wait 350
+key SELECT
+wait 900
+shot e_search
+wheel +2
+wait 350
+key SELECT
+wait 900
+shot e_search2
+quit

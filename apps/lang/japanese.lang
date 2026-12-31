@@ -28602,3 +28602,258 @@
     ipodui: "10バンド"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_APPEARANCE
+  desc: iPod UI shell, Settings > Appearance
+  user: core
+  <source>
+    *: none
+    ipodui: "Appearance"
+  </source>
+  <dest>
+    *: none
+    ipodui: "外観"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "外観"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_APPEARANCE
+  desc: iPod UI shell, the Appearance caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose the theme and its colors."
+  </source>
+  <dest>
+    *: none
+    ipodui: "テーマと色を選びます。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "テーマと色を選びます。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_THEME
+  desc: iPod UI shell, Appearance: light or dark
+  user: core
+  <source>
+    *: none
+    ipodui: "Theme"
+  </source>
+  <dest>
+    *: none
+    ipodui: "テーマ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "テーマ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_LIGHT
+  desc: iPod UI shell, Appearance > Theme
+  user: core
+  <source>
+    *: none
+    ipodui: "Light"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ライト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ライト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DARK
+  desc: iPod UI shell, Appearance > Theme
+  user: core
+  <source>
+    *: none
+    ipodui: "Dark"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ダーク"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ダーク"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ACCENT
+  desc: iPod UI shell, Appearance: the selection's colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Accent Color"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アクセント"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アクセント"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BLUE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Blue"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ブルー"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ブルー"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_GRAPHITE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Graphite"
+  </source>
+  <dest>
+    *: none
+    ipodui: "グラファイト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "グラファイト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RED
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Red"
+  </source>
+  <dest>
+    *: none
+    ipodui: "レッド"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "レッド"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORANGE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Orange"
+  </source>
+  <dest>
+    *: none
+    ipodui: "オレンジ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "オレンジ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_GREEN
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Green"
+  </source>
+  <dest>
+    *: none
+    ipodui: "グリーン"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "グリーン"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PURPLE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Purple"
+  </source>
+  <dest>
+    *: none
+    ipodui: "パープル"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "パープル"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PINK
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Pink"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ピンク"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ピンク"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_COVER_COLOURS
+  desc: iPod UI shell, Appearance: Now Playing in the cover's colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Cover Colors"
+  </source>
+  <dest>
+    *: none
+    ipodui: "カバーの色"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "カバーの色"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_COVER_COLOURS
+  desc: iPod UI shell, the Cover Colors caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Now Playing takes the color of the cover."
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生中の画面がカバーの色になります。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生中の画面がカバーの色になります。"
+  </voice>
+</phrase>

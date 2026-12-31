@@ -57,8 +57,10 @@
 #define SP_SEG_PAD      8       /* beside the longest label, at least */
 #define SP_SEG_H        UI_SEG_H
 #define SP_SEG_Y        UI_SEG_Y
-#define SP_HEAD_FG      LCD_RGBPACK(0x00, 0x00, 0x00)
-#define SP_BODY_FG      LCD_RGBPACK(0x3c, 0x3c, 0x3c)
+#define SP_HEAD_FG      UI_DK(LCD_RGBPACK(0x00, 0x00, 0x00), \
+                        LCD_RGBPACK(0xf2, 0xf2, 0xf2))
+#define SP_BODY_FG      UI_DK(LCD_RGBPACK(0x3c, 0x3c, 0x3c), \
+                        LCD_RGBPACK(0xbc, 0xbc, 0xbc))
 #define SP_SEG_DIV      LCD_RGBPACK(0x0c, 0x0c, 0x0c)
 
 static const struct ui_gloss sp_shelf_gloss = {
@@ -71,6 +73,17 @@ static const struct ui_gloss sp_shelf_gloss = {
     .split  = 0,
     .flags  = UI_GLOSS_LINE | UI_GLOSS_EDGE,
 };
+static const struct ui_gloss sp_shelf_gloss_dark = {
+    .top    = LCD_RGBPACK(0x2c, 0x2c, 0x30),
+    .bot    = LCD_RGBPACK(0x3c, 0x3c, 0x42),
+    .line   = LCD_RGBPACK(0x08, 0x08, 0x0a),
+    .edge   = LCD_RGBPACK(0x50, 0x50, 0x56),
+    .hi_top = 0,
+    .hi_mid = 0,
+    .split  = 0,
+    .flags  = UI_GLOSS_LINE | UI_GLOSS_EDGE,
+};
+#define SP_SHELF_GLOSS  (ui_dark ? &sp_shelf_gloss_dark : &sp_shelf_gloss)
 static const struct ui_gloss sp_seg_gloss = {
     .top    = LCD_RGBPACK(0x4c, 0x4c, 0x4e),
     .bot    = LCD_RGBPACK(0x1c, 0x1c, 0x1e),
@@ -110,7 +123,7 @@ static unsigned sp_bg_list(int row)
 
 static unsigned sp_bg_shelf(int row)
 {
-    return ui_gloss_color(&sp_shelf_gloss, row - SP_SHELF_Y, SP_SHELF_H);
+    return ui_gloss_color(SP_SHELF_GLOSS, row - SP_SHELF_Y, SP_SHELF_H);
 }
 
 /* the width of the first n bytes of s in the current font */
@@ -186,7 +199,7 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
     if (shelf)
     {
         ui_paint_gloss(SP_SHELF_X, SP_SHELF_Y, SP_SHELF_W, SP_SHELF_H,
-                       &sp_shelf_gloss);
+                       SP_SHELF_GLOSS);
         /* the rim's sides */
         lcd_set_foreground(sp_shelf_gloss.line);
         lcd_vline(SP_SHELF_X, SP_SHELF_Y, SP_SHELF_Y + SP_SHELF_H - 1);
