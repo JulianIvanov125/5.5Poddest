@@ -29006,3 +29006,54 @@
     ipodui: "Geen muziekvideo's"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_USB_ASK
+  desc: iPod UI shell, USB screen: the question above the two ways to connect
+  user: core
+  <source>
+    *: none
+    ipodui: "Connect As"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verbind als"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verbind als"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_DISK
+  desc: iPod UI shell, USB screen: connect as a disk
+  user: core
+  <source>
+    *: none
+    ipodui: "Disk"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Schijf"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Schijf"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_SYNC
+  desc: iPod UI shell, USB screen: connect so that the computer syncs the library
+  user: core
+  <source>
+    *: none
+    ipodui: "Sync with Computer"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Synchroniseer met computer"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Synchroniseer met computer"
+  </voice>
+</phrase>

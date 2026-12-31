@@ -236,6 +236,7 @@ ipodui/dbqueue_core.c
 ipodui/shuffle_core.c
 ipodui/lib_shuffle_rec.c
 ipodui/usbscreen.c
+ipodui/usbident.c
 ipodui/updscreen.c
 ipodui/uilog.c
 #ifdef HAVE_IPOD_UI_DEVMODE    /* a release links nothing of it (fw-ship byte for byte) */

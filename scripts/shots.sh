@@ -253,6 +253,12 @@ if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes-ratings' "$script"; then
 elif grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --disk "$SIMDISK" || exit 2
 fi
+# "# needs: usb-ident": an identity of no unit at all (the USB screen asks)
+rm -f "$SIMDISK/.rockbox/usbident.dat"
+if grep -qE '^#[[:space:]]*needs:.*usb-ident' "$script"; then
+    python3 "$ROOT/tools/usbident/pack.py" --sample \
+        "$SIMDISK/.rockbox/usbident.dat" || exit 2
+fi
 # Phase 5 Now Playing fixtures (lyrics, wide/tall/banner covers, a book
 # with chapter images) under build/np-fixtures, idempotent; scripts copy
 # them into the sim disk with "copy ../../build/np-fixtures/<f> /<dst>"

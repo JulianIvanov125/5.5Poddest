@@ -29132,6 +29132,57 @@
     ipodui: "No Music Videos"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_USB_ASK
+  desc: iPod UI shell, USB screen: the question above the two ways to connect
+  user: core
+  <source>
+    *: none
+    ipodui: "Connect As"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Connect As"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Connect As"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_DISK
+  desc: iPod UI shell, USB screen: connect as a disk
+  user: core
+  <source>
+    *: none
+    ipodui: "Disk"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Disk"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Disk"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_SYNC
+  desc: iPod UI shell, USB screen: connect so that the computer syncs the library
+  user: core
+  <source>
+    *: none
+    ipodui: "Sync with Computer"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Sync with Computer"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Sync with Computer"
+  </voice>
+</phrase>
 # ----- END 0.9.0 package I -----
 #
 # ===== end of the 0.9.0 package blocks =====

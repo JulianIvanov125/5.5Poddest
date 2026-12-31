@@ -644,9 +644,28 @@ static void batch_xfer_complete(void) {
 }
 #endif
 
+#ifdef HAVE_USB_IDENT
+#include "usb_ident.h"
+static bool plain_serial;
+
+void usb_core_set_plain_serial(bool on)
+{
+    plain_serial = on;
+}
+#endif
+
 static void usb_core_set_serial_function_id(void)
 {
     int i, id = 0;
+
+#ifdef HAVE_USB_IDENT
+    if (plain_serial) {         /* set_serial_descriptor() just wrote it */
+        for (i = 0; i < 16; i++)
+            usb_string_iSerial.wString[i] = usb_string_iSerial.wString[i + 9];
+        usb_string_iSerial.bLength = 2 + 16 * 2;
+        return;
+    }
+#endif
 
     for(i = 0; i < USB_NUM_DRIVERS; i++)
         if(drivers[i]->enabled)
