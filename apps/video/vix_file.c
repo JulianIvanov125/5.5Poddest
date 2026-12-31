@@ -41,11 +41,15 @@ struct fdio
     uint64_t pos;               /* where the fd is, to skip needless seeks */
 };
 
+void (*vix_tick)(void);
+
 static long fd_read_at(void *ctx, uint64_t off, void *buf, unsigned long len)
 {
     struct fdio *f = ctx;
     long n;
 
+    if (vix_tick)
+        vix_tick();
     if (off != f->pos && lseek(f->fd, (off_t)off, SEEK_SET) != (off_t)off)
         return -1;
     n = read(f->fd, buf, len);

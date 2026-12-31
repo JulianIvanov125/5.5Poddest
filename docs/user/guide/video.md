@@ -40,7 +40,7 @@ Videos start and resume only from **Videos**, never from anywhere else.
 
 - **Play/Pause:** pause and resume.
 - The wheel: volume.
-- **Select**, while paused: show or hide a bar at the bottom with the time played, the time left and chapter marks. Press it again to slide to another point with the wheel.
+- **Select**, while paused: show or hide a bar at the bottom with the time played, the time left and chapter marks. Press it again to slide to another point with the wheel. Press it once more to set the brightness of the screen with the wheel.
 - **Next** / **Previous:** jump to the next or previous chapter, if the video has chapters.
 - **Menu:** stop and go back to the list. Your place is kept.
 

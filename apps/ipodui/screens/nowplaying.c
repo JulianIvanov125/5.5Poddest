@@ -80,6 +80,8 @@
 #include "ipodui/header.h"          /* UI_HEADER_NONE (#126 full screen) */
 #include "ipodui/preview.h"         /* ui_fb_settle() */
 #include "ipodui/np_draw.h"
+#include "ipodui/sysscreen.h"
+#include "ipodui/screens/screens.h"
 #include "ipodui/material.h"
 #include "ipodui/np_lyrics.h"
 #include "ipodui/screens/nowplaying.h"
@@ -1596,7 +1598,8 @@ static void draw_volume(struct np_mem *m, bool full)
 {
     struct np_scr *sc = m->sc;
     struct np_canvas cv = lcd_canvas();
-    int px = np_pb_volume_pct() * VOL_W / 100;
+    bool sun = m->st->mode == NP_BRIGHT;    /* the brightness, same bar */
+    int px = (sun ? ui_brightness_pct() : np_pb_volume_pct()) * VOL_W / 100;
     int w, h;
 
     if (full)
@@ -1611,6 +1614,20 @@ static void draw_volume(struct np_mem *m, bool full)
                     (fb_data)viz_bg());
         else
             bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
+        if (sun)
+        {
+            lcd_set_viewport(NULL);
+            h = ui_sys_glyph_h(UI_SYS_MOON);
+            ui_sys_glyph(UI_SYS_MOON, VOL_X - 8 - ui_sys_glyph_w(UI_SYS_MOON),
+                         BAR_Y + (NP_BAR_H - h + 1) / 2, spk);
+            h = ui_sys_glyph_h(UI_SYS_SUN);
+            ui_sys_glyph(UI_SYS_SUN, VOL_X + VOL_W + 7,
+                         BAR_Y + (NP_BAR_H - h + 1) / 2, spk);
+            np_bar_cols(&cv, VOL_X, BAR_Y, VOL_W, 0, VOL_W, px, NULL,
+                        &m->sty->bar);
+            sc->vol_px = px;
+            return;
+        }
         np_glyph_size(NPG_SPEAKER, &w, &h);
         np_glyph_draw(&cv, NPG_SPEAKER, SPK_X, BAR_Y + (NP_BAR_H - h + 1) / 2,
                       NULL, spk, spk);
@@ -1838,6 +1855,9 @@ static void draw_row(struct np_mem *m)
     case NP_SHUFFLE:
     case NP_REPEAT:
         draw_shelf(m);
+        break;
+    case NP_BRIGHT:
+        draw_volume(m, true);
         break;
 #ifdef IPODUI_NP_INFO
     case NP_INFO:
@@ -3022,6 +3042,10 @@ static void apply(struct np_mem *m, const struct np_result *r,
         np_pb_volume_step(r->volume_clicks);
         sc->dirty |= NPD_ROW;
     }
+    if (r->bright_clicks)
+        ui_brightness_step(r->bright_clicks);
+    if (r->bright_commit)
+        ui_brightness_save();
     if (r->seek)
     {
         if (!book_on(m))
@@ -3077,7 +3101,7 @@ static void np_feed(struct np_mem *m, const struct np_event *ev)
     {
         static const char * const names[] = {
             "normal", "scrubber", "rating", "shuffle", "lyrics",
-            "visualizer", "info", "repeat" };
+            "visualizer", "info", "repeat", "bright" };
         /* "np mode <from> -> <to> ev=<np_event_type>" (#58: SELECT
          * after a change returns to Normal; tests/ui) */
         UPDATE_TRACE("np mode %s -> %s ev=%d", names[was], names[r.mode],
@@ -3239,6 +3263,9 @@ static int np_enter(struct ui_screen *s, const void *arg)
 #endif
     np_init(m.st, HZ, np_pb_shuffle());
     np_set_repeat(m.st, true);
+#ifdef HAVE_BACKLIGHT_BRIGHTNESS
+    np_set_bright(m.st, true);
+#endif
     np_set_shelves(m.st, np_pb_shuffle(), np_pb_repeat_shelf());
     np_set_viz(m.st, true);         /* #126: music offers the Visualizer */
 #ifdef IPODUI_NP_INFO
@@ -3792,6 +3819,8 @@ static int np_tick(struct ui_screen *s)
         {
             bool vol = rm == NP_NORMAL && m.st->volume_shown;
             if (vol && sc->row_volume && sc->row_mode == NP_NORMAL)
+                draw_volume(&m, false);
+            else if (m.st->mode == NP_BRIGHT && sc->row_mode == NP_BRIGHT)
                 draw_volume(&m, false);
             else if (m.st->mode == NP_RATING && sc->row_mode == NP_RATING)
                 rating_delta(&m);

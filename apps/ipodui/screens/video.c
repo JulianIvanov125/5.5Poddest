@@ -71,7 +71,8 @@
  *                 strip, playing or paused (2 s after the last turn).
  *   SELECT        the bottom-strip overlay (progress, elapsed,
  *                 remaining); a second SELECT puts the wheel
- *                 on the scrubber, a third gives it back to the volume.
+ *                 on the scrubber, a third on the brightness, a fourth
+ *                 gives it back to the volume.
  *                 Playing, it fades 4 s after the last key (the 7G's
  *                 overlay); paused, it stays.
  *   PREV / NEXT   the chapter before / after through playback's table
@@ -121,6 +122,7 @@
 #include "audiobook.h"
 #include "video/vplayer.h"
 #include "video/vpcore.h"
+#include "video/vix_file.h"
 #include "../../../bcmfw/hostproto.h"
 #include "ipodui/uilog.h"
 #include "ipodui/anim.h"
@@ -131,6 +133,8 @@
 #include "ipodui/np_scrub.h"
 #include "ipodui/preview.h"     /* ui_fb_settle */
 #include "ipodui/np_draw.h"
+#include "ipodui/sysscreen.h"
+#include "ipodui/screens/screens.h"
 #include "ipodui/np_playback.h"
 #include "ipodui/screens/nowplaying.h"
 #include "ipodui/screens/setwidgets.h"
@@ -149,6 +153,7 @@
 #define GROUND      32          /* the strip's greys, 0..255 */
 #define GROUND_EDGE 80
 
+#define PREP_TEXT_AFTER HZ      /* an index this slow says so */
 #define VOL_SHOW    (2 * HZ)    /* the volume bar's life after a click */
 #define OV_SHOW     (4 * HZ)    /* playing: the overlay's life after a key */
 /* The audio may not report PLAY at once: how long it may take before the
@@ -165,7 +170,7 @@
 static const struct ui_screen_ops video_ops;
 static void video_end(void);
 
-enum strip { ST_NONE, ST_VOLUME, ST_OVERLAY, ST_SCRUB, ST_LOCK };
+enum strip { ST_NONE, ST_VOLUME, ST_OVERLAY, ST_SCRUB, ST_LOCK, ST_BRIGHT };
 
 static struct {
     bool owned;                 /* vplayer_start() succeeded, not yet stopped */
@@ -384,7 +389,21 @@ static void verr_show(struct ui_screen *s, int e)
  * 20 s for a film); nothing but the black for the video chip's check
  * (vplayer.h vplayer_check_due(), about a second), whose sessions each
  * clear the panel: a text there blinked. */
-static void preparing_draw(bool text, bool due)
+static long prep_at;            /* the text comes then */
+static bool prep_wait;
+
+static void preparing_draw(bool text);
+
+/* the index still builds: say so once the wait is worth a word */
+static void preparing_tick(void)
+{
+    if (!prep_wait || TIME_BEFORE(current_tick, prep_at))
+        return;
+    prep_wait = false;
+    preparing_draw(true);
+}
+
+static void preparing_draw(bool text)
 {
     const char *s = str(LANG_IPODUI_VIDEO_PREPARING);
     int w = 0, h = 0;
@@ -404,8 +423,10 @@ static void preparing_draw(bool text, bool due)
         lcd_set_drawmode(DRMODE_SOLID);
     }
     lcd_update();
-    (void)due;                              /* the trace only */
-    UPDATE_TRACE("video preparing due=%d text=%d", due, text);
+    if (text)
+    {
+        UPDATE_TRACE("video preparing said=%d", 1);
+    }
 }
 
 /* -- the strip ------------------------------------------------ */
@@ -526,6 +547,17 @@ static void draw_strip_pixels(void)
         put_glyph(NPG_SPEAKER_WAVES, BAR_X + BAR_W + 6, 1, fg, fg);
         return;
     }
+    if (vs.strip == ST_BRIGHT)
+    {
+        unsigned fg = LCD_RGBPACK(235, 235, 240);
+
+        draw_bar(ui_brightness_pct() * BAR_W / 100);
+        ui_sys_glyph(UI_SYS_MOON, BAR_X - 10 - ui_sys_glyph_w(UI_SYS_MOON),
+                     BAR_Y + (BAR_H - ui_sys_glyph_h(UI_SYS_MOON)) / 2, fg);
+        ui_sys_glyph(UI_SYS_SUN, BAR_X + BAR_W + 8,
+                     BAR_Y + (BAR_H - ui_sys_glyph_h(UI_SYS_SUN)) / 2, fg);
+        return;
+    }
     pos = MIN(pos, length ? length : pos);
     vs.shown_sec = (long)(pos / 1000);
     px = length ? (int)((uint64_t)pos * BAR_W / length) : 0;
@@ -594,6 +626,7 @@ static void video_end(void)
     }
     playlist_end_video_ipodui();    /* its sound stops with it (#154) */
     vs.owned = false;               /* after: no Now Playing row for it */
+    ui_brightness_save();
     if (vs.strip != ST_NONE)
     {
         /* the strip lives in the shell's own frame too (the image only
@@ -827,11 +860,21 @@ void ui_video_play(const char *path, int tc_idx)
     {
         bool due = vplayer_check_due(), text = vplayer_index_due(path);
 
+        /* black at once, then the first picture: one change of the panel.
+         * The list left up until then, a text for a moment and the black
+         * under a film's borders were a flicker (a 5.5G, 2026-12-31) */
         if (due || text)
-            preparing_draw(text, due);      /* both run in the start */
+        {
+            UPDATE_TRACE("video preparing due=%d text=%d", due, text);
+        }
+        preparing_draw(false);
+        prep_at = current_tick + PREP_TEXT_AFTER;
+        prep_wait = text;
     }
     vplayer_start_at(elapsed);
+    vix_tick = preparing_tick;
     ok = vplayer_start(path);               /* first: contract 1 */
+    vix_tick = NULL;
     memset(&vs, 0, sizeof(vs));
     if (!ok)
     {
@@ -1089,11 +1132,13 @@ static enum ui_result video_input(struct ui_screen *s,
                 vs.scrub_ms = pos_ms();
                 strip_show(ST_SCRUB);
             }
-            else
+            else if (vs.strip == ST_SCRUB)
             {
                 scrub_apply();
-                strip_show(ST_OVERLAY);
+                strip_show(ST_BRIGHT);
             }
+            else
+                strip_show(ST_OVERLAY);
             return UI_HANDLED;
         case UI_KEY_WHEEL:
             if (vs.hold_dir)
@@ -1110,6 +1155,12 @@ static enum ui_result video_input(struct ui_screen *s,
                                            ? len : (unsigned long)p);
                 vs.seek_due = true;
                 vs.seek_at = current_tick;
+                vs.ov_until = current_tick + OV_SHOW;
+                strip_dirty();
+            }
+            else if (vs.strip == ST_BRIGHT && strip_up())
+            {
+                ui_brightness_step(in->wheel_steps);
                 vs.ov_until = current_tick + OV_SHOW;
                 strip_dirty();
             }
@@ -1273,6 +1324,9 @@ static int video_tick(struct ui_screen *s)
         strip_hide();
     if (strip_up() && vs.strip == ST_LOCK
         && TIME_AFTER(current_tick, vs.lock_until))
+        strip_hide();
+    if (strip_up() && vs.strip == ST_BRIGHT
+        && TIME_AFTER(current_tick, vs.ov_until))
         strip_hide();
     if (strip_up() && (vs.strip == ST_OVERLAY || vs.strip == ST_SCRUB)
         && !vs.paused && !vs.seek_due && !vs.hold_dir

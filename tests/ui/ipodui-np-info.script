@@ -13,7 +13,7 @@
 # needs: npinfo
 # trace: np
 # golden: skip
-# log: np mode shuffle -> info ev=0
+# log: np mode bright -> info ev=0
 # log: np mode info -> visualizer ev=0
 # fulls-extra: 1
 # timeout: 240
@@ -43,6 +43,10 @@ wait 400
 key SELECT          # Rating
 wait 400
 key SELECT          # Shuffle
+wait 400
+key SELECT          # Repeat
+wait 400
+key SELECT          # Brightness
 wait 400
 key SELECT          # Info
 wait 900

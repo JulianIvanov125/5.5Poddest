@@ -708,6 +708,33 @@ static void test_repeat(void)
     CHECK_EQ(SELECT().mode, NP_NORMAL);         /* a book: no shelf */
 }
 
+/* Brightness: after Repeat, for a book too; each click goes to the screen,
+ * the save when the page is left, only after a change */
+static void test_bright(void)
+{
+    struct np_result r;
+
+    np_init(&st, HZ, NP_SHUFFLE_OFF);
+    np_set_repeat(&st, true);
+    np_set_bright(&st, true);
+    track(false, false, 0, &music);
+    SELECT(); SELECT(); SELECT();
+    CHECK_EQ(SELECT().mode, NP_REPEAT);
+    CHECK_EQ(SELECT().mode, NP_BRIGHT);
+    r = WHEEL(-3);
+    CHECK_EQ(r.bright_clicks, -3);
+    CHECK_EQ(r.volume_clicks, 0);
+    CHECK(!r.bright_commit);
+    r = SELECT();
+    CHECK(r.bright_commit);
+    CHECK_EQ(r.mode, NP_NORMAL);
+    CHECK_EQ(WHEEL(1).bright_clicks, 0);
+    track(true, false, 0, &book);
+    SELECT(); SELECT();
+    CHECK_EQ(SELECT().mode, NP_BRIGHT);
+    CHECK(!SELECT().bright_commit);             /* untouched: no save */
+}
+
 int main(void)
 {
     test_cycles();
@@ -716,6 +743,7 @@ int main(void)
     test_rating();
     test_shuffle();
     test_repeat();
+    test_bright();
     test_lyrics();
     test_lyrics_stay();
     test_scrubber();

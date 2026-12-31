@@ -38,9 +38,11 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
   1. **Scrubber.** Turn the wheel to slide to another point in the song. It jumps there when you stop turning.
   2. **Rating.** Turn the wheel clockwise to give 1 to 5 stars, or counter-clockwise to remove them.
   3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
-  4. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
-  5. **Visualiser** (see below).
-  6. Back to normal.
+  4. **Repeat.** Choose **Off**, **One**, **All** or **Album**.
+  5. **Brightness** of the screen. Turn the wheel.
+  6. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
+  7. **Visualiser** (see below).
+  8. Back to normal.
 
   If you do nothing for a few seconds, it returns to the normal view by itself.
 

@@ -38,6 +38,10 @@ key SELECT          # Rating
 wait 600
 key SELECT          # Shuffle
 wait 600
+key SELECT          # Repeat
+wait 600
+key SELECT          # Brightness
+wait 600
 key SELECT          # Info (#277)
 wait 500
 key SELECT          # Visualizer: on the BCM
@@ -60,6 +64,10 @@ key SELECT          # Rating
 wait 600
 key SELECT          # Shuffle
 wait 600
+key SELECT          # Repeat
+wait 600
+key SELECT          # Brightness
+wait 600
 key SELECT          # Info (#277)
 wait 500
 key SELECT          # Visualizer: no jobs, the CPU's
@@ -81,6 +89,10 @@ wait 400
 key SELECT          # Rating
 wait 600
 key SELECT          # Shuffle
+wait 600
+key SELECT          # Repeat
+wait 600
+key SELECT          # Brightness
 wait 600
 key SELECT          # Info (#277)
 wait 500

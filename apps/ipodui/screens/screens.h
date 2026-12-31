@@ -207,4 +207,10 @@ extern const struct ui_screen_ops ui_ap_hirate_screen;
  * when it pushed (the pass starts again with the new top) */
 bool ui_ap_popup_poll(void);
 
+/* The players' brightness (brightness.c): a live step, its percentage, and
+ * the save when the page or the video is left */
+void ui_brightness_step(int clicks);
+int  ui_brightness_pct(void);
+void ui_brightness_save(void);
+
 #endif /* _IPODUI_SCREENS_H_ */

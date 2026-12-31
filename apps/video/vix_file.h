@@ -47,4 +47,8 @@ int vix_add_keys(const char *vix, uint32_t count, const struct vp_key *keys,
 long vix_build_file(const char *video, const char *dir, uint64_t size,
                     uint32_t mtime, void *scratch, size_t scratch_len);
 
+/* Called at every read of a build while set: the player's start says so
+   when an index takes long.  Set only around that start. */
+extern void (*vix_tick)(void);
+
 #endif /* VIX_FILE_H */
