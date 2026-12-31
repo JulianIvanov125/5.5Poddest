@@ -85,6 +85,19 @@ if ! "$HOSTCC" -std=gnu99 -O1 -g -Wall -Wextra -Werror ${EXTRA_CFLAGS:-} \
     exit 1
 fi
 "$TMP/test_mp4demux" --selftest
+# the index's key table: with, without, cut, wrong, added later
+# shellcheck disable=SC2086
+if ! "$HOSTCC" -std=gnu99 -O1 -g -Wall -Wextra -Werror ${EXTRA_CFLAGS:-} \
+        -Itests/video/shim -Iapps -Iapps/video -o "$TMP/test_vixkeys" \
+        tests/video/test_vixkeys.c apps/video/vix_file.c apps/video/vpcore.c \
+        apps/video/bcmvp.c apps/video/vplay.c apps/video/h264nf.c \
+        apps/video/vix.c apps/video/mp4demux.c apps/video/vtrace.c \
+        apps/video/vclk.c 2>"$TMP/cc.log"; then
+    echo "FAIL: compiling test_vixkeys ($HOSTCC)"
+    cat "$TMP/cc.log"
+    exit 1
+fi
+"$TMP/test_vixkeys" build/video/mp4/b_ippp_gop10.mp4
 # bufpeek_at() in the real apps/buffering.c, built against the stand-ins
 # in tests/video/bufshim: copies of buffering.c/.h, so their quoted
 # includes find the stand-ins before the real apps/ headers

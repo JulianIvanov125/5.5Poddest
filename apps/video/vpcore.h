@@ -342,6 +342,7 @@ struct vpc
     uint32_t params_len;
     struct vp_key *keys;
     uint32_t nkeys;
+    bool key_table;             /* they came from the index's own table */
 
     /* Annex B in pieces */
     uint32_t nal_left;          /* NAL bytes before the next length */

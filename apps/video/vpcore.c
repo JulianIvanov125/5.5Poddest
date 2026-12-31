@@ -1191,6 +1191,46 @@ static int load_params(struct vpc *v)
 
 /* ---- public ------------------------------------------------------------ */
 
+/* The key table after the records, read through the window's memory (empty
+   then) into keys, or only checked (NULL).  The number of keys, or 0: none
+   there, or not a whole and ordered one. */
+static uint32_t read_key_table(struct vpc *v, struct vp_key *keys)
+{
+    uint64_t off = rec_off(v->hdr.count);
+    uint32_t cap = v->win_cap * VIX_RECORD_SIZE / VIX_KEY_SIZE;
+    uint32_t n, i, k, m, at, next = 0;
+    int64_t pts;
+
+    v->win_n = 0;
+    if (v->src->index_read(v->src->ctx, off, v->win, VIX_KEYS_HEADER)
+        != VIX_KEYS_HEADER)
+        return 0;
+    n = vix_keys_count(v->win);
+    if (n > v->hdr.count)
+        return 0;
+    off += VIX_KEYS_HEADER;
+    for (i = 0; i < n; i += m, off += m * VIX_KEY_SIZE)
+    {
+        m = n - i < cap ? n - i : cap;
+        if (v->src->index_read(v->src->ctx, off, v->win, m * VIX_KEY_SIZE)
+            != (long)(m * VIX_KEY_SIZE))
+            return 0;
+        for (k = 0; k < m; k++)
+        {
+            vix_get_key(v->win + k * VIX_KEY_SIZE, &at, &pts);
+            if (at < next || at >= v->hdr.count)
+                return 0;
+            next = at + 1;
+            if (keys)
+            {
+                keys[i + k].index = at;
+                keys[i + k].pts_us = pts;
+            }
+        }
+    }
+    return n;
+}
+
 long vpc_init(struct vpc *v, const struct vpc_source *src,
               const struct vpc_backend *be, void *mem, size_t len)
 {
@@ -1224,7 +1264,9 @@ long vpc_init(struct vpc *v, const struct vpc_source *src,
         return MP4_E_FORMAT;
     if ((rc = load_params(v)) < 0)
         return rc;
-    for (first = 0; first < v->hdr.count; first += n)
+    nkeys = read_key_table(v, NULL);
+    v->key_table = nkeys > 0;
+    for (first = 0; first < v->hdr.count && !v->key_table; first += n)
     {
         uint32_t i;
 
@@ -1259,7 +1301,9 @@ int vpc_keys(struct vpc *v, struct vp_key *keys, uint32_t nkeys)
 {
     uint32_t i, k = 0;
 
-    for (i = 0; i < v->hdr.count; i++)
+    if (v->key_table)
+        k = read_key_table(v, keys);
+    for (i = 0; i < v->hdr.count && !v->key_table; i++)
     {
         struct mp4_sample s;
 
