@@ -164,6 +164,8 @@ enum lib_cat {
     /* as LIB_MOVIES (which leaves them out): videos under 15 minutes */
     LIB_MUSICVIDEOS,            /* filter.artist = an artist: only theirs */
     LIB_MVARTISTS,              /* the artists of LIB_MUSICVIDEOS */
+    LIB_VCONTINUE,              /* films and episodes left part-way, the
+                                 * one watched last first; no filter */
 #endif
 };
 #define LIB_ANY (-1)
@@ -214,6 +216,14 @@ char lib_letter(int view, int idx);      /* quick-scroll letter */
  * selection through lib_find()). */
 enum lib_book_order { LIB_BOOKS_BY_TITLE, LIB_BOOKS_BY_AUTHOR };
 void lib_set_book_order(int order);
+/* The order of album lists (hold SELECT on an album > Sort By;
+ * global_settings.ipodui_album_order): by title; by artist, each one's
+ * albums by year; by year. An artist's albums are by year in the last two.
+ * Sorted at lib_open(); an album without a year goes last. Album Flow
+ * follows. As lib_set_book_order() otherwise. */
+enum lib_album_order { LIB_ALBUMS_BY_TITLE, LIB_ALBUMS_BY_ARTIST,
+                       LIB_ALBUMS_BY_YEAR, LIB_ALBUM_ORDERS };
+void lib_set_album_order(int order);
 /* #67 (Phase 8b §3.2, owner 2026-10-11): the last-played book is row 0
  * of the unfiltered LIB_AUDIOBOOKS view, whatever the order; the other
  * rows keep it. The book comes from ab_store_pin_key() (RAM only); the
@@ -256,20 +266,22 @@ int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
  * LIB_MIX_RECENT plays (the database counts plays, it has no dates).
  * Never: no play counted. Then the largest genres and decades, the more
  * songs the earlier. None has fewer than LIB_MIX_LEAST songs.
- * Added: the LIB_MIX_ADDED_N songs with the newest files. */
+ * Added: the LIB_MIX_ADDED_N songs with the newest files.
+ * Top: the LIB_MIX_ADDED_N songs played most, each at least twice. */
 enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
-                    LIB_MIX_DECADE, LIB_MIX_ADDED };
+                    LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP };
 #define LIB_MIX_ADDED_N 100
 #define LIB_MIX_PLAYS   3
 #define LIB_MIX_RECENT  500
 #define LIB_MIX_LEAST   50
-#define LIB_MIX_MAX     11              /* the newest, the two kinds of
+#define LIB_MIX_MAX     12              /* the newest, the two kinds of
                                            plays and 8 */
 struct lib_mix {
     uint8_t kind;
     int songs;
     int value;                          /* a decade's first year; the oldest
-                                           file time of the newest songs */
+                                           file time of the newest songs;
+                                           the fewest plays of the top */
     int rep;                            /* a song of it (its cover, genre):
                                            the one played most */
 };
@@ -538,6 +550,9 @@ bool lib_is_video(int view, int idx);
  * same kind of sequence counter (written on the tagcache thread, read on
  * the UI thread, no lock, no I/O). false before any precompute. */
 bool lib_vstats(struct libfile_vstats *out);
+/* A film's or episode's minutes to its end (rounded up) if it was left
+ * part-way, the rule of LIB_VCONTINUE; else -1. As lib_progress(). */
+int  lib_minutes_left(int view, int idx);
 #endif
 
 /* #286: why row idx of a view can't play (enum unplayable_reason,

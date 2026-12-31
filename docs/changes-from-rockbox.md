@@ -2200,6 +2200,8 @@ The ShellCJK fonts move to a sparse form (`firmware/export/font_sparse.h`, a Pro
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui_eq_preset` 0..27; `ipodui eq ten`, `ipodui eq file` text settings | The 10 Bands EQ and the files of `/EQ` (`apps/ipodui/eqfile_core.c`, `screens/eqten.c`), played by the DSP's EQ | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui dark`, `ipodui accent` (0..6), `ipodui cover colours` | Settings > Appearance (`apps/ipodui/theme.c`): the dark palette, the accent and Now Playing on the cover's colour | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui song speed` (50..200) | Settings > Effects > Song Speed, music only (`apps/ipodui/ab_speed.c`) | `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui album order` (0..2) | Album lists by title, artist or year (`apps/ipodui/library.c`) | `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui night` (0..2), `ipodui night from`, `ipodui night until` (0..23) | Settings > Appearance > Night Mode (`apps/ipodui/night.c`) | `HAVE_IPOD_UI` | Yes |
 | `lib/rbcodec/dsp/dsp_misc.c` | `dsp_set_pitch()` under the DSP's cross-core lock | Changed while a song plays | none | No change without a second core's lock |
 | `apps/SOURCES` | `ipodui/eqlab_core.c` moved from the devmode block to the `HAVE_IPOD_UI` block | Settings > EQ applies every curve through it | `HAVE_IPOD_UI` | Yes |
 

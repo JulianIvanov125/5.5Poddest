@@ -29,7 +29,9 @@
  * context (ui_hold_items(), ⚠️ H1):
  *   Now Playing, a song         Add to On-The-Go, Browse Album,
  *                               Browse Artist, Cancel
- *   an album, artist, genre,    Add to On-The-Go, Cancel
+ *   an album in an album list   Add to On-The-Go, Sort By (steps in its
+ *                               row; the list below follows), Cancel
+ *   an artist, genre,           Add to On-The-Go, Cancel
  *   composer, book or show row
  *   a song inside On-The-Go     Remove from On-The-Go, Browse Album,
  *                               Browse Artist, Cancel
@@ -74,6 +76,9 @@
 #include "ipodui/list.h"
 #include "ipodui/anim.h"
 #include "ipodui/otg.h"
+#include "settings.h"
+#include "ipodui/library.h"
+#include "ipodui/fe_be.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/holdmenu.h"
 #include "ipodui/screens/nowplaying.h"
@@ -96,10 +101,11 @@ _Static_assert(sizeof(struct hold) <= UI_ARENA_B_HOLD, "hold: arena bound");
 static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_IPODUI_ADD_TO_OTG, LANG_IPODUI_REMOVE_FROM_OTG,
     LANG_IPODUI_BROWSE_ALBUM, LANG_IPODUI_BROWSE_ARTIST,
-    LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK, LANG_CANCEL_0,
+    LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK,
+    LANG_CANCEL_0, LANG_IPODUI_SORT_BY,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
-    "add", "remove", "album", "artist", "rebuild", "art", "cancel",
+    "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
                                         "music" };
@@ -151,7 +157,7 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
                  | BIT(UI_HOLD_BROWSE_ARTIST);
             break;
         case UI_HOLD_GROUP:
-            m |= BIT(UI_HOLD_ADD_OTG);
+            m |= BIT(UI_HOLD_ADD_OTG) | (a->sort ? BIT(UI_HOLD_SORT) : 0);
             break;
         case UI_HOLD_IN_OTG:
             m |= BIT(UI_HOLD_REMOVE_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
@@ -222,9 +228,19 @@ static const char *hold_label(int row, void *data, char *buf, size_t len)
 {
     const struct hold *h = data;
 
-    (void)buf; (void)len;
+    static const short order[LIB_ALBUM_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
+        LANG_IPODUI_ORDER_YEAR };
+
     if (row < 0 || row >= h->list.count)
         return "";
+    if (h->item[row] == UI_HOLD_SORT)
+    {
+        snprintf(buf, len, "%s: %s", str(LANG_IPODUI_SORT_BY),
+                 str(order[global_settings.ipodui_album_order
+                           % LIB_ALBUM_ORDERS]));
+        return buf;
+    }
     return str(item_lang[h->item[row]]);
 }
 
@@ -265,8 +281,9 @@ static int hold_enter(struct ui_screen *s, const void *arg)
         || (seeks && TAGCACHE_UI_UNPLAYABLE(flag)))
         m &= ~BIT(UI_HOLD_ADD_OTG);
     for (i = 0; i < UI_HOLD_ITEMS; i++)
-        if (m & BIT(i))
+        if ((m & BIT(i)) && i != UI_HOLD_CANCEL)
             h->item[n++] = i;
+    h->item[n++] = UI_HOLD_CANCEL;      /* always there, always last */
     h->tc_idx = a.tc_idx;
     h->db_gen = a.db_gen;
     h->view = a.view;
@@ -464,7 +481,7 @@ static void browse(struct hold *h, bool artist)
     browse_title(h, artist, title, sizeof(title));
     memset(&b, 0, sizeof(b));
     b.title = title;
-    b.f.artist = b.f.album = b.f.genre = b.f.composer = LIB_ANY;
+    b.f = (struct lib_filter)LIB_FILTER_ANY;    /* the season too */
     if (artist)
     {
         b.cat = LIB_ALBUMS;
@@ -506,6 +523,13 @@ static enum ui_result hold_act(struct hold *h)
         case UI_HOLD_BROWSE_ARTIST:
             UPDATE_TRACE("hold act %s rc=0", item_name[it]);
             browse(h, it == UI_HOLD_BROWSE_ARTIST);
+            return UI_HANDLED;
+        case UI_HOLD_SORT:
+            global_settings.ipodui_album_order =
+                (global_settings.ipodui_album_order + 1) % LIB_ALBUM_ORDERS;
+            lib_set_album_order(global_settings.ipodui_album_order);
+            fe_settings_save();
+            ui_invalidate(UI_DIRTY_BODY);
             return UI_HANDLED;
         case UI_HOLD_REBUILD:
             /* The tag database finishes first; artcache waits for its

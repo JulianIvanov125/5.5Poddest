@@ -28993,3 +28993,241 @@
     ipodui: "最近追加した項目"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_CONTINUE_WATCHING
+  desc: iPod UI shell, Videos: films left part-way
+  user: core
+  <source>
+    *: none
+    ipodui: "Continue Watching"
+  </source>
+  <dest>
+    *: none
+    ipodui: "続きを見る"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "続きを見る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_CONTINUE
+  desc: iPod UI shell, Continue Watching with nothing in it
+  user: core
+  <source>
+    *: none
+    ipodui: "No Videos in Progress"
+  </source>
+  <dest>
+    *: none
+    ipodui: "視聴中のビデオはありません"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "視聴中のビデオはありません"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIN_LEFT
+  desc: iPod UI shell, a video's minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "残り%d分"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "残り%d分"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT
+  desc: iPod UI shell, Settings > Appearance > Night Mode
+  user: core
+  <source>
+    *: none
+    ipodui: "Night Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "夜間モード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "夜間モード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_FROM
+  desc: iPod UI shell, Night Mode: its first hour
+  user: core
+  <source>
+    *: none
+    ipodui: "From"
+  </source>
+  <dest>
+    *: none
+    ipodui: "開始"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "開始"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_UNTIL
+  desc: iPod UI shell, Night Mode: the hour it ends
+  user: core
+  <source>
+    *: none
+    ipodui: "Until"
+  </source>
+  <dest>
+    *: none
+    ipodui: "終了"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "終了"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AUTOMATIC
+  desc: iPod UI shell, Night Mode: by the clock
+  user: core
+  <source>
+    *: none
+    ipodui: "Automatic"
+  </source>
+  <dest>
+    *: none
+    ipodui: "自動"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "自動"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_NIGHT
+  desc: iPod UI shell, the Night Mode caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Dark screen, low light, silent wheel."
+  </source>
+  <dest>
+    *: none
+    ipodui: "暗い画面、低い明るさ、静かなホイール。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "暗い画面、低い明るさ、静かなホイール。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUICK
+  desc: iPod UI shell, the menu of SELECT and MENU together
+  user: core
+  <source>
+    *: none
+    ipodui: "Quick Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "クイック設定"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "クイック設定"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTINUE
+  desc: iPod UI shell, Videos: the row of Continue Watching
+  user: core
+  <source>
+    *: none
+    ipodui: "Continue"
+  </source>
+  <dest>
+    *: none
+    ipodui: "続きを見る"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "続きを見る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_TITLE
+  desc: iPod UI shell, albums sorted by title
+  user: core
+  <source>
+    *: none
+    ipodui: "Title"
+  </source>
+  <dest>
+    *: none
+    ipodui: "タイトル"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "タイトル"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ARTIST
+  desc: iPod UI shell, albums sorted by artist
+  user: core
+  <source>
+    *: none
+    ipodui: "Artist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アーティスト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アーティスト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_YEAR
+  desc: iPod UI shell, albums sorted by year
+  user: core
+  <source>
+    *: none
+    ipodui: "Year"
+  </source>
+  <dest>
+    *: none
+    ipodui: "年"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "年"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_TOP
+  desc: iPod UI shell, Smart Mixes: the songs played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Most Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生回数の多い曲"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生回数の多い曲"
+  </voice>
+</phrase>

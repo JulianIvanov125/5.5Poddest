@@ -27,7 +27,8 @@
  * Music Videos, TV Shows, Settings, built like the Music menu (a data-only ui_menu run by
  * menu.c, as screens/datetime.c does). Movies and TV Shows push the
  * generic browse screen over LIB_MOVIES / LIB_TVSHOWS, Music Videos its
- * artists with "All" first (as the stock menus); Settings pushes
+ * artists with "All" first (as the stock menus), Continue Watching the
+ * films and episodes left part-way; Settings pushes
  * V6's Videos settings. The 7G's other rows (Rentals,
  * Video Podcasts, Video Playlists) stay hidden (owner D1/D2). All labels
  * are language-system strings, filled in on enter. */
@@ -50,6 +51,9 @@ static struct ui_browse_arg mvideos_arg = {
 static struct ui_browse_arg tvshows_arg = {
     NULL, LIB_TVSHOWS, ANY, UI_ALL_NONE, false };
 
+static struct ui_browse_arg continue_arg = {
+    NULL, LIB_VCONTINUE, ANY, UI_ALL_NONE, false };
+
 /* The panel drifts over the posters, as on the main menu's Videos row */
 static struct ui_menu_item videos_items[] = {
     { NULL, &ui_browse_screen, &movies_arg, NULL, NULL,
@@ -57,6 +61,8 @@ static struct ui_menu_item videos_items[] = {
     { NULL, &ui_browse_screen, &mvideos_arg, NULL, NULL,
       &ui_preview_videos, NULL },
     { NULL, &ui_browse_screen, &tvshows_arg, NULL, NULL,
+      &ui_preview_videos, NULL },
+    { NULL, &ui_browse_screen, &continue_arg, NULL, NULL,
       &ui_preview_videos, NULL },
     { NULL, NULL, NULL, NULL, ui_setvideos_push,
       &ui_preview_videos, NULL },
@@ -75,7 +81,9 @@ static int videos_enter(struct ui_screen *s, const void *arg)
     mvideos_arg.title = videos_items[1].label =
         str(LANG_IPODUI_MUSIC_VIDEOS);
     tvshows_arg.title = videos_items[2].label = str(LANG_IPODUI_TV_SHOWS);
-    videos_items[3].label = str(LANG_SETTINGS);
+    continue_arg.title = str(LANG_IPODUI_CONTINUE_WATCHING);
+    videos_items[3].label = str(LANG_IPODUI_CONTINUE);
+    videos_items[4].label = str(LANG_SETTINGS);
     videos_menu.title = str(LANG_IPODUI_VIDEOS);
     return ui_menu_screen.enter(s, &videos_menu);
 }

@@ -4,7 +4,7 @@ weight: 60
 description: "The main settings and what each one does."
 ---
 
-Choose **Settings** on the main menu. Turn the wheel to pick a row; the right side of the screen shows a short description or the current value.
+Choose **Settings** on the main menu. For the ones you change most, press **Select** and **Menu** together, briefly, on almost any screen: the **Quick Menu** has brightness, shuffle, repeat, Night Mode, the theme, the equaliser, crossfeed and song speed. (Held for several seconds, the same two buttons restart the player.) Turn the wheel to pick a row; the right side of the screen shows a short description or the current value.
 
 ![Settings](../images/settings-settings.png)
 <!-- screenshot: scripts/docs_shots.sh; generator in tests/ui/docs/images.tsv -->
@@ -26,7 +26,7 @@ Choose **Settings** on the main menu. Turn the wheel to pick a row; the right si
 | **Clicker** | The small tick you feel and hear as you scroll. On or Off. |
 | **Date & Time** | Set the clock. |
 | **Sort By** | How lists such as artists and albums are ordered. |
-| **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. |
+| **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. **Night Mode**: a dark theme, a low light and a silent wheel, always on or by the hours you set; your own settings come back in the morning. |
 | **Effects** | **Crossfeed** gives each ear a little of the other channel, which softens hard stereo on headphones. **Mono Audio** plays both channels in each ear. **Sound Check** evens out the volume by song, or by album, which keeps the difference between an album's own loud and quiet songs. **Song Speed** plays music from 50% to 200%; the pitch goes with it, as on a turntable. |
 | **Language** | Choose the language. |
 | **Legal** | Reads the licence notice again. |

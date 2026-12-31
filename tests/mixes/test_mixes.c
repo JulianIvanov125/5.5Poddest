@@ -137,29 +137,43 @@ int main(int c, char **v)
     year[490] = 1989; year[491] = 2000; year[492] = 19; year[493] = 99999;
     load();
     n = lib_mixes(m);
-    CHECK(n == 4, "%d mixes", n);
-    if (n == 4)
+    CHECK(n == 5, "%d mixes", n);
+    if (n == 5)
     {
-        CHECK(m[0].kind == LIB_MIX_FORGOTTEN && m[0].songs == 60,
-              "forgotten: kind %d, %d", m[0].kind, m[0].songs);
-        CHECK(m[1].kind == LIB_MIX_NEVER && m[1].songs == 70,
-              "never: kind %d, %d", m[1].kind, m[1].songs);
-        CHECK(m[2].kind == LIB_MIX_DECADE && m[2].songs == 90
-              && m[2].value == 1990, "decade: %d", m[2].value);
-        CHECK(m[3].kind == LIB_MIX_GENRE && m[3].songs == 80
-              && m[3].rep == 333, "genre: song %d", m[3].rep);
-        CHECK(!strcmp(lib_mix_genre(&m[3], g, sizeof(g)), "Рок"), "%s", g);
-        played(&m[0], 0, 60);
-        played(&m[1], 200, 270);
-        played(&m[2], 400, 490);
-        played(&m[3], 300, 380);
+        CHECK(m[0].kind == LIB_MIX_TOP && m[0].songs == 121
+              && m[0].value == 3 && m[0].rep == 333,
+              "top: kind %d, %d songs of %d plays", m[0].kind, m[0].songs,
+              m[0].value);
+        CHECK(m[1].kind == LIB_MIX_FORGOTTEN && m[1].songs == 60,
+              "forgotten: kind %d, %d", m[1].kind, m[1].songs);
+        CHECK(m[2].kind == LIB_MIX_NEVER && m[2].songs == 70,
+              "never: kind %d, %d", m[2].kind, m[2].songs);
+        CHECK(m[3].kind == LIB_MIX_DECADE && m[3].songs == 90
+              && m[3].value == 1990, "decade: %d", m[3].value);
+        CHECK(m[4].kind == LIB_MIX_GENRE && m[4].songs == 80
+              && m[4].rep == 333, "genre: song %d", m[4].rep);
+        CHECK(!strcmp(lib_mix_genre(&m[4], g, sizeof(g)), "Рок"), "%s", g);
+        played(&m[1], 0, 60);
+        played(&m[2], 200, 270);
+        played(&m[3], 400, 490);
+        played(&m[4], 300, 380);
     }
 
     /* books, podcasts and videos are in none */
     for (i = 300; i < 380; i++)
         fake_db_set_flags(i, i % 3 == 0 ? TAGCACHE_UI_AUDIOBOOK
             : i % 3 == 1 ? TAGCACHE_UI_PODCAST : TAGCACHE_UI_VIDEO);
-    CHECK(lib_mixes(m) == 3, "books, podcasts or videos in a mix");
+    CHECK(lib_mixes(m) == 4, "books, podcasts or videos in a mix");
+
+    /* too many songs with the fewest plays of the top 100: the ones above */
+    clear();
+    for (i = 0; i < 400; i++)
+        e[i].playcount = i < 60 ? 5 : 4;
+    load();
+    n = lib_mixes(m);
+    CHECK(n == 1 && m[0].kind == LIB_MIX_TOP && m[0].songs == 60, "top: %d", n);
+    if (n == 1)
+        played(&m[0], 0, 60);
 
     /* never more than LIB_MIX_MAX */
     clear();

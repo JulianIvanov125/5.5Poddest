@@ -12,6 +12,7 @@ Choose **Videos** on the main menu. It has:
 
 - **Movies**: a list with posters.
 - **TV Shows**: pick a show, then a season, then an episode.
+- **Continue**: the films and episodes you left part-way, the one you watched last at the top. A film shows how far you are along the foot of its poster, and how many minutes are left. One stopped in its last twentieth, where the credits are, counts as watched. Videos under 15 minutes are music videos and are not listed.
 - **Settings**: video options (below).
 
 Podcasts that are videos appear in the **Podcasts** list among the audio ones, marked with a small screen symbol.

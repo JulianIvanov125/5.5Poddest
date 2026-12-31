@@ -64,6 +64,7 @@
 #include "ipodui/anim.h"
 #include "ipodui/header.h"
 #include "ipodui/theme.h"
+#include "ipodui/night.h"
 #include "ipodui/rowart.h"
 #include "crossfeed.h"
 #include "sound.h"
@@ -110,6 +111,10 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_dark,
     &global_settings.ipodui_accent,
     &global_settings.ipodui_cover_colours,
+    &global_settings.ipodui_album_order,
+    &global_settings.ipodui_night,
+    &global_settings.ipodui_night_from,
+    &global_settings.ipodui_night_until,
     /* P12 Screen Lock (lock_core.h, review M12): Reset forgets its
      * combination (reachable only unlocked); Volume Limit's is kept */
     &global_settings.ipodui_lock_code,
@@ -145,6 +150,8 @@ static void do_reset(void)
     sound_set_channels(global_settings.channel_config);
     lib_set_book_order(global_settings.ipodui_ab_sort);  /* Title (#59) */
     ui_header_set_time_in_title(global_settings.ipodui_time_in_title);
+    lib_set_album_order(global_settings.ipodui_album_order);
+    ui_night_poll(true);
     ui_theme_colours();                 /* Appearance; Reset ends in a push */
     ui_rowart_recolour();
     if (playing && was_shuffle != global_settings.playlist_shuffle)

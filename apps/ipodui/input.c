@@ -34,6 +34,7 @@
 #include "ipodui/usbscreen.h"
 #include "ipodui/sleep.h"
 #include "ipodui/input.h"
+#include "ipodui/night.h"
 #include "ipodui/fe_be.h"         /* P19 MF-4: the pixel fence */
 #include "ipodui/screen_stack.h"
 #include "ipodui/scroll.h"
@@ -86,7 +87,7 @@ static bool click_trace(int action, void *data)
 
 static void ui_click(long btn)
 {
-    if (btn & (BUTTON_REL | SYS_EVENT))
+    if ((btn & (BUTTON_REL | SYS_EVENT)) || ui_night)
         return;
 #ifdef SIMULATOR
     keyclick_set_callback(click_trace, NULL);
@@ -105,6 +106,7 @@ static enum ui_key map_key(long btn)
         case BUTTON_RIGHT:       return UI_KEY_NEXT;
         case BUTTON_SCROLL_FWD:
         case BUTTON_SCROLL_BACK: return UI_KEY_WHEEL;
+        case BUTTON_SELECT | BUTTON_MENU: return UI_KEY_QUICK;
         default:                 return UI_KEY_NONE;  /* chord or unknown */
     }
 }
@@ -117,6 +119,7 @@ static enum ui_key map_key(long btn)
 #define WHEEL_DEG_PER_CLICK 15
 #define WHEEL_IDLE_TICKS    (HZ/4)
 
+static bool quick_held;         /* SELECT and MENU, until both are up */
 static long wheel_tick;         /* tick of the last wheel event */
 static int wheel_dir;
 static unsigned wheel_est;      /* simulator estimate, clicks/s */
@@ -310,6 +313,13 @@ bool ui_input_get(struct ui_input *in, int timeout)
                 long_fired = false;
             return false;
         }
+        /* Quick Menu' two keys: nothing of them until both are up */
+        if (quick_held)
+        {
+            if ((btn & BUTTON_REL) && button_status() == BUTTON_NONE)
+                quick_held = long_fired = false;
+            return false;
+        }
         ui_click(btn);
         in->key = map_key(btn);
         in->release = (btn & BUTTON_REL) != 0;
@@ -352,6 +362,11 @@ bool ui_input_get(struct ui_input *in, int timeout)
                 return true;
             }
             /* wheel "release" carries nothing: wait for the next event */
+        }
+        else if (in->key == UI_KEY_QUICK)
+        {
+            quick_held = !in->release;
+            return !in->release;
         }
         else if (in->release)
         {

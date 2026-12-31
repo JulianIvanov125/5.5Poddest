@@ -11,7 +11,7 @@ Choose **Music** on the main menu. You will see these lists:
 - **Playlists** (including On-The-Go, described below)
 - **Artists**, **Albums**, **Compilations**, **Songs**, **Genres**, **Composers**
 - **Album Flow**: the covers of your albums side by side. Turn the wheel to go through them; press **Select** to turn a cover over and see its songs, then **Select** again to play one, or **Menu** to turn it back. It opens at the album that plays. Hold **Select** on a cover for its menu. If the row is missing after an update, tick it in **Settings > Music Menu**.
-- **Smart Mixes**: songs that have something in common, played shuffled. **Recently Added** has the 100 songs copied last, in a library of more than 200. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. Then come your largest genres and decades. A mix needs at least 50 songs.
+- **Smart Mixes**: songs that have something in common, played shuffled. **Recently Added** has the 100 songs copied last, in a library of more than 200. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. **Most Played** has about 100 songs, the ones with the most plays. Then come your largest genres and decades. A mix needs at least 50 songs.
 - **Audiobooks** (see [Audiobooks](audiobooks.md))
 - **Search**
 
@@ -76,6 +76,10 @@ Showing the visualiser uses more battery than normal playing, because the screen
 Rate songs on Now Playing as described above. Ratings are saved on the player and show up in the song's info.
 
 Songs synced with iTunes, Finder or the Music app keep the same stars on both sides: the computer's are taken after each sync, and yours are left for the computer to read at the next one. If a song was rated on both since the last sync, the player's stars stay. The computer's stars are read while nothing is playing.
+
+## Sorting albums
+
+In **Albums**, hold **Select** on any album and press **Select** on **Sort By** until it says what you want, then press **Menu**: **Title**, **Artist** (each artist's albums by year) or **Year**. An artist's own albums are by year too, unless the choice is Title. **Album Flow** has the same order.
 
 ## On-The-Go playlists
 

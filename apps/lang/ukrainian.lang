@@ -28902,11 +28902,11 @@
   </source>
   <dest>
     *: none
-    ipodui: "Виберіть цей плеєр як звуковий вихід на комп’ютері."
+    ipodui: "Виберіть цей плеєр як звуковий вихід на комп'ютері."
   </dest>
   <voice>
     *: none
-    ipodui: "Виберіть цей плеєр як звуковий вихід на комп’ютері."
+    ipodui: "Виберіть цей плеєр як звуковий вихід на комп'ютері."
   </voice>
 </phrase>
 <phrase>
@@ -29417,5 +29417,243 @@
   <voice>
     *: none
     ipodui: "Нещодавно додані"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTINUE_WATCHING
+  desc: iPod UI shell, Videos: films left part-way
+  user: core
+  <source>
+    *: none
+    ipodui: "Continue Watching"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Продовжити перегляд"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Продовжити перегляд"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_CONTINUE
+  desc: iPod UI shell, Continue Watching with nothing in it
+  user: core
+  <source>
+    *: none
+    ipodui: "No Videos in Progress"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Немає розпочатих відео"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Немає розпочатих відео"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIN_LEFT
+  desc: iPod UI shell, a video's minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ще %d хв"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ще %d хв"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT
+  desc: iPod UI shell, Settings > Appearance > Night Mode
+  user: core
+  <source>
+    *: none
+    ipodui: "Night Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Нічний режим"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Нічний режим"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_FROM
+  desc: iPod UI shell, Night Mode: its first hour
+  user: core
+  <source>
+    *: none
+    ipodui: "From"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Від"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Від"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_UNTIL
+  desc: iPod UI shell, Night Mode: the hour it ends
+  user: core
+  <source>
+    *: none
+    ipodui: "Until"
+  </source>
+  <dest>
+    *: none
+    ipodui: "До"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "До"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AUTOMATIC
+  desc: iPod UI shell, Night Mode: by the clock
+  user: core
+  <source>
+    *: none
+    ipodui: "Automatic"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Авто"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Авто"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_NIGHT
+  desc: iPod UI shell, the Night Mode caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Dark screen, low light, silent wheel."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Темний екран, слабке світло, тихе колесо."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Темний екран, слабке світло, тихе колесо."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUICK
+  desc: iPod UI shell, the menu of SELECT and MENU together
+  user: core
+  <source>
+    *: none
+    ipodui: "Quick Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Швидке меню"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Швидке меню"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTINUE
+  desc: iPod UI shell, Videos: the row of Continue Watching
+  user: core
+  <source>
+    *: none
+    ipodui: "Continue"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Продовжити"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Продовжити"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_TITLE
+  desc: iPod UI shell, albums sorted by title
+  user: core
+  <source>
+    *: none
+    ipodui: "Title"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Назва"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Назва"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ARTIST
+  desc: iPod UI shell, albums sorted by artist
+  user: core
+  <source>
+    *: none
+    ipodui: "Artist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Виконавець"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Виконавець"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_YEAR
+  desc: iPod UI shell, albums sorted by year
+  user: core
+  <source>
+    *: none
+    ipodui: "Year"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Рік"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Рік"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_TOP
+  desc: iPod UI shell, Smart Mixes: the songs played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Most Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Найпопулярніші"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Найпопулярніші"
   </voice>
 </phrase>

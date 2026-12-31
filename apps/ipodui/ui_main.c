@@ -62,6 +62,7 @@
 #include "ipodui/dbqueue_core.h"    /* #109: dbq_resume_refused() */
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
+#include "ipodui/night.h"
 #include "ipodui/input.h"
 #include "ipodui/screen_stack.h"
 #include "ipodui/header.h"
@@ -1901,6 +1902,7 @@ static void shell_main(void)
 #endif
         lib_window_log();           /* 8b: a closed empty window, once */
         ui_theme_cjk_poll();        /* #235: the glyph tier after a commit */
+        ui_night_poll(false);       /* Night Mode's hours */
         np_hires_poll();            /* #278: hi-res held at full speed */
         ui_eq_rate_poll();          /* #352: the preset table's family */
         if (ui_unlit_active())
@@ -2023,6 +2025,8 @@ static void shell_main(void)
             timeout = min_wait(timeout, ipodui_devmode_ab_wait());
             /* cfgsafe: a changed setting's write (BE_PASS) */
             timeout = min_wait(timeout, (int)settings_save_wait());
+            if (lit && global_settings.ipodui_night == UI_NIGHT_AUTO)
+                timeout = min_wait(timeout, 30 * HZ);
             if (lit)                /* the next title <-> clock swap */
                 timeout = min_wait(timeout, header_wake);
         }
@@ -2053,7 +2057,14 @@ static void shell_main(void)
             r = UI_HANDLED;
         else
 #endif
-        if (!ui_notice_up() && !battcell_question_up() && global_hold(&in))
+        if (in.key == UI_KEY_QUICK)
+        {
+            if (!ui_notice_up() && !battcell_question_up())
+                ui_quick_open(s);
+            r = UI_HANDLED;
+        }
+        else if (!ui_notice_up() && !battcell_question_up()
+                 && global_hold(&in))
             r = UI_HANDLED;
         else
             r = s->ops->input ? s->ops->input(s, &in) : UI_IGNORED;

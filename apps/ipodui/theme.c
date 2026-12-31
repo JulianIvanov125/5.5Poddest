@@ -38,6 +38,7 @@
 #include "ipodui/libglyph.h"
 #include "ipodui/uilog.h"
 #include "ipodui/theme.h"
+#include "ipodui/night.h"
 #include "ipodui/screens/panels.h"
 #include "ipodui/paint.h"
 #include "ipodui/material.h"
@@ -169,7 +170,7 @@ void ui_theme_colours(void)
 {
     int a = global_settings.ipodui_accent;
 
-    ui_dark = global_settings.ipodui_dark;
+    ui_dark = global_settings.ipodui_dark || ui_night;
     ui_theme_look++;
     accent = a > 0 && a < UI_ACCENT_N ? a : UI_ACCENT_BLUE;
 #define C(l, d) UI_DK(LCD_RGBPACK(l, l, l), LCD_RGBPACK(d, d, d))

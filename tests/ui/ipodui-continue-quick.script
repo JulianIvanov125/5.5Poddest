@@ -1,0 +1,39 @@
+# Continue Watching, Quick Menu (SELECT and MENU) and Night Mode
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-continue-quick.script
+# needs: video
+# log: lib open vcontinue n=0
+# log: quick settings over videos
+# log: night 1
+# log: night 0
+wait 4000
+wait_db 45000
+wheel +1 300        # Videos
+wait 600
+key SELECT
+wait 900
+shot videos         # Continue Watching above Settings
+wheel +3 300
+wait 400
+key SELECT
+wait 900
+shot none           # "No Videos in Progress"
+key MENU
+wait 700
+chord SELECT+MENU 200
+wait 900
+shot quick
+wheel +3 300
+wait 300
+key SELECT          # Night Mode: On
+wait 900
+shot night
+key SELECT          # Automatic
+wait 500
+key SELECT          # Off
+wait 900
+shot day
+chord SELECT+MENU 200       # over itself: nothing
+wait 500
+key MENU
+wait 900
+shot back           # the Videos menu, once

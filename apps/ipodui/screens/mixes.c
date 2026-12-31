@@ -62,6 +62,8 @@ static const char *mix_label(int row, void *data, char *buf, size_t len)
     {
     case LIB_MIX_ADDED:
         return str(LANG_IPODUI_RECENTLY_ADDED);
+    case LIB_MIX_TOP:
+        return str(LANG_IPODUI_MIX_TOP);
     case LIB_MIX_FORGOTTEN:
         return str(LANG_IPODUI_MIX_FORGOTTEN);
     case LIB_MIX_NEVER:

@@ -789,6 +789,9 @@ struct user_settings
     bool ipodui_dark;
     int ipodui_accent;
     bool ipodui_cover_colours;
+    int ipodui_album_order;     /* enum lib_album_order (ipodui/library.h) */
+    int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
+    int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
     int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */
     /* P19 19-9: where the shell runs from the next boot (hidden, set in

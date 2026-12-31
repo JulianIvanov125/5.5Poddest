@@ -10,7 +10,9 @@
 # needs: library
 # golden: skip
 # log: hold open ctx=song items=77
-# log: hold open ctx=group items=65
+# log: hold open ctx=group items=193
+# nolog: lib open albums n=0
+# nolog: lib open songs n=0
 # log: hold act add
 # log: hold act album
 # log: hold act artist
@@ -69,8 +71,8 @@ key SELECT
 wait 800
 hold SELECT 1500    # an album row
 wait 600
-shot hold_group     # Add to On-The-Go / Cancel
-wheel +1 300        # Cancel
+shot hold_group     # Add to On-The-Go / Sort By / Cancel
+wheel +2 300        # Cancel
 wait 400
 key SELECT
 wait 800
