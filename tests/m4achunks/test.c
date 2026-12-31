@@ -35,6 +35,8 @@ typedef struct {
     uint32_t num_lookup_table;
     uint8_t *packed;
     uint32_t packed_len;
+    big_chunk_t *big_chunks;
+    uint32_t num_big_chunks;
     chunk_mark_t *marks;
     uint32_t num_marks;
     chunk_mark_t chunk;
@@ -86,8 +88,10 @@ static void be(uint32_t v)
     *wr++ = v >> 24; *wr++ = v >> 16; *wr++ = v >> 8; *wr++ = v;
 }
 
-/* n chunks of 1-3 samples in runs; 'odd': 1 a chunk of 4 samples, 2 chunks
- * that go back in the file */
+/* n chunks of 1-3 samples in runs; 'odd': 1 a run of 97 chunks of 4 samples
+ * (too many), 2 chunks that go back in the file, 3 a few chunks of 4 and
+ * 111 samples, the first and the last too, 4 chunks
+ * of none */
 static bool run(uint32_t n, bool wide, size_t memory, int odd)
 {
     demux_res_t res;
@@ -102,11 +106,20 @@ static bool run(uint32_t n, bool wide, size_t memory, int odd)
     wr = file;
     for (k = 0; k < n; k++)
     {
-        if (k % 97 == 0)
+        if (odd == 3 && (k == 0 || k == 1 || k == 5000 || k == 5001
+                         || k == n - 1))
+        {
+            count = k == 1 || k == 5001 ? 4 : 111;
+            be(k + 1); be(count); be(1);
+            runs++;
+        }
+        else if (k % 97 == 0 || (odd == 3 && (k == 2 || k == 5002)))
         {
             count = 1 + (k / 97) % 3;
             if (odd == 1 && k / 97 == 2)
                 count = 4;
+            if (odd == 4 && k / 97 == 2)
+                count = 0;
             be(k + 1); be(count); be(1);
             runs++;
         }
@@ -177,6 +190,9 @@ int main(void)
     T(!run(big, false, 300 << 10, 0));      /* doesn't fit */
     T(!run(5000, false, 1 << 20, 1));
     T(!run(5000, false, 1 << 20, 2));
+    T(!run(5000, false, 1 << 20, 4));
+    T(run(20000, false, 1 << 20, 3));
+    T(run(big, false, 1 << 20, 3));
     printf("m4achunks: %d failures\n", bad);
     free(file); free(place); free(first); free(pool);
     return bad != 0;

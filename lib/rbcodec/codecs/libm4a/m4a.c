@@ -116,7 +116,7 @@ void stream_create(stream_t *stream,struct codec_api* ci)
 bool m4a_next_chunk(const demux_res_t *demux_res, chunk_mark_t *c)
 {
     const uint8_t *p = demux_res->packed + c->pos;
-    uint32_t v = 0;
+    uint32_t v = 0, at = c->pos;
     int shift = 0;
 
     if (c->pos >= demux_res->packed_len)
@@ -130,6 +130,15 @@ bool m4a_next_chunk(const demux_res_t *demux_res, chunk_mark_t *c)
     c->sample += c->count;
     c->offset += v >> 2;
     c->count = v & 3;
+    if (!c->count)
+    {
+        const big_chunk_t *b = demux_res->big_chunks;
+        uint32_t i;
+
+        for (i = 0; i < demux_res->num_big_chunks; i++)
+            if (b[i].pos == at)
+                c->count = b[i].count;
+    }
     return true;
 }
 

@@ -66,9 +66,17 @@ typedef struct
  * chunks between the pictures: lookup_table[] (8 bytes a chunk) doesn't fit
  * the codec's memory then, and a thinned one plays the pictures' bytes as
  * sound. Each chunk is (offset - the last chunk's) << 2 | samples (1-3), 7
- * bits a byte, the lowest first, the last one with bit 7 set. A mark every
+ * bits a byte, the lowest first, the last one with bit 7 set. The few chunks
+ * with other counts (0 there) are in big_chunks[]. A mark every
  * M4A_MARK_CHUNKS makes a seek short. */
 #define M4A_MARK_CHUNKS 256
+#define M4A_BIG_CHUNKS  64
+
+typedef struct
+{
+    uint32_t pos;               /* the chunk's entry in packed[] */
+    uint32_t count;             /* its samples */
+} big_chunk_t;
 
 typedef struct
 {
@@ -94,6 +102,8 @@ typedef struct
 
     uint8_t *packed;            /* instead of lookup_table, or NULL */
     uint32_t packed_len;
+    big_chunk_t *big_chunks;    /* by pos */
+    uint32_t num_big_chunks;
     chunk_mark_t *marks;
     uint32_t num_marks;
     chunk_mark_t chunk;         /* m4a_check_sample_offset()'s place */

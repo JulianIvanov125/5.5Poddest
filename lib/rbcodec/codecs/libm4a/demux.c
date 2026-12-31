@@ -455,8 +455,9 @@ static void stream_read_sample_to_chunk(stream_t *stream, uint32_t *first_chunk,
 
 /* The whole chunk table in little memory (m4a.h, packed[]), from the start
  * of an stco's or co64's entries. False: it doesn't fit either, or a chunk
- * has no or more than 3 samples, or chunks go back in the file; the stream
- * is then where it was, and the memory free again. */
+ * has no samples, or more than M4A_BIG_CHUNKS have over 3, or chunks go
+ * back in the file; the stream is then where it was, and the memory free
+ * again. */
 static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
 {
     demux_res_t *res = qtmovie->res;
@@ -479,6 +480,10 @@ static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
     res->marks = codec_malloc(nmarks * sizeof(*res->marks));
     if (!res->marks)
         return false;
+    res->num_big_chunks = 0;
+    res->big_chunks = codec_malloc(M4A_BIG_CHUNKS * sizeof(*res->big_chunks));
+    if (!res->big_chunks)
+        goto no;
     size = codec_malloc_left();
     size = size > DECODER_KEEP ? size - DECODER_KEEP : 0;
     p = size ? codec_malloc(size) : NULL;
@@ -517,12 +522,18 @@ static bool read_packed_chunks(qtmovie_t *qtmovie, uint32_t n, bool wide)
                 stream_read_sample_to_chunk(qtmovie->stream, &first,
                                             &next_count);
         }
-        if (count < 1 || count > 3)
+        if (count >= 1 && count <= 3)
+            p[c.pos] |= count;
+        else if (count && res->num_big_chunks < M4A_BIG_CHUNKS)
+        {
+            res->big_chunks[res->num_big_chunks].pos = c.pos;
+            res->big_chunks[res->num_big_chunks++].count = count;
+        }
+        else
         {
             res->packed = NULL;
             goto no;
         }
-        p[c.pos] |= count;
         m4a_next_chunk(res, &c);
         if ((k - 1) % M4A_MARK_CHUNKS == 0)
             res->marks[(k - 1) / M4A_MARK_CHUNKS] = c;
