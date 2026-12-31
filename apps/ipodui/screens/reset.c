@@ -65,6 +65,8 @@
 #include "ipodui/header.h"
 #include "ipodui/theme.h"
 #include "ipodui/rowart.h"
+#include "crossfeed.h"
+#include "sound.h"
 #include "ipodui/vlimit.h"
 #include "ipodui/alarm.h"
 #include "ipodui/ab_book.h"
@@ -102,6 +104,9 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_clock_set,      /* the clock follows the language again */
     &global_settings.ipodui_time_in_title,
     &global_settings.ipodui_sort_last,
+    &global_settings.crossfeed,
+    &global_settings.channel_config,
+    &global_settings.ipodui_song_speed,
     &global_settings.ipodui_dark,
     &global_settings.ipodui_accent,
     &global_settings.ipodui_cover_colours,
@@ -135,7 +140,9 @@ static void do_reset(void)
 #endif
     ui_eq_apply();                      /* Off: bands flat, precut 0 */
     replaygain_update();                /* Sound Check */
-    ab_speed_changed();                 /* a playing book's speed */
+    ab_speed_changed();                 /* a playing book's or song's speed */
+    dsp_set_crossfeed_type(global_settings.crossfeed);
+    sound_set_channels(global_settings.channel_config);
     lib_set_book_order(global_settings.ipodui_ab_sort);  /* Title (#59) */
     ui_header_set_time_in_title(global_settings.ipodui_time_in_title);
     ui_theme_colours();                 /* Appearance; Reset ends in a push */

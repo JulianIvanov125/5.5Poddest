@@ -1349,6 +1349,10 @@ const struct settings_list settings[] = {
                 "ipodui accent", UNIT_INT, 0, 6, 1, NULL, NULL, NULL),
     OFFON_SETTING(0, ipodui_cover_colours, LANG_IPODUI_COVER_COLOURS, false,
                   "ipodui cover colours", NULL),
+    /* Settings > Effects > Song Speed (ipodui/ab_speed.c) */
+    INT_SETTING(0, ipodui_song_speed, LANG_IPODUI_SONG_SPEED, 100,
+                "ipodui song speed", UNIT_PERCENT, 50, 200, 5,
+                NULL, NULL, NULL),
     INT_SETTING(0, ipodui_ui_core, LANG_IPODUI_ABOUT, 0,
                 "ipodui ui core", UNIT_INT, 0, 3, 1,
                 NULL, NULL, NULL),

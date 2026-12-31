@@ -62,6 +62,8 @@
 #include "ipodui/paint.h"
 #include "ipodui/list.h"
 #include "ipodui/rowart.h"
+#include "crossfeed.h"
+#include "sound.h"
 #include "ipodui/menu.h"
 #include "ipodui/preview.h"
 #include "ipodui/screens/panels.h"
@@ -431,6 +433,129 @@ static void accent_set(int i)
     recolour();
 }
 
+/* Effects: Crossfeed (Off, or one of three levels: how loud the other
+ * channel is in each ear), Mono Audio and Song Speed. Crossfeed's levels
+ * keep direct + cross at or under 1, so nothing clips. */
+static const struct {
+    unsigned char type;
+    signed char direct;                 /* dB x 10 */
+    signed char cross;
+} cf_levels[] = {
+    { CROSSFEED_TYPE_NONE, -15, -60 },  /* Rockbox's defaults */
+    { CROSSFEED_TYPE_MEIER, -15, -60 },
+    { CROSSFEED_TYPE_CUSTOM, -26, -116 },
+    { CROSSFEED_TYPE_CUSTOM, -36, -95 },
+};
+
+static const short cf_lang[ARRAYLEN(cf_levels)] = {
+    LANG_OFF, LANG_IPODUI_AP_WIDTH_LOW, LANG_IPODUI_AP_WIDTH_MEDIUM,
+    LANG_IPODUI_AP_WIDTH_HIGH };
+
+static int cf_value(void)
+{
+    int t = global_settings.crossfeed;
+
+    return t == CROSSFEED_TYPE_NONE ? 0 : t == CROSSFEED_TYPE_MEIER ? 1 :
+           (int)global_settings.crossfeed_cross_gain
+               > (cf_levels[2].cross + cf_levels[3].cross) / 2 ? 3 : 2;
+}
+
+static const char *cf_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(cf_lang[i]);
+}
+
+static void cf_set(int i)
+{
+    global_settings.crossfeed = cf_levels[i].type;
+    global_settings.crossfeed_direct_gain = cf_levels[i].direct;
+    global_settings.crossfeed_cross_gain = cf_levels[i].cross;
+    global_settings.crossfeed_hf_attenuation = -160;
+    global_settings.crossfeed_hf_cutoff = 700;
+    dsp_set_crossfeed_type(global_settings.crossfeed);
+    dsp_set_crossfeed_direct_gain(global_settings.crossfeed_direct_gain);
+    dsp_set_crossfeed_cross_params(global_settings.crossfeed_cross_gain,
+                                   global_settings.crossfeed_hf_attenuation,
+                                   global_settings.crossfeed_hf_cutoff);
+    UPDATE_TRACE("effects crossfeed=%d", i);
+}
+
+/* Effects > Sound Check: by song, or by album (its own steps kept) */
+static const struct {
+    unsigned char type;
+    short lang;
+} sc_types[] = {
+    { REPLAYGAIN_OFF, LANG_OFF }, { REPLAYGAIN_TRACK, LANG_IPODUI_SONGS },
+    { REPLAYGAIN_ALBUM, LANG_IPODUI_ALBUMS },
+};
+
+static int sc_value(void)
+{
+    int i = ARRAYLEN(sc_types) - 1;
+
+    while (i > 0 && sc_types[i].type
+                    != global_settings.replaygain_settings.type)
+        i--;
+    return i;
+}
+
+static const char *sc_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(sc_types[i].lang);
+}
+
+static void sc_set(int i)
+{
+    global_settings.replaygain_settings.type = sc_types[i].type;
+    replaygain_update();
+    UPDATE_TRACE("effects sound check=%d", i);
+}
+
+static bool mono_on(void)
+{
+    return global_settings.channel_config == SOUND_CHAN_MONO;
+}
+
+static void act_mono(void)
+{
+    global_settings.channel_config = mono_on() ? SOUND_CHAN_STEREO
+                                               : SOUND_CHAN_MONO;
+    sound_set_channels(global_settings.channel_config);
+    UPDATE_TRACE("effects mono=%d", (int)mono_on());
+    changed();
+}
+
+#ifdef HAVE_PITCHCONTROL
+static const unsigned char sp_values[] = {
+    50, 60, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 135, 150,
+    175, 200 };
+#define SP_COUNT ((int)ARRAYLEN(sp_values))
+
+static int sp_index(void)
+{
+    int i;
+
+    for (i = 0; i < SP_COUNT - 1; i++)
+        if (sp_values[i] >= global_settings.ipodui_song_speed)
+            break;
+    return i;
+}
+
+static const char *sp_label(int i, char *buf, size_t len)
+{
+    snprintf(buf, len, str(LANG_IPODUI_PERCENT), sp_values[i]);
+    return buf;
+}
+
+static void sp_set(int i)
+{
+    global_settings.ipodui_song_speed = sp_values[i];
+    ab_speed_changed();                 /* at once to a playing song */
+}
+#endif
+
 /* Backlight (stock values; no 15 s): seconds, -1 = Off, 0 = Always On */
 static const signed char bl_values[] = { -1, 2, 5, 10, 20, 30, 0 };
 #define BL_COUNT ((int)ARRAYLEN(bl_values))
@@ -515,6 +640,13 @@ CAPTION(look, str(LANG_IPODUI_CAP_APPEARANCE))
 CAPTION(theme, str(theme_lang()))
 CAPTION(accent, str(accent_lang[accent_value()]))
 CAPTION(cover, str(LANG_IPODUI_CAP_COVER_COLOURS))
+CAPTION(effects, str(LANG_IPODUI_CAP_EFFECTS))
+CAPTION(cf, str(LANG_IPODUI_CAP_CROSSFEED))
+CAPTION(mono, str(LANG_IPODUI_CAP_MONO))
+CAPTION(sc, sc_label(sc_value(), buf, len))
+#ifdef HAVE_PITCHCONTROL
+CAPTION(speed, sp_label(sp_index(), buf, len))
+#endif
 CAPTION(legal, str(LANG_IPODUI_CAP_LEGAL))
 CAPTION(reset, str(LANG_IPODUI_CAP_RESET))
 
@@ -570,6 +702,13 @@ static const struct set_tile
     t_theme    = { LANG_IPODUI_THEME, PANELART_SUN, cap_theme },
     t_accent   = { LANG_IPODUI_ACCENT, PANELART_SUN, cap_accent },
     t_cover    = { LANG_IPODUI_COVER_COLOURS, PANELART_SUN, cap_cover },
+    t_effects  = { LANG_IPODUI_EFFECTS, PANELART_EQ, cap_effects },
+    t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
+    t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
+    t_mono     = { LANG_IPODUI_MONO, PANELART_SPEAKER, cap_mono },
+#ifdef HAVE_PITCHCONTROL
+    t_speed    = { LANG_IPODUI_SONG_SPEED, PANELART_TIMER, cap_speed },
+#endif
     t_language = { LANG_LANGUAGE, UI_TILE_WORDS, NULL },
     t_legal    = { LANG_IPODUI_LEGAL, UI_TILE_LOGO, cap_legal },
     t_reset    = { LANG_IPODUI_RESET_SETTINGS, PANELART_RESET, cap_reset };
@@ -595,6 +734,16 @@ static void bl_set(int i)
 
 static const struct set_choice c_backlight = {
     LANG_BACKLIGHT, &t_backl, BL_COUNT, bl_index, bl_set, bl_label };
+
+static const struct set_choice c_cf = {
+    LANG_IPODUI_CROSSFEED, &t_cf, ARRAYLEN(cf_levels), cf_value, cf_set, cf_label };
+static const struct set_choice c_sc = {
+    LANG_IPODUI_SOUND_CHECK, &t_sc, ARRAYLEN(sc_types), sc_value, sc_set,
+    sc_label };
+#ifdef HAVE_PITCHCONTROL
+static const struct set_choice c_speed = {
+    LANG_IPODUI_SONG_SPEED, &t_speed, SP_COUNT, sp_index, sp_set, sp_label };
+#endif
 
 static const struct set_choice c_accent = {
     LANG_IPODUI_ACCENT, &t_accent, UI_ACCENT_N, accent_value, accent_set,
@@ -932,6 +1081,38 @@ static void look_refresh(void)
     look_items[2].label = look_value[1];
 }
 
+/* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */
+
+static void fx_refresh(void);
+
+static struct ui_menu_item fx_items[] = {
+    ROW(&choice_screen, &c_cf, NULL, t_cf),
+    VALUE(act_mono, t_mono),
+    ROW(&choice_screen, &c_sc, NULL, t_sc),
+#ifdef HAVE_PITCHCONTROL
+    ROW(&choice_screen, &c_speed, NULL, t_speed),
+#endif
+};
+
+static char fx_value[48];
+
+static struct ui_menu fx_menu = {
+    NULL, fx_items, ARRAYLEN(fx_items), true, false, fx_refresh
+};
+
+static void fx_refresh(void)
+{
+    fx_menu.title = str(LANG_IPODUI_EFFECTS);
+    snprintf(fx_value, sizeof(fx_value), "%s%c%s", str(LANG_IPODUI_MONO),
+             UI_VALUE_SEP, str(mono_on() ? LANG_ON : LANG_OFF));
+    fx_items[0].label = str(LANG_IPODUI_CROSSFEED);
+    fx_items[1].label = fx_value;
+    fx_items[2].label = str(LANG_IPODUI_SOUND_CHECK);
+#ifdef HAVE_PITCHCONTROL
+    fx_items[3].label = str(LANG_IPODUI_SONG_SPEED);
+#endif
+}
+
 static struct ui_menu_item items[] = {
     { NULL, &ui_about_screen, NULL, refresh, NULL, &ui_preview_capacity,
       NULL },                                           /* About */
@@ -952,6 +1133,7 @@ static struct ui_menu_item items[] = {
     ROW(&ui_datetime_menu_screen, NULL, NULL, t_date),
     VALUE(act_sort, t_sort),
     ROW(&ui_menu_screen, &look_menu, NULL, t_look),
+    ROW(&ui_menu_screen, &fx_menu, NULL, t_effects),
     ROW(&ui_language_screen, NULL, NULL, t_language),
     ROW(&ui_legal_screen, NULL, NULL, t_legal),
     ROW(&ui_reset_screen, NULL, NULL, t_reset),
@@ -967,8 +1149,8 @@ static const short item_lang[ARRAYLEN(items)] = {
     LANG_IPODUI_AUDIOPHILE,
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
-    LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_LANGUAGE,
-    LANG_IPODUI_LEGAL, LANG_IPODUI_RESET_SETTINGS,
+    LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_IPODUI_EFFECTS,
+    LANG_LANGUAGE, LANG_IPODUI_LEGAL, LANG_IPODUI_RESET_SETTINGS,
 };
 
 /* the rows with an inline value, and its LANG id now */
@@ -1022,6 +1204,7 @@ void ui_settings_init(void)
     refresh();
     ab_refresh();
     look_refresh();
+    fx_refresh();
 #ifdef IPODUI_AUDIOPHILE
     ap_refresh();
 #endif

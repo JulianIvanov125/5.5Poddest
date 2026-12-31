@@ -113,7 +113,7 @@ key SELECT
 wait 1500
 wheel +40            # Reset Settings, the last row
 wait 600
-wheel -4             # Sort By
+wheel -5             # Sort By
 wait 600
 shot sortby
 key SELECT           # the other value: Last Name

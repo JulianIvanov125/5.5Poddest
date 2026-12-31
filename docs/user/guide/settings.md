@@ -27,6 +27,7 @@ Choose **Settings** on the main menu. Turn the wheel to pick a row; the right si
 | **Date & Time** | Set the clock. |
 | **Sort By** | How lists such as artists and albums are ordered. |
 | **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. |
+| **Effects** | **Crossfeed** gives each ear a little of the other channel, which softens hard stereo on headphones. **Mono Audio** plays both channels in each ear. **Sound Check** evens out the volume by song, or by album, which keeps the difference between an album's own loud and quiet songs. **Song Speed** plays music from 50% to 200%; the pitch goes with it, as on a turntable. |
 | **Language** | Choose the language. |
 | **Legal** | Reads the licence notice again. |
 | **Reset Settings** | Puts every setting back to how it started. Your music is not touched. |

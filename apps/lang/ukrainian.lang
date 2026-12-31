@@ -29283,3 +29283,139 @@
     ipodui: "Екран відтворення набуває кольору обкладинки."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_EFFECTS
+  desc: iPod UI shell, Settings > Effects
+  user: core
+  <source>
+    *: none
+    ipodui: "Effects"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ефекти"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ефекти"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_EFFECTS
+  desc: iPod UI shell, the Effects caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed, mono and the speed of songs."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Кросфід, моно та швидкість пісень."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Кросфід, моно та швидкість пісень."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_CROSSFEED
+  desc: iPod UI shell, the Crossfeed caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Softens hard stereo on headphones."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Помʼякшує різке стерео в навушниках."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Помʼякшує різке стерео в навушниках."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CROSSFEED
+  desc: iPod UI shell, Effects: some of each channel in the other ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Кросфід"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Кросфід"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MONO
+  desc: iPod UI shell, Effects: both channels in each ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Mono Audio"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Моно"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Моно"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_MONO
+  desc: iPod UI shell, the Mono Audio caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Both channels play in each ear."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Обидва канали в кожному вусі."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Обидва канали в кожному вусі."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SONG_SPEED
+  desc: iPod UI shell, Effects: speed and pitch of music
+  user: core
+  <source>
+    *: none
+    ipodui: "Song Speed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Швидкість"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Швидкість"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECENTLY_ADDED
+  desc: iPod UI shell, Smart Mixes: the newest songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Нещодавно додані"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Нещодавно додані"
+  </voice>
+</phrase>

@@ -55,11 +55,29 @@ static void apply(long factor)
     UPDATE_TRACE(AB_TR_SPEED, (int)(factor / 100));
 }
 
-static long factor_for(const struct mp3entry *id3)
+#ifdef HAVE_PITCHCONTROL
+/* Settings > Effects > Song Speed: as on a turntable, the pitch goes with
+ * it. Music only (factor_for()'s 'music') */
+static void apply_pitch(bool music)
+{
+    int32_t want = music ? global_settings.ipodui_song_speed
+                           * (PITCH_SPEED_100 / 100) : PITCH_SPEED_100;
+
+    if (dsp_get_pitch() == want)
+        return;
+    dsp_set_pitch(want);
+    UPDATE_TRACE("song speed=%d", (int)(want / (PITCH_SPEED_100 / 100)));
+}
+#else
+#define apply_pitch(music) ((void)(music))
+#endif
+
+static long factor_for(const struct mp3entry *id3, bool *music)
 {
     int32_t flag = 0;
     bool book, pod;
 
+    *music = false;
     if (!id3)
         return ab_speed_factor(AB_SPEED_NORMAL);
     if (id3->tagcache_idx > 0
@@ -73,16 +91,24 @@ static long factor_for(const struct mp3entry *id3)
     if (id3->is_video || (flag & TAGCACHE_UI_VIDEO))
         return ab_speed_factor(AB_SPEED_NORMAL);
 #endif
+    *music = !book && !pod;
     return ab_speed_for_track(global_settings.ipodui_ab_speed, book, pod);
 }
 
 void ab_speed_track_start(const struct mp3entry *id3)
 {
-    apply(factor_for(id3));
+    bool music;
+
+    apply(factor_for(id3, &music));
+    apply_pitch(music);
 }
 
 void ab_speed_changed(void)
 {
-    if (audio_status() & AUDIO_STATUS_PLAY)
-        apply(factor_for(audio_current_track()));
+    bool music;
+
+    if (!(audio_status() & AUDIO_STATUS_PLAY))
+        return;
+    apply(factor_for(audio_current_track(), &music));
+    apply_pitch(music);
 }

@@ -255,17 +255,21 @@ int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
  * Forgotten: played LIB_MIX_PLAYS times or more, but not among the last
  * LIB_MIX_RECENT plays (the database counts plays, it has no dates).
  * Never: no play counted. Then the largest genres and decades, the more
- * songs the earlier. None has fewer than LIB_MIX_LEAST songs. */
+ * songs the earlier. None has fewer than LIB_MIX_LEAST songs.
+ * Added: the LIB_MIX_ADDED_N songs with the newest files. */
 enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
-                    LIB_MIX_DECADE };
+                    LIB_MIX_DECADE, LIB_MIX_ADDED };
+#define LIB_MIX_ADDED_N 100
 #define LIB_MIX_PLAYS   3
 #define LIB_MIX_RECENT  500
 #define LIB_MIX_LEAST   50
-#define LIB_MIX_MAX     10              /* the two kinds of plays and 8 */
+#define LIB_MIX_MAX     11              /* the newest, the two kinds of
+                                           plays and 8 */
 struct lib_mix {
     uint8_t kind;
     int songs;
-    int value;                          /* a decade's first year */
+    int value;                          /* a decade's first year; the oldest
+                                           file time of the newest songs */
     int rep;                            /* a song of it (its cover, genre):
                                            the one played most */
 };

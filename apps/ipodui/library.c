@@ -7294,6 +7294,9 @@ static int mix_decade(const int32_t *s)
     return s[tag_year] >= MIX_FROM && d < MIX_DECADES ? d : -1;
 }
 
+static int mix_rows(struct tagcache_context *ctx, const struct lib_mix *m,
+                    int32_t *rows, int max);
+
 struct mix_count {
     int32_t genre;
     int songs, rep, played;
@@ -7308,8 +7311,36 @@ static void mix_add(struct mix_count *c, int idx, const int32_t *s)
     }
 }
 
+/* The newest file times seen, the oldest of them on top (a heap) */
+static void mix_newest(uint32_t *t, int *n, uint32_t v)
+{
+    int i, k;
+
+    if (*n < LIB_MIX_ADDED_N)
+    {
+        for (i = (*n)++; i > 0 && t[(i - 1) / 2] > v; i = (i - 1) / 2)
+            t[i] = t[(i - 1) / 2];
+        t[i] = v;
+        return;
+    }
+    if (v <= t[0])
+        return;
+    for (i = 0; (k = 2 * i + 1) < *n; i = k)
+    {
+        if (k + 1 < *n && t[k + 1] < t[k])
+            k++;
+        if (t[k] >= v)
+            break;
+        t[i] = t[k];
+    }
+    t[i] = v;
+}
+
 static int lib_mixes_ctx(struct tagcache_context *ctx, struct lib_mix *m)
 {
+    static uint32_t newest[LIB_MIX_ADDED_N];
+    int added = 0, music = 0, rep = 0;
+    uint32_t last = 0;
     static struct mix_count c[2 + MIX_GENRES + MIX_DECADES];
     struct mix_count *genre = c + 2, *decade = c + 2 + MIX_GENRES;
     int32_t plays = mix_plays(ctx), flag;
@@ -7322,6 +7353,13 @@ static int lib_mixes_ctx(struct tagcache_context *ctx, struct lib_mix *m)
 
         if (!s || !class_ok(C_MUSIC, flag, s))
             continue;
+        music++;
+        mix_newest(newest, &added, (uint32_t)s[tag_mtime]);
+        if ((uint32_t)s[tag_mtime] >= last)
+        {
+            last = (uint32_t)s[tag_mtime];
+            rep = i;
+        }
         if (mix_forgotten(s, plays))
             mix_add(&c[0], i, s);
         if (s[tag_playcount] == 0)
@@ -7340,6 +7378,15 @@ static int lib_mixes_ctx(struct tagcache_context *ctx, struct lib_mix *m)
             genre[genres++].genre = s[tag_genre];
         }
         mix_add(&genre[k], i, s);
+    }
+    /* not in a small library, nor in one copied within a moment */
+    if (music > 2 * added && newest[0] > 0 && newest[0] != last)
+    {
+        struct lib_mix a = { LIB_MIX_ADDED, 0, (int)newest[0], rep };
+
+        a.songs = mix_rows(ctx, &a, NULL, INT_MAX);
+        if (a.songs <= 2 * LIB_MIX_ADDED_N)
+            m[out++] = a;
     }
     for (k = 0; k < 2; k++)
         if (c[k].songs >= LIB_MIX_LEAST)
@@ -7400,6 +7447,8 @@ static int mix_rows(struct tagcache_context *ctx, const struct lib_mix *m,
         const int32_t *s = tagcache_ui_seeks_ctx(ctx, i, &flag);
 
         if (!s || !class_ok(C_MUSIC, flag, s)
+            || (m->kind == LIB_MIX_ADDED
+                && (uint32_t)s[tag_mtime] < (uint32_t)m->value)
             || (m->kind == LIB_MIX_FORGOTTEN && !mix_forgotten(s, plays))
             || (m->kind == LIB_MIX_NEVER && s[tag_playcount] != 0)
             || (m->kind == LIB_MIX_GENRE && s[tag_genre] != genre)

@@ -29465,3 +29465,139 @@
     ipodui: "Speelt nu krijgt de kleur van de hoes."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_EFFECTS
+  desc: iPod UI shell, Settings > Effects
+  user: core
+  <source>
+    *: none
+    ipodui: "Effects"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Effecten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Effecten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_EFFECTS
+  desc: iPod UI shell, the Effects caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed, mono and the speed of songs."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Crossfeed, mono en de snelheid van nummers."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Crossfeed, mono en de snelheid van nummers."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_CROSSFEED
+  desc: iPod UI shell, the Crossfeed caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Softens hard stereo on headphones."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verzacht hard stereo op een koptelefoon."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verzacht hard stereo op een koptelefoon."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CROSSFEED
+  desc: iPod UI shell, Effects: some of each channel in the other ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Crossfeed"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Crossfeed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MONO
+  desc: iPod UI shell, Effects: both channels in each ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Mono Audio"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mono-audio"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mono-audio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_MONO
+  desc: iPod UI shell, the Mono Audio caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Both channels play in each ear."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Beide kanalen in elk oor."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Beide kanalen in elk oor."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SONG_SPEED
+  desc: iPod UI shell, Effects: speed and pitch of music
+  user: core
+  <source>
+    *: none
+    ipodui: "Song Speed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Snelheid"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Snelheid"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECENTLY_ADDED
+  desc: iPod UI shell, Smart Mixes: the newest songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Recent toegevoegd"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Recent toegevoegd"
+  </voice>
+</phrase>

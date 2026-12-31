@@ -28857,3 +28857,139 @@
     ipodui: "再生中の画面がカバーの色になります。"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_EFFECTS
+  desc: iPod UI shell, Settings > Effects
+  user: core
+  <source>
+    *: none
+    ipodui: "Effects"
+  </source>
+  <dest>
+    *: none
+    ipodui: "エフェクト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "エフェクト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_EFFECTS
+  desc: iPod UI shell, the Effects caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed, mono and the speed of songs."
+  </source>
+  <dest>
+    *: none
+    ipodui: "クロスフィード、モノラル、曲の速度。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "クロスフィード、モノラル、曲の速度。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_CROSSFEED
+  desc: iPod UI shell, the Crossfeed caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Softens hard stereo on headphones."
+  </source>
+  <dest>
+    *: none
+    ipodui: "ヘッドホンの左右の分離をやわらげます。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ヘッドホンの左右の分離をやわらげます。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CROSSFEED
+  desc: iPod UI shell, Effects: some of each channel in the other ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "クロスフィード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "クロスフィード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MONO
+  desc: iPod UI shell, Effects: both channels in each ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Mono Audio"
+  </source>
+  <dest>
+    *: none
+    ipodui: "モノラル"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "モノラル"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_MONO
+  desc: iPod UI shell, the Mono Audio caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Both channels play in each ear."
+  </source>
+  <dest>
+    *: none
+    ipodui: "両方の耳に左右の音を流します。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "両方の耳に左右の音を流します。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SONG_SPEED
+  desc: iPod UI shell, Effects: speed and pitch of music
+  user: core
+  <source>
+    *: none
+    ipodui: "Song Speed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "曲の速度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "曲の速度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECENTLY_ADDED
+  desc: iPod UI shell, Smart Mixes: the newest songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "最近追加した項目"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "最近追加した項目"
+  </voice>
+</phrase>

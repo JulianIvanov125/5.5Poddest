@@ -178,7 +178,7 @@ key MENU                  # nothing chosen
 record 900 10 tour
 
 # -- 8. Reset Settings prompt ----------------------------------------------
-wheel +9 200              # Reset Settings (the last row, 18)
+wheel +10 200             # Reset Settings (the last row, 19)
 record 600 10 tour
 key SELECT
 record 1500 10 tour       # Reset | Cancel, Cancel preselected

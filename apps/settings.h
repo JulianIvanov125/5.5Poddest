@@ -789,6 +789,7 @@ struct user_settings
     bool ipodui_dark;
     int ipodui_accent;
     bool ipodui_cover_colours;
+    int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */
     /* P19 19-9: where the shell runs from the next boot (hidden, set in
      * config.cfg only): 0 the build default (IPODUI_UI_CORE_DEFAULT),

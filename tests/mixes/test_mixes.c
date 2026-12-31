@@ -169,6 +169,21 @@ int main(int c, char **v)
     n = lib_mixes(m);
     CHECK(n == LIB_MIX_MAX, "%d of 15 decades", n);
 
+    /* the 100 newest files; none if all came at one moment */
+    clear();
+    load();
+    for (i = 0; i < N; i++)
+        fake_db_set_stat(i, tag_mtime, 5000 + (i + N - 600) % N);
+    n = lib_mixes(m);
+    CHECK(n == 1 && m[0].kind == LIB_MIX_ADDED && m[0].songs == 100
+          && m[0].rep == 599, "added: %d mixes, %d songs, cover %d", n,
+          m[0].songs, m[0].rep);
+    if (n == 1)
+        played(&m[0], 500, 600);
+    for (i = 0; i < N; i++)
+        fake_db_set_stat(i, tag_mtime, 5000);
+    CHECK(lib_mixes(m) == 0, "added: files of one moment");
+
     /* a mix kept over a smaller library, and no library */
     m[0].rep = N;
     CHECK(lib_mix_play(&m[0]) < 0, "a song past the end");

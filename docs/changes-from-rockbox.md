@@ -2199,6 +2199,8 @@ The ShellCJK fonts move to a sparse form (`firmware/export/font_sparse.h`, a Pro
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui_eq_preset` 0..25 (was 0..22); `ipodui eq custom 1..3` text settings | #82 slots, stored in the export format | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui_eq_preset` 0..27; `ipodui eq ten`, `ipodui eq file` text settings | The 10 Bands EQ and the files of `/EQ` (`apps/ipodui/eqfile_core.c`, `screens/eqten.c`), played by the DSP's EQ | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui dark`, `ipodui accent` (0..6), `ipodui cover colours` | Settings > Appearance (`apps/ipodui/theme.c`): the dark palette, the accent and Now Playing on the cover's colour | `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui song speed` (50..200) | Settings > Effects > Song Speed, music only (`apps/ipodui/ab_speed.c`) | `HAVE_IPOD_UI` | Yes |
+| `lib/rbcodec/dsp/dsp_misc.c` | `dsp_set_pitch()` under the DSP's cross-core lock | Changed while a song plays | none | No change without a second core's lock |
 | `apps/SOURCES` | `ipodui/eqlab_core.c` moved from the devmode block to the `HAVE_IPOD_UI` block | Settings > EQ applies every curve through it | `HAVE_IPOD_UI` | Yes |
 
 Tests: `tests/eqlevel` (level plan vs a double-precision RBJ + BS.1770 reference; red run without make-up), `tests/dacosr/test_eqlev.c` (every register write's headroom, the summed trim, the Volume Limit cap, the limiter, AMUTE; four red runs). Reference: `docs/wm8758-reference/playback-path.md` 4.4 (corners at 44.1/88.2/96 kHz) and 5.1.
