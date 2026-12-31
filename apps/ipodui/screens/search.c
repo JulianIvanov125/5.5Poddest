@@ -83,6 +83,7 @@
 #include "ipodui/menu.h"
 #include "ipodui/anim.h"
 #include "ipodui/search.h"
+#include "ipodui/rowart.h"
 #include "ipodui/rowglyphs.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/holdmenu.h"
@@ -132,6 +133,7 @@ extern void lcd_alpha_bitmap_part(const unsigned char *src, int src_x,
 #define SR_PL_MAX   64          /* playlists searched (as Playlists lists) */
 #define SR_PL_BYTES 1792        /* their names */
 #define STATE_POLL  HZ          /* library state while updating */
+#define ART_WAIT    (HZ / 4)    /* no cover is read so soon after a letter */
 #define GLYPH_MAG   SRCH_KINDS  /* srch_glyph[]: the kinds, then this */
 
 /* The dark strip: near-black, a soft gloss on its upper part, a light
@@ -166,6 +168,8 @@ struct search {
     bool due;                   /* a search waits (cancelled, updating) */
     bool updating;              /* the library is being built */
     bool letters_only;          /* the pending band is the letters' */
+    bool art_due;               /* a row waits for its cover (art_at) */
+    long art_at;                /* covers are read from then on */
     unsigned char pos, first;   /* boxed letter; first letter drawn */
     bool letters_due;           /* 'letters' waits for the library */
     bool base_ok;               /* 'base' is this generation's */
@@ -324,14 +328,38 @@ static int sr_unplayable(int row, void *data)
     return lib_row_unplayable(r->view, i);
 }
 
-/* The art box: the light tile with the grey icon (none on "More...") */
+/* A result's cover, drawn: a song's, an episode's or a book's own, an
+ * album's, an artist's first album's (the id is a track of theirs). False:
+ * the tile stands in, for good or, with *later, until the cover is read:
+ * at rest, and not while letters are being typed (sr_tick()). */
+static bool result_art(struct search *r, int id, int size, bool fetch,
+                       bool *later)
+{
+    uint64_t key = lib_track_art_key(id);
+
+    if (ui_rowart_known(key) < 0)
+    {
+        if (!fetch)
+            *later = true;
+        else if (TIME_BEFORE(current_tick, r->art_at))
+            r->art_due = true;
+        else
+            ui_rowart_prefetch(key);        /* may yield */
+    }
+    if (ui_rowart_known(key) <= 0)
+        return false;
+    return ui_rowart_draw(key, UI_GLYPH_NOTE, 0, 0, size, false);
+}
+
+/* The art box: a result's cover, else the light tile with the grey icon
+ * (none on "More...") */
 static bool sr_thumb(int row, void *data, int size, bool fetch)
 {
     const struct ui_theme *t = ui_theme;
-    const struct search *r = data;
+    struct search *r = data;
+    bool later = false;
     int i, id, g;
 
-    (void)fetch;
     switch (row_type(r, row, &i))
     {
         case ROW_TOP:
@@ -339,6 +367,8 @@ static bool sr_thumb(int row, void *data, int size, bool fetch)
             break;
         case ROW_RESULT:
             g = result_kind(r, i, &id);
+            if (result_art(r, id, size, fetch, &later))
+                return true;
             break;
         case ROW_PLAYLIST:
             g = SRCH_PLAYLIST;
@@ -359,7 +389,7 @@ static bool sr_thumb(int row, void *data, int size, bool fetch)
                           (size - 1 - SRCH_GLYPH_H) / 2,
                           SRCH_GLYPH_W, SRCH_GLYPH_H);
     lcd_set_drawmode(DRMODE_SOLID);
-    return true;
+    return !later;
 }
 
 /* "More...": grey, one line, centred in the row */
@@ -676,6 +706,7 @@ static void search_rows(struct search *r)
     int v, gen, y, h;
 
     r->due = false;
+    r->art_at = current_tick + ART_WAIT;
     r->updating = lib_state() == LIB_UPDATING;
     srch_fold_query(r->raw, &r->q);
     if (!was_due && r->view > 0 && r->q.len && r->q.len == prev.len
@@ -836,6 +867,8 @@ static int sr_tick(struct ui_screen *s)
     if (!TIME_BEFORE(current_tick, r->next_poll))
     {
         r->next_poll = current_tick + STATE_POLL;
+        if (r->nres > 0 && !ui_list_gliding(&r->list) && ui_rowart_poll())
+            r->art_due = true;      /* covers built meanwhile */
         if (r->updating && lib_state() == LIB_READY)
         {
             r->updating = false;
@@ -865,6 +898,14 @@ static int sr_tick(struct ui_screen *s)
              && !ui_list_gliding(&r->list))
         find_letters(r);
 
+    if (r->art_due && !ui_list_gliding(&r->list)
+        && !TIME_BEFORE(current_tick, r->art_at))
+    {
+        r->art_due = false;
+        r->letters_only = false;
+        ui_invalidate_band(r->list.vp.y, r->list.vp.height);
+    }
+
     wait = ui_list_tick(&r->list);
     if (wait == UI_TICK_ANIM)
     {
@@ -876,6 +917,8 @@ static int sr_tick(struct ui_screen *s)
         wait = wait == TIMEOUT_BLOCK ? i : MIN(wait, i);
     if (r->updating || r->due || r->letters_due)
         wait = wait == TIMEOUT_BLOCK ? STATE_POLL : MIN(wait, STATE_POLL);
+    if (r->art_due)
+        wait = wait == TIMEOUT_BLOCK ? ART_WAIT : MIN(wait, ART_WAIT);
     return wait;
 }
 
@@ -919,6 +962,7 @@ static enum ui_result strip_input(struct ui_screen *s,
                 r->pos = p;
                 follow(r);
                 r->letters_only = true;
+                r->art_at = current_tick + ART_WAIT;
                 ui_invalidate_band(STRIP_Y, STRIP_H);
             }
             return UI_HANDLED;

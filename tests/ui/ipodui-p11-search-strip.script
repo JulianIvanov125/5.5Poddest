@@ -22,7 +22,7 @@ wait_db 30000
 
 key SELECT          # Music
 wait 800
-wheel +8 300        # "Search"
+wheel +7 300        # "Search"
 wait 400
 key SELECT
 wait 800

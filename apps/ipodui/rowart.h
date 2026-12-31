@@ -73,6 +73,10 @@ bool ui_rowart_draw(uint64_t key, enum ui_rowart_glyph glyph, int x, int y,
 #define ROWART_IS_FILE(key) ((key) >> 32 == 0x504cULL << 16)
 void ui_rowart_set_files(bool (*path)(uint64_t key, char *buf, size_t len));
 
+/* What is known of 'key' in RAM: 1 its thumbnail, 0 it has none (or none
+ * built yet, or no block), -1 not looked up. Reads nothing. */
+int ui_rowart_known(uint64_t key);
+
 /* Thumbnails held at most (0: no block). */
 int ui_rowart_capacity(void);
 

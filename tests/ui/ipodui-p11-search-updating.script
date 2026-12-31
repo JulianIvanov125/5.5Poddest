@@ -19,7 +19,7 @@
 wait 1500           # the main menu, the shell building the database
 key SELECT          # Music
 wait 600
-wheel +8 300        # "Search"
+wheel +7 300        # "Search"
 wait 300
 key SELECT
 wait 600

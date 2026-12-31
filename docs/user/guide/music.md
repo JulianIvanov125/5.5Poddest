@@ -19,7 +19,7 @@ Turn the wheel to move, press **Select** to open something, and **Menu** to go b
 ![Music menu](../images/music-music-menu.png)
 <!-- screenshot: scripts/docs_shots.sh; generator in tests/ui/docs/images.tsv -->
 
-**Search:** pick **Search**, then use the wheel to choose letters: Latin, Cyrillic and digits. Only the letters that lead to something in your library are shown, so there are fewer of them with every letter you type. Results appear as you type. **Next** adds a space and **Previous** deletes. Press **Play** or **Menu** to hide the letters and see the results.
+**Search:** pick **Search**, then use the wheel to choose letters: Latin, Cyrillic and digits. Only the letters that lead to something in your library are shown, so there are fewer of them with every letter you type. Results appear as you type, with their covers. **Next** adds a space and **Previous** deletes. Press **Play** or **Menu** to hide the letters and see the results.
 
 **Shuffle Songs** is on the main menu. Choose it to play your whole library in random order.
 

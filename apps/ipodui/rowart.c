@@ -469,6 +469,16 @@ bool ui_rowart_draw(uint64_t key, enum ui_rowart_glyph glyph, int x, int y,
     return true;
 }
 
+int ui_rowart_known(uint64_t key)
+{
+    const struct key_ent *e;
+
+    if (handle <= 0 || !key)
+        return 0;
+    e = find(core_get_data(handle), key);
+    return !e ? -1 : e->state == ARTCACHE_OK && e->slot >= 0;
+}
+
 int ui_rowart_capacity(void)
 {
     return handle > 0 ? nthumbs : 0;
