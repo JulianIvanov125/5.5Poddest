@@ -123,7 +123,7 @@ Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](
 ## Install
 
 1. Install ProkBox5g 0.9.0 first, following its [guide](https://prokbox.github.io/prokbox5g/guide/getting-started/), and check that it starts.
-2. Download the zip from [Releases](https://github.com/JulianIvanov125/ClickBox5g/releases) and compare it with `SHA256SUMS`.
+2. Download the zip from [Releases](https://github.com/JulianIvanov125/5.5Poddest/releases) and compare it with `SHA256SUMS`.
 3. Connect the player as a disk and copy the `.rockbox` folder from the zip over the one on the player. Let it **merge and replace**: your settings and library are in that folder. In the Finder choose **Merge** if it offers it, or use `ditto .rockbox /Volumes/YOUR_IPOD/.rockbox` in Terminal.
 4. Eject the player and restart it: hold Menu and the centre button.
 
