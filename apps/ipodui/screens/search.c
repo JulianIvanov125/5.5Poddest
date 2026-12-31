@@ -1024,7 +1024,7 @@ static void open_result(struct search *r, int i)
         return;
     }
     memset(&a, 0, sizeof(a));
-    a.f.artist = a.f.album = a.f.genre = a.f.composer = LIB_ANY;
+    a.f = (struct lib_filter)LIB_FILTER_ANY;    /* the season too */
     a.title = shown_label(lib_label(r->view, i, title, sizeof(title)));
     switch (k)
     {
