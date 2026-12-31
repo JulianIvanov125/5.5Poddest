@@ -75,6 +75,8 @@ Playlist files (.m3u or .m3u8) that you copy into a folder named **Playlists** a
 
 Playlists that iTunes, Finder or the Music app synced to the player are there too, with their songs in the same order (videos in them are left out). They are read again after each sync.
 
+Each playlist shows the cover of its first song and the number of its songs.
+
 The same hold menu also has **Browse Album** and **Browse Artist**, to jump straight to the rest of that album or artist, and **Cancel**.
 
 ## Shuffle and repeat

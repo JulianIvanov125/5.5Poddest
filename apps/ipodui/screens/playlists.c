@@ -26,6 +26,10 @@
  * On-The-Go is its own store since P11 (otg.h): adding to it never
  * touches what plays (⚠️ H3).
  *
+ * A row's art box is the cover of the playlist's first song, its second
+ * line the number of songs. Both come from the playlist file, read once per
+ * playlist, at rest, for the rows in view (pl_look()).
+ *
  * State: the screen arena (P11, screen_stack.h).
  *
  * Copyright (C) 2026 prokopto-dev
@@ -41,8 +45,11 @@
  ****************************************************************************/
 #include "config.h"
 #include <string.h>
+#include <stdio.h>
+#include <limits.h>
 #include "string-extra.h"
 #include "file.h"
+#include "misc.h"               /* open_utf8, read_line */
 #include "system.h"
 #include "kernel.h"
 #include "lcd.h"
@@ -53,10 +60,15 @@
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
 #include "ipodui/list.h"
+#include "ipodui/anim.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/safefile.h"
 #include "ipodui/itdbname.h"
 #include "ipodui/sortkey.h"
+#include "ipodui/library.h"
+#include "ipodui/otg.h"
+#include "ipodui/rowart.h"
+#include "tagcache.h"
 
 #define PL_MAX      64          /* files listed */
 #define PL_BYTES    2048        /* their names */
@@ -66,6 +78,12 @@ struct playlists {
     int  n;                     /* files */
     short off[PL_MAX];          /* name offsets into names[], sorted */
     char names[PL_BYTES];
+    struct pl_look {            /* a file's songs and cover (pl_look()) */
+        uint64_t key;           /* art key of the first song, 0: none */
+        short    songs;         /* -1: not read yet */
+    } look[PL_MAX];
+    int  gen;                   /* lib_generation() of the keys */
+    long next_art_poll;         /* tick of the next art builder check */
 };
 /* P11 screen arena bound (screen_stack.h) */
 _Static_assert(sizeof(struct playlists) <= UI_ARENA_B_PLAYLISTS, "playlists: arena bound");
@@ -190,11 +208,108 @@ static bool pl_chevron(int row, void *data)
     return row == 0;            /* On-The-Go opens its list */
 }
 
+/* Counts the songs of playlist file 'name' and copies the first one's full
+ * path to 'first' ("" if none). -1: unreadable. */
+static int pl_scan(const char *name, char *first, size_t len)
+{
+    const char *dir = is_synced(name) ? UI_PL_ITDIR : UI_PL_DIR;
+    char line[MAX_PATH];
+    int fd, n = 0;
+
+    first[0] = '\0';
+    snprintf(line, sizeof(line), "%s/%s", dir, name);
+    fd = open_utf8(line, O_RDONLY);
+    if (fd < 0)
+        return -1;
+    while (n < SHRT_MAX && read_line(fd, line, sizeof(line)) > 0)
+    {
+        if (line[0] == '#' || line[0] == '\0')
+            continue;
+        if (n++ == 0)
+            snprintf(first, len, "%s%s%s", line[0] == '/' ? "" : dir,
+                     line[0] == '/' ? "" : "/", line);
+    }
+    close(fd);
+    return n;
+}
+
+/* Reads one playlist in view that was not read yet (a small file, and the
+ * song's place in the library). Returns true while there may be more. */
+static bool pl_look(struct playlists *p)
+{
+    int i, y, h, end = p->list.top + ui_theme->list_rows_art;
+
+    if (ui_list_gliding(&p->list) || ui_anim_active()
+        || lib_state() != LIB_READY)
+        return false;
+    if (p->gen != lib_generation())
+    {
+        p->gen = lib_generation();
+        for (i = 0; i < p->n; i++)
+            p->look[i].songs = -1;
+    }
+    for (i = MAX(p->list.top, 1); i <= end && i <= p->n; i++)
+    {
+        struct pl_look *l = &p->look[i - 1];
+        struct tagcache_search tcs;
+        char first[MAX_PATH];
+
+        if (l->songs >= 0)
+            continue;
+        l->key = 0;
+        l->songs = MAX(pl_scan(p->names + p->off[i - 1], first,
+                               sizeof(first)), 0);
+        if (first[0] && tagcache_find_index(&tcs, first))
+        {
+            l->key = lib_track_art_key(tcs.idx_id);
+            tagcache_search_finish(&tcs);
+        }
+        if (ui_list_row_band(&p->list, i, &y, &h))
+            ui_invalidate_band(y, h);
+        return true;
+    }
+    return false;
+}
+
+static const char *pl_sublabel(int row, void *data, char *buf, size_t len)
+{
+    struct playlists *p = data;
+    int n = row == 0 ? otg_count() : p->look[row - 1].songs;
+
+    if (n < 0)
+        return NULL;
+    if (n == 1)
+        return str(LANG_IPODUI_ONE_SONG);
+    snprintf(buf, len, str(LANG_IPODUI_N_SONGS), n);
+    return buf;
+}
+
+static bool pl_thumb(int row, void *data, int size, bool fetch)
+{
+    struct playlists *p = data;
+
+    return ui_rowart_draw(row ? p->look[row - 1].key : 0, UI_GLYPH_NOTE,
+                          0, 0, size, fetch);
+}
+
+static void pl_read(struct playlists *p)
+{
+    int i;
+
+    p->n = ui_pl_read_dir(p->off, p->names, PL_MAX, PL_BYTES);
+    for (i = 0; i < PL_MAX; i++)
+    {
+        p->look[i].key = 0;
+        p->look[i].songs = -1;
+    }
+}
+
 static int pl_enter(struct ui_screen *s, const void *arg)
 {
     const struct ui_theme *t = ui_theme;
     struct playlists *p = ui_screen_alloc(s, sizeof(struct playlists));
     struct viewport vp;
+    struct ui_row_style st;
 
     if (!p)
     {
@@ -203,13 +318,22 @@ static int pl_enter(struct ui_screen *s, const void *arg)
     }
     s->title = arg;
     pl_stale = false;
-    p->n = ui_pl_read_dir(p->off, p->names, PL_MAX, PL_BYTES);
+    pl_read(p);
+    p->gen = lib_generation();
 
     memset(&vp, 0, sizeof(vp));
     vp.y = t->header_h;
     vp.width = LCD_WIDTH;
     vp.height = LCD_HEIGHT - t->header_h;
     ui_list_init(&p->list, &vp, p->n + 1, pl_label, p);
+    memset(&st, 0, sizeof(st));
+    st.rows = t->list_rows_art;
+    st.thumb = t->art_box;
+    st.text_x = t->art_text_x;
+    st.flags = UI_ROW_TWO_LINE | UI_ROW_SEP;
+    ui_list_set_style(&p->list, &st);
+    p->list.get_sublabel = pl_sublabel;
+    p->list.draw_thumb = pl_thumb;
     p->list.has_chevron = pl_chevron;
     return 0;
 }
@@ -229,7 +353,7 @@ static void pl_draw(struct ui_screen *s, unsigned dirty)
         if (pl_stale)           /* back from On-The-Go's Save Playlist */
         {
             pl_stale = false;
-            p->n = ui_pl_read_dir(p->off, p->names, PL_MAX, PL_BYTES);
+            pl_read(p);
             ui_list_set_count(&p->list, p->n + 1);
         }
         ui_list_draw(&p->list, p->list.vp.y, p->list.vp.height);
@@ -244,7 +368,21 @@ static void pl_draw(struct ui_screen *s, unsigned dirty)
 
 static int pl_tick(struct ui_screen *s)
 {
-    return ui_list_tick(&state(s)->list);
+    struct playlists *p = state(s);
+    int wait = ui_list_tick(&p->list);  /* the art fill may yield: pinned */
+
+    if (wait == UI_TICK_ANIM)
+        return wait;
+    if (pl_look(p))
+        return 1;                       /* the next one: the next pass */
+    /* the art builder made progress: a glyph's row may have art now */
+    if (!TIME_BEFORE(current_tick, p->next_art_poll))
+    {
+        p->next_art_poll = current_tick + HZ;
+        if (ui_rowart_poll())
+            ui_invalidate_band(p->list.vp.y, p->list.vp.height);
+    }
+    return wait;
 }
 
 static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
