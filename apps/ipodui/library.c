@@ -7261,6 +7261,191 @@ static int search_play(int view, int idx, bool shuffle)
     return rc;
 }
 
+/* -- Smart Mixes (library.h) -- */
+#define MIX_GENRES  64          /* genres counted: the first ones met */
+#define MIX_FROM    1900        /* the first decade; 20 of them */
+#define MIX_DECADES 20
+
+/* the plays counted so far, as tag_lastplayed numbers them */
+static int32_t mix_plays(struct tagcache_context *ctx)
+{
+    int i, n = tagcache_ui_count_ctx(ctx);
+    int32_t top = 0;
+
+    for (i = 0; i < n; i++)
+    {
+        const int32_t *s = tagcache_ui_seeks_ctx(ctx, i, NULL);
+        if (s && s[tag_lastplayed] > top)
+            top = s[tag_lastplayed];
+    }
+    return top;
+}
+
+static bool mix_forgotten(const int32_t *s, int32_t plays)
+{
+    return s[tag_playcount] >= LIB_MIX_PLAYS
+           && s[tag_lastplayed] <= plays - LIB_MIX_RECENT;
+}
+
+static int mix_decade(const int32_t *s)
+{
+    int d = (s[tag_year] - MIX_FROM) / 10;
+
+    return s[tag_year] >= MIX_FROM && d < MIX_DECADES ? d : -1;
+}
+
+struct mix_count {
+    int32_t genre;
+    int songs, rep, played;
+};
+
+static void mix_add(struct mix_count *c, int idx, const int32_t *s)
+{
+    if (c->songs++ == 0 || s[tag_playcount] > c->played)
+    {
+        c->rep = idx;
+        c->played = s[tag_playcount];
+    }
+}
+
+static int lib_mixes_ctx(struct tagcache_context *ctx, struct lib_mix *m)
+{
+    static struct mix_count c[2 + MIX_GENRES + MIX_DECADES];
+    struct mix_count *genre = c + 2, *decade = c + 2 + MIX_GENRES;
+    int32_t plays = mix_plays(ctx), flag;
+    int i, k, genres = 0, n = tagcache_ui_count_ctx(ctx), out = 0;
+
+    memset(c, 0, sizeof(c));
+    for (i = 0; i < n; i++)
+    {
+        const int32_t *s = tagcache_ui_seeks_ctx(ctx, i, &flag);
+
+        if (!s || !class_ok(C_MUSIC, flag, s))
+            continue;
+        if (mix_forgotten(s, plays))
+            mix_add(&c[0], i, s);
+        if (s[tag_playcount] == 0)
+            mix_add(&c[1], i, s);
+        k = mix_decade(s);
+        if (k >= 0)
+            mix_add(&decade[k], i, s);
+        if (!str_of(ctx, s, tag_genre))
+            continue;
+        for (k = 0; k < genres && genre[k].genre != s[tag_genre]; k++)
+            ;
+        if (k == genres)
+        {
+            if (genres == MIX_GENRES)
+                continue;
+            genre[genres++].genre = s[tag_genre];
+        }
+        mix_add(&genre[k], i, s);
+    }
+    for (k = 0; k < 2; k++)
+        if (c[k].songs >= LIB_MIX_LEAST)
+            m[out++] = (struct lib_mix) { k ? LIB_MIX_NEVER
+                : LIB_MIX_FORGOTTEN, c[k].songs, 0, c[k].rep };
+    while (out < LIB_MIX_MAX)
+    {
+        int best = 2;
+
+        for (k = 2; k < (int)ARRAYLEN(c); k++)
+            if (c[k].songs > c[best].songs)
+                best = k;
+        if (c[best].songs < LIB_MIX_LEAST)
+            break;
+        k = best - 2 - MIX_GENRES;
+        m[out++] = (struct lib_mix) { k < 0 ? LIB_MIX_GENRE : LIB_MIX_DECADE,
+            c[best].songs, k < 0 ? 0 : MIX_FROM + 10 * k, c[best].rep };
+        c[best].songs = 0;
+    }
+    return out;
+}
+
+int lib_mixes(struct lib_mix *m)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int n = 0;
+
+    if (lib_state() == LIB_READY && tagcache_ui_count() > 0)
+        n = lib_mixes_ctx(tagcache_context_active(), m);
+    tagcache_context_release(held);
+    UPDATE_TRACE("lib mixes n=%d", n);
+    return n;
+}
+
+const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    struct tagcache_context *ctx = tagcache_context_active();
+    const int32_t *s = tagcache_ui_count() > m->rep
+                       ? tagcache_ui_seeks_ctx(ctx, m->rep, NULL) : NULL;
+    const char *g = s ? str_of(ctx, s, tag_genre) : NULL;
+
+    strlcpy(buf, g ? g : "", len);
+    tagcache_context_release(held);
+    return buf;
+}
+
+/* The mix's songs into rows (NULL: only counts them) */
+static int mix_rows(struct tagcache_context *ctx, const struct lib_mix *m,
+                    int32_t *rows, int max)
+{
+    const int32_t *r = tagcache_ui_seeks_ctx(ctx, m->rep, NULL);
+    int32_t plays = mix_plays(ctx), flag, genre = r ? r[tag_genre] : -1;
+    int i, k = 0, n = tagcache_ui_count_ctx(ctx);
+
+    for (i = 0; r && i < n && k < max; i++)
+    {
+        const int32_t *s = tagcache_ui_seeks_ctx(ctx, i, &flag);
+
+        if (!s || !class_ok(C_MUSIC, flag, s)
+            || (m->kind == LIB_MIX_FORGOTTEN && !mix_forgotten(s, plays))
+            || (m->kind == LIB_MIX_NEVER && s[tag_playcount] != 0)
+            || (m->kind == LIB_MIX_GENRE && s[tag_genre] != genre)
+            || (m->kind == LIB_MIX_DECADE
+                && mix_decade(s) != (m->value - MIX_FROM) / 10))
+            continue;
+        if (rows)
+            rows[k] = i;
+        k++;
+    }
+    return k;
+}
+
+static int lib_mix_play_held(const struct lib_mix *m)
+{
+    int n, h, rc, gen = tagcache_ui_generation();
+
+    org.ok = false;
+    if (lib_state() != LIB_READY || m->rep >= tagcache_ui_count())
+        return -1;
+    n = mix_rows(tagcache_context_active(), m, NULL, INT_MAX);
+    h = n > 0 ? track_view(n, LIB_SONGS, C_MUSIC) : -1;
+    if (h <= 0)
+        return -1;
+    /* the pool may have yielded */
+    if (gen != tagcache_ui_generation()
+        || mix_rows(tagcache_context_active(), m, get_view(h)->rows, n) != n)
+        rc = -1;
+    else
+        rc = play_view(h, rand() % n, true, 0, 0, NULL, false);
+    grp_book = false;
+    if (rc == 0)
+        lib_shuffle_note_book(false);
+    slot_free(h);
+    UPDATE_TRACE("lib mix kind=%d n=%d rc=%d", m->kind, n, rc);
+    return rc;
+}
+
+int lib_mix_play(const struct lib_mix *m)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int result = lib_mix_play_held(m);
+    tagcache_context_release(held);
+    return result;
+}
+
 /* -- On-The-Go views (otg.c) -- */
 static int lib_otg_view_new_held(int n, size_t names)
 {

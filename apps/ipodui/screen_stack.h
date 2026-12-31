@@ -280,6 +280,7 @@ void     ui_arena_reset(uint16_t mark); /* mark <= top, else logged and
                                            #69 list has_mark; +8 sim: #286
                                            the list's unplayable; +1,040:
                                            the rows' covers and counts */
+#define UI_ARENA_B_MIXES        512     /* screens/mixes.c */
 #define UI_ARENA_B_BROWSE       512     /* screens/browse.c (U1) */
 #define UI_ARENA_B_BOOK_PAGE    320     /* screens/audiobooks.c (U1) */
 #define UI_ARENA_B_CHOICE       384     /* screens/settings.c choice (U2a) */

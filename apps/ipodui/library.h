@@ -251,6 +251,31 @@ int  lib_queue_around(enum lib_around what, int idx);
  * yield; any thread); 0: no album tag, a video, or no library */
 uint64_t lib_track_art_key(int idx);
 int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
+/* The Smart Mixes: songs that have something in common, played shuffled.
+ * Forgotten: played LIB_MIX_PLAYS times or more, but not among the last
+ * LIB_MIX_RECENT plays (the database counts plays, it has no dates).
+ * Never: no play counted. Then the largest genres and decades, the more
+ * songs the earlier. None has fewer than LIB_MIX_LEAST songs. */
+enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
+                    LIB_MIX_DECADE };
+#define LIB_MIX_PLAYS   3
+#define LIB_MIX_RECENT  500
+#define LIB_MIX_LEAST   50
+#define LIB_MIX_MAX     10              /* the two kinds of plays and 8 */
+struct lib_mix {
+    uint8_t kind;
+    int songs;
+    int value;                          /* a decade's first year */
+    int rep;                            /* a song of it (its cover, genre):
+                                           the one played most */
+};
+/* Fills m[] (LIB_MIX_MAX) and returns how many; 0 also with no library.
+ * One pass over the database in RAM: no I/O, no yield. */
+int  lib_mixes(struct lib_mix *m);
+/* A genre mix's genre; "" if the library changed */
+const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len);
+/* Replaces the playlist with the mix, shuffled. 0, or < 0. */
+int  lib_mix_play(const struct lib_mix *m);
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume
  * position, or -1 if unknown/never played. Book and show rows are
  * computed once, all together, by lib_open() (two passes over the

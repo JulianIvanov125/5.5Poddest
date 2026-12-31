@@ -114,6 +114,7 @@ VIS_MU(genres, UI_MU_GENRES)
 VIS_MU(composers, UI_MU_COMPOSERS)
 VIS_MU(audiobooks, UI_MU_AUDIOBOOKS)
 VIS_MU(search, UI_MU_SEARCH)
+VIS_MU(mixes, UI_MU_MIXES)
 VIS_MM(music, UI_MM_MUSIC)
 VIS_MM(playlists, UI_MM_PLAYLISTS)
 VIS_MM(artists, UI_MM_ARTISTS)
@@ -146,6 +147,7 @@ VIS_MX(stopwatch, UI_MM_STOPWATCH, XT_STOPWATCH)
                         NULL, NULL }
 VIS_MM(settings, UI_MM_SETTINGS)
 VIS_MM(shuffle, UI_MM_SHUFFLE)
+VIS_MM(mixes, UI_MM_MIXES)
 
 #define ITEM(target, arg, vis, act) \
     { NULL, target, arg, vis, act, &ui_preview_drift, NULL }
@@ -169,6 +171,7 @@ static struct ui_menu_item music_items[] = {
     M_BROWSE(composers_arg, mu_vis_composers),
     M_BOOKS(mu_vis_audiobooks),
     ITEM(&ui_search_screen, NULL, mu_vis_search, NULL),
+    ITEM(&ui_mixes_screen, NULL, mu_vis_mixes, NULL),
 };
 
 static struct ui_menu music_menu = {
@@ -213,6 +216,7 @@ static struct ui_menu_item main_items[] = {
       &ui_preview_capacity, NULL },
     /* art panels (spec main-menu.md: "Music and the other art panels") */
     ITEM(NULL, NULL, mm_vis_shuffle, ui_shuffle_songs),
+    ITEM(&ui_mixes_screen, NULL, mm_vis_mixes, NULL),
     /* owner 2026-10-20: the playing cover, still */
     { NULL, NULL, NULL, ui_now_playing_visible, ui_show_wps,
       &ui_preview_nowplaying, NULL },
@@ -233,6 +237,7 @@ static const short music_lang[] = {
     CF_ID LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS, LANG_IPODUI_ALBUMS,
     LANG_IPODUI_COMPILATIONS, LANG_IPODUI_SONGS, LANG_IPODUI_GENRES,
     LANG_IPODUI_COMPOSERS, LANG_IPODUI_AUDIOBOOKS, LANG_IPODUI_SEARCH,
+    LANG_IPODUI_SMART_MIXES,
 };
 static const short main_lang[] = {
     LANG_IPODUI_MUSIC, LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS,
@@ -246,7 +251,8 @@ static const short main_lang[] = {
     LANG_IPODUI_X_ALARMS, LANG_IPODUI_X_CALENDARS, LANG_IPODUI_X_CLOCKS,
     LANG_IPODUI_X_CONTACTS, LANG_IPODUI_X_GAMES, LANG_IPODUI_X_NOTES,
     LANG_IPODUI_X_SCREEN_LOCK, LANG_IPODUI_X_STOPWATCH,
-    LANG_SETTINGS, LANG_IPODUI_SHUFFLE_SONGS, LANG_IPODUI_NOW_PLAYING,
+    LANG_SETTINGS, LANG_IPODUI_SHUFFLE_SONGS,
+    LANG_IPODUI_SMART_MIXES, LANG_IPODUI_NOW_PLAYING,
 };
 _Static_assert(ARRAYLEN(main_lang) == ARRAYLEN(main_items), "main_lang");
 

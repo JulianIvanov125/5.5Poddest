@@ -29136,3 +29136,105 @@
     ipodui: "Wähle diesen Player am Computer als Tonausgabe."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_MIXES
+  desc: iPod UI shell, Music menu and title: mixes of the library's songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Smart Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Intelligente Mixe"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Intelligente Mixe"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_FORGOTTEN
+  desc: iPod UI shell, a Smart Mix: songs played often, but not lately
+  user: core
+  <source>
+    *: none
+    ipodui: "Forgotten Favourites"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Vergessene Favoriten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Vergessene Favoriten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_NEVER
+  desc: iPod UI shell, a Smart Mix: songs never played
+  user: core
+  <source>
+    *: none
+    ipodui: "Never Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nie gespielt"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nie gespielt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_OF_GENRE
+  desc: iPod UI shell, a Smart Mix of a genre (%s)
+  user: core
+  <source>
+    *: none
+    ipodui: "%s Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%s-Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%s-Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_OF_DECADE
+  desc: iPod UI shell, a Smart Mix of a decade (%d is its first year)
+  user: core
+  <source>
+    *: none
+    ipodui: "%ds Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%der-Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%der-Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_NONE
+  desc: iPod UI shell, Smart Mixes: the library is too small for any
+  user: core
+  <source>
+    *: none
+    ipodui: "No Smart Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Keine Mixe"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Keine Mixe"
+  </voice>
+</phrase>

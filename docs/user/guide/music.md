@@ -10,6 +10,7 @@ Choose **Music** on the main menu. You will see these lists:
 
 - **Playlists** (including On-The-Go, described below)
 - **Artists**, **Albums**, **Compilations**, **Songs**, **Genres**, **Composers**
+- **Smart Mixes**: songs that have something in common, played shuffled. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. Then come your largest genres and decades. A mix needs at least 50 songs.
 - **Audiobooks** (see [Audiobooks](audiobooks.md))
 - **Search**
 

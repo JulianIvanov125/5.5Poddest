@@ -28483,3 +28483,105 @@
     ipodui: "コンピュータの音声出力にこのプレーヤーを選んでください。"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_MIXES
+  desc: iPod UI shell, Music menu and title: mixes of the library's songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Smart Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "スマートミックス"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "スマートミックス"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_FORGOTTEN
+  desc: iPod UI shell, a Smart Mix: songs played often, but not lately
+  user: core
+  <source>
+    *: none
+    ipodui: "Forgotten Favourites"
+  </source>
+  <dest>
+    *: none
+    ipodui: "忘れていたお気に入り"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "忘れていたお気に入り"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_NEVER
+  desc: iPod UI shell, a Smart Mix: songs never played
+  user: core
+  <source>
+    *: none
+    ipodui: "Never Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "未再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "未再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_OF_GENRE
+  desc: iPod UI shell, a Smart Mix of a genre (%s)
+  user: core
+  <source>
+    *: none
+    ipodui: "%s Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%sミックス"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%sミックス"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_OF_DECADE
+  desc: iPod UI shell, a Smart Mix of a decade (%d is its first year)
+  user: core
+  <source>
+    *: none
+    ipodui: "%ds Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%d年代ミックス"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%d年代ミックス"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_NONE
+  desc: iPod UI shell, Smart Mixes: the library is too small for any
+  user: core
+  <source>
+    *: none
+    ipodui: "No Smart Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ミックスなし"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ミックスなし"
+  </voice>
+</phrase>

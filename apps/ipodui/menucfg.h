@@ -40,10 +40,10 @@ enum ui_mm_bit { UI_MM_MUSIC, UI_MM_COVERFLOW, UI_MM_PLAYLISTS, UI_MM_ARTISTS,
     UI_MM_AUDIOBOOKS, UI_MM_SEARCH, UI_MM_GENIUS, UI_MM_VIDEOS, UI_MM_PHOTOS,
     UI_MM_PODCASTS, UI_MM_EXTRAS, UI_MM_ALARMS, UI_MM_CALENDARS, UI_MM_CLOCKS,
     UI_MM_CONTACTS, UI_MM_GAMES, UI_MM_NOTES, UI_MM_SCREENLOCK, UI_MM_STOPWATCH,
-    UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_BITS };
+    UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES, UI_MM_BITS };
 enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
     UI_MU_ALBUMS, UI_MU_COMPILATIONS, UI_MU_SONGS, UI_MU_GENRES, UI_MU_COMPOSERS,
-    UI_MU_AUDIOBOOKS, UI_MU_SEARCH, UI_MU_BITS };
+    UI_MU_AUDIOBOOKS, UI_MU_SEARCH, UI_MU_MIXES, UI_MU_BITS };
 
 /* Defaults (section 3.4): Main = today's main menu; Music = everything but
  * Compilations (off per G12 p.30, ⚠️ C4). */
@@ -51,7 +51,8 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
                        (1u<<UI_MM_SETTINGS)|(1u<<UI_MM_SHUFFLE))
 #define UI_MU_DEFAULT ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)|(1u<<UI_MU_COMPOSERS)| \
-                       (1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH))
+                       (1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
+                       (1u<<UI_MU_MIXES))
 /* The rows offered (shipped screens only, ⚠️ C1; compile-time constants,
  * owner section 1.2): Main = MUSIC..COMPOSERS except COVERFLOW, then
  * AUDIOBOOKS, SEARCH, PODCASTS, EXTRAS, SETTINGS, SHUFFLE. Music =
@@ -63,6 +64,7 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
                        (1u<<UI_MM_GENRES)|(1u<<UI_MM_COMPOSERS)|(1u<<UI_MM_AUDIOBOOKS)| \
                        (1u<<UI_MM_SEARCH)|(1u<<UI_MM_PODCASTS)|(1u<<UI_MM_EXTRAS)| \
                        (1u<<UI_MM_SETTINGS)|(1u<<UI_MM_SHUFFLE)| \
+                       (1u<<UI_MM_MIXES)| \
                        UI_MM_EXTRAS_LANDED)
 /* P12: the Extras children that have shipped (wave 1, and Contacts in
  * wave 3; Calendars and Games follow); offered, off by default (stock) */
@@ -87,10 +89,11 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 #endif
 #define UI_MU_OFFERED ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_COMPILATIONS)|(1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)| \
-                       (1u<<UI_MU_COMPOSERS)|(1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH))
+                       (1u<<UI_MU_COMPOSERS)|(1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
+                       (1u<<UI_MU_MIXES))
 /* The settings' ranges (settings_list.c): every bit, offered or not */
-#define UI_MM_MASK    ((1u<<UI_MM_BITS) - 1)        /* 0x3ffffff */
-#define UI_MU_MASK    ((1u<<UI_MU_BITS) - 1)        /* 0x7ff */
+#define UI_MM_MASK    ((1u<<UI_MM_BITS) - 1)        /* 0x7ffffff */
+#define UI_MU_MASK    ((1u<<UI_MU_BITS) - 1)        /* 0xfff */
 
 bool ui_mm_visible(enum ui_mm_bit b);    /* setting & offered; SETTINGS always */
 bool ui_mu_visible(enum ui_mu_bit b);

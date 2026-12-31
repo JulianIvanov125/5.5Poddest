@@ -1,0 +1,29 @@
+# Smart Mixes, the last row of Music: the list with its covers, and one
+# played, shuffled.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-mixes.script
+# needs: library
+# golden: skip
+# timeout: 90
+# log: lib mixes n=
+# log: lib mix kind=
+
+wait 1000
+bcm_drift off
+wait_db 30000
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+wheel +40 20
+wait 800
+shot music
+key SELECT          # Smart Mixes
+wait 2500
+shot mixes
+wheel +2 40
+wait 800
+shot second
+key SELECT
+wait 3000
+shot playing
+quit

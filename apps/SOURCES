@@ -177,6 +177,7 @@ ipodui/screens/stub.c
 ipodui/qscroll.c
 ipodui/screens/browse.c
 ipodui/screens/audiobooks.c
+ipodui/screens/mixes.c
 ipodui/screens/playlists.c
 ipodui/artkey.c
 ipodui/artfmt.c
