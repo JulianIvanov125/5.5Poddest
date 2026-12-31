@@ -40,6 +40,7 @@
 #include "pcm_mixer.h"
 #include "settings.h"
 #include "buffering.h"
+#include "tagcache.h"
 #include "codecs.h"
 #include "rbpaths.h"
 #include "string-extra.h"
@@ -101,8 +102,6 @@ static uint32_t prog_mark[2][2];
 /* 1 KB by default on the PP: the client's records and ui_log need more;
    the sim adds its signal stack */
 #define STACK_SIZE  (DEFAULT_STACK_SIZE + 0x1000)
-/* .vix bytes per read when the index is scanned (and its window refills) */
-#define BUILD_SCRATCH 4096
 
 /* Stage 6/7's buffers, allocated only when they run (dev33, budget
    review: 7.8 KB of the audio's buffer on every play otherwise) */
@@ -127,6 +126,7 @@ struct vblock
 {
     struct vpc core;
     char path[MAX_PATH];
+    char vix[sizeof(VIX_DIR) + VIX_NAME_LEN + 8];   /* its index */
     int fd, vix_fd;
     uint64_t fd_pos, vix_pos;
     uint32_t direct;
@@ -1222,30 +1222,26 @@ static uint32_t file_mtime(const char *path)
 }
 
 /* The .vix, built now if the library update hasn't (player.md section 1:
-   parse at open, once) */
-static int open_index(const char *path, int fd)
+   parse at open, once), in the player's own memory, unused until vpc_init():
+   4 KB of it took 7,500 reads and writes for a film (39 s on the device
+   while the library was updating) */
+static int open_index(const char *path, int fd, char *vix, size_t cap,
+                      void *mem, size_t len)
 {
-    char vix[MAX_PATH];
     uint64_t size = ffilesize(fd);
     uint32_t mtime = file_mtime(path);
-    int h, vfd;
+    int vfd;
 
-    if (vix_path(VIX_DIR, path, size, mtime, vix, sizeof(vix)) < 0)
+    if (vix_path(VIX_DIR, path, size, mtime, vix, cap) < 0)
         return -1;
     vfd = open(vix, O_RDONLY);
     if (vfd >= 0)
         return vfd;
-    h = core_alloc(BUILD_SCRATCH);
-    if (h <= 0)
-        return -1;
-    if (vix_build_file(path, VIX_DIR, size, mtime, core_get_data(h),
-                       BUILD_SCRATCH) < 0)
+    if (vix_build_file(path, VIX_DIR, size, mtime, mem, len) < 0)
     {
-        core_free(h);
         ui_log("video", "no index for %s", path);
         return -1;
     }
-    core_free(h);
     return open(vix, O_RDONLY);
 }
 
@@ -2131,7 +2127,7 @@ static void free_all(void)
 
 static int open_why, open_err;      /* the last start's failure */
 
-bool vplayer_start(const char *path)
+static bool start_play(const char *path)
 {
     long nk, preroll;
     uint32_t t[5];
@@ -2183,7 +2179,8 @@ bool vplayer_start(const char *path)
     if (B->fd < 0)
         goto fail;
     open_why = VPLAYER_OPEN_INDEX;
-    if ((B->vix_fd = open_index(path, B->fd)) < 0)
+    if ((B->vix_fd = open_index(path, B->fd, B->vix, sizeof(B->vix),
+                                B->mem, sizeof(B->mem))) < 0)
         goto fail;
     t[1] = bcm_video_now_us();
     open_why = VPLAYER_OPEN_IMAGE;
@@ -2261,6 +2258,13 @@ bool vplayer_start(const char *path)
         goto fail;
     }
     open_err = 0;
+    /* a long film's index from an older version: read whole for its keys
+       this once, the next start finds them in its table */
+    if (!B->core.key_table && B->core.hdr.count > 4 * VPC_WINDOW_RECORDS
+        && (uint32_t)nk < B->core.hdr.count
+        && vix_add_keys(B->vix, B->core.hdr.count, core_get_data(keys_h),
+                        (uint32_t)nk) < 0)
+        ui_log("video", "no key table written");
     t[3] = bcm_video_now_us();
 
     /* the first-use check runs inside the pre-roll: about a second a
@@ -2324,6 +2328,20 @@ bool vplayer_start(const char *path)
 fail:
     free_all();
     return false;
+}
+
+bool vplayer_start(const char *path)
+{
+    bool ok;
+
+#ifdef HAVE_IPOD_UI
+    tagcache_ui_give_way(true);     /* its index, its first pictures */
+#endif
+    ok = start_play(path);
+#ifdef HAVE_IPOD_UI
+    tagcache_ui_give_way(false);
+#endif
+    return ok;
 }
 
 bool vplayer_running(void)

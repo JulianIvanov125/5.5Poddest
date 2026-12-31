@@ -1817,6 +1817,38 @@ static void tc_boost_hold(bool on, const char *why)
 #endif
 }
 
+static volatile int tc_way_wanted;
+
+void tagcache_ui_give_way(bool on)
+{
+    tc_way_wanted += on ? 1 : -1;
+}
+
+/* The walk only, where it holds nothing that others wait for (a folder is
+ * open); never the commit. Bounded: a start that hangs, or that waits for
+ * the library, can't stop the library for good. */
+#define TC_WAY_MAX  (5*HZ)
+static long tc_way_ticks;       /* this walk's, for its log line */
+static void tc_give_way(void)
+{
+    static bool spent;
+    long t0 = current_tick;
+
+    if (!tc_way_wanted && !audio_starting())
+    {
+        spent = false;
+        return;
+    }
+    while (!spent && (tc_way_wanted || audio_starting())
+           && !ui_commit_cancel && !tagcache_usb_quiescing)
+    {
+        sleep(HZ/20);
+        if (TIME_AFTER(current_tick, t0 + TC_WAY_MAX))
+            spent = true;       /* until nobody waits */
+    }
+    tc_way_ticks += current_tick - t0;
+}
+
 void tagcache_dedicated_build(bool on)
 {
     tc_dedicated(on, "ext");
@@ -11282,6 +11314,9 @@ static bool check_dir(const char *dirname, int add_files)
          * first build of 50k tracks, the boot screen frozen past its
          * hold. */
         do_timed_yield();
+#ifndef __PCTOOL__
+        tc_give_way();
+#endif
 #endif
 #if defined(SIMULATOR) && defined(HAVE_IPOD_UI)
         {
@@ -11837,6 +11872,9 @@ again:
     ui_log("db", "walk ms=%ld ent=%ld probe=%d",
            (current_tick - walk_t0) * (1000 / HZ),
            (long)ui_walk_dg.entries, (int)ui_probe);
+    if (tc_way_ticks)
+        ui_log("db", "walk gave way ms=%ld", tc_way_ticks * (1000 / HZ));
+    tc_way_ticks = 0;
     ui_probe = false;
     ui_scan_pending = ui_commit_cancel || tagcache_usb_quiescing;
     if (from_nothing && !ui_scan_pending && !ui_sleep_cut)

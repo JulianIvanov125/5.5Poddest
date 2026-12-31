@@ -151,6 +151,7 @@ void add_playbacklog(struct mp3entry *id3);
  * PCM start writes the "audio start" line */
 void audio_start_trace_mark(int k);
 void audio_start_trace_pcm(void);
+bool audio_starting(void);  /* asked for, its first sound not out yet */
 /* p083-codecload: the codec phase's steps ("start t" line) and the input
  * calls the CPU serves the codec before its first samples ("start in") */
 enum { STS_UNLOAD = 0, STS_LOAD, STS_GO, STS_RUN, STS_POST, STS_IN,

@@ -76,6 +76,7 @@
 #include <ctype.h>
 #include "string-extra.h"
 #include "playlist.h"
+#include "tagcache.h"
 #include "ata_idle_notify.h"
 #include "file.h"
 #include "action.h"
@@ -2445,8 +2446,14 @@ void playlist_end_video_ipodui(void)
     if (!video_session)
         return;
     if (audio_status())
+    {
+        /* the audio thread may be waiting for the disk (8 s behind a
+         * library walk on the device) */
+        tagcache_ui_give_way(true);
         audio_stop();       /* before the lock: the finish runs on the
                                audio thread, video_session still set */
+        tagcache_ui_give_way(false);
+    }
     dc_thread_stop(playlist);
     playlist_write_lock(playlist);
     video_session_drop_unlocked(playlist);

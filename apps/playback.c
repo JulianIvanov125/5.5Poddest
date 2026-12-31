@@ -2368,6 +2368,13 @@ static long st_step_ms(int k)
     return (long)((st_s[k] - st_t[2]) / 1000);
 }
 
+/* A start asked for whose first sound isn't out yet (the library's walk
+ * leaves it the disk) */
+bool audio_starting(void)
+{
+    return st_on && st_now() - st_t[0] < 10*1000*1000;  /* not one given up */
+}
+
 void audio_start_trace_pcm(void)
 {
     uint32_t now = st_now(), t0;

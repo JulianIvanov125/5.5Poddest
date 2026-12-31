@@ -2742,7 +2742,9 @@ static int lib_open_held(enum lib_cat cat, const struct lib_filter *f)
     /* #47: storage commands of this open (sim: reads and opens) */
     cmds0 = LIB_SELF_CMDS();
 #endif
+    tagcache_ui_give_way(true);
     h = build(cat, f, &src);
+    tagcache_ui_give_way(false);
 #ifdef HAVE_BCMFW_VIDEO
     if (h > 0 && MOVIE_CAT(cat) && !unfiltered(f))
         poster_keys(h, cat);
