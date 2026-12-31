@@ -298,6 +298,7 @@ Found by `scripts/upstream_changes.sh --names HEAD` against this ledger. Stock i
 | `firmware/usbstack/usb_storage.c` `b3a913f83c`, `7a3526a276`; `firmware/export/config/ipodvideo.h` (comments) | `usbstor_cmd_hook()` also built under `HAVE_USB_PREFETCH` (the ring is always dropped on writes); Developer switch `usb_storage_{set_,}prefetch_mode()` batch/off/worker; no worker stack in batching mode; `pf_ring_kb` kept across the screen's stats reset while the ring is on | Integrity review LOWs (`usb-speed.md` §7) | `HAVE_USB_PREFETCH`, `USB_PREFETCH_DEFAULT_OFF` | Yes |
 | `firmware/export/usb_storage_stats.h`, `usb_storage.c` `674b1363de` | Per-command storage latency (reads ≤ 16 KiB vs larger) and CPU MHz during reads | Measure the ATA command latency L | `HAVE_USB_STATS` | Yes |
 | `firmware/target/arm/usb-drv-arc.c`, `usb_drv.h` `1c28b29a34` | `dstats.bus[]`: read-only SBUSCFG/BURSTSIZE/TXFILLTUNING and the PP CACHE_PRIORITY/DEV_TIMING1/XMB_RAM_CFG, sampled in `usb_drv_init()` | Bus experiment 1 (`usb-speed.md` §6) | `HAVE_USB_STATS` | Yes |
+| `firmware/target/arm/usb-drv-arc.c`, `usb_drv.h` | `usb_drv_init()` sets USBCMD's interrupt threshold to none before the run bit; `dstats.usbcmd` keeps what the reset left | Every Bulk-Only command paid 2.25 ms, so macOS's mount ran out of its 20 s (`usb-speed.md` §7) | none (every ARC build of ours); the log line `HAVE_USB_STATS` | Yes |
 
 ### 2.13 FAT crash consistency (branch `crash-fat-1019`, 2026-10-19)
 

@@ -829,6 +829,7 @@ static void usb_log_irq(void)
     ui_log("usb", "irq rstreal=%lu rstfake=%lu addr=%lu mode=%lx",
            (unsigned long)d.rst_real, (unsigned long)d.rst_fake,
            (unsigned long)d.addr_set, (unsigned long)d.usbmode);
+    ui_log("usb", "irq cmd0=%lx", (unsigned long)d.usbcmd);
     ui_log("usb", "irq gap<.1s=%lu <1s=%lu <10s=%lu more=%lu td=%lu/%lu/%lu",
            (unsigned long)d.gaps[0], (unsigned long)d.gaps[1],
            (unsigned long)d.gaps[2], (unsigned long)d.gaps[3],
