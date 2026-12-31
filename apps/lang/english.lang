@@ -29183,6 +29183,40 @@
     ipodui: "Sync with Computer"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_DAC
+  desc: iPod UI shell, USB screen: connect as the computer's sound card
+  user: core
+  <source>
+    *: none
+    ipodui: "USB DAC"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USB DAC"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_DAC_HINT
+  desc: iPod UI shell, USB screen: the computer's sound card, nothing playing yet
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose this player as the sound output on your computer."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Choose this player as the sound output on your computer."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Choose this player as the sound output on your computer."
+  </voice>
+</phrase>
 # ----- END 0.9.0 package I -----
 #
 # ===== end of the 0.9.0 package blocks =====

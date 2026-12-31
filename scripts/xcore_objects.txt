@@ -135,3 +135,10 @@ need fe_be.c:call_stor if *:ipodui_sound_route
 need fe_be.c:note_posted if *:ipodui_sound_route
 need fe_be.c:note_taken if *:ipodui_sound_route
 need fe_be.c:note_comp if *:ipodui_sound_route
+
+# ---- the USB DAC: the USB interrupt and thread, and the mixer
+need usb_dac.c:ring if *:usb_cdrv_dac
+need usb_dac.c:slots if *:usb_cdrv_dac
+need usb_dac.c:stream if *:usb_cdrv_dac
+need usb_dac.c:dry if *:usb_cdrv_dac
+need usb_dac.c:fb_buf if *:usb_cdrv_dac

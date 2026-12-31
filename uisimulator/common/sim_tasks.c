@@ -270,6 +270,25 @@ static bool is_usb_inserted;
 /* ProkBox: firmware/usb.c's question, on the simulated cable */
 static bool ask_on, ask_open;
 static long ask_end;
+#ifdef HAVE_USB_DAC
+#include "usb_dac.h"
+static bool dac_on;
+
+bool usb_dac_chosen(void)
+{
+    return dac_on;
+}
+
+unsigned int usb_dac_rate(void)
+{
+    return dac_on ? 44100 : 0;
+}
+
+void usb_dac_get_stats(struct usb_dac_stats *out)
+{
+    memset(out, 0, sizeof(*out));
+}
+#endif
 
 void usb_ask_enable(bool on)
 {
@@ -282,12 +301,31 @@ long usb_ask_left(void)
            ask_end - current_tick : 0;
 }
 
-void usb_ask_answer(bool sync)
+void usb_ask_answer(int how)
 {
+#ifdef HAVE_USB_DAC
+    if (how == USB_ASK_AGAIN)
+    {
+        if (!dac_on)
+            return;
+        dac_on = false;
+        ask_open = true;
+        ask_end = current_tick + USB_ASK_TICKS;
+        button_queue_post(SYS_USB_ASK, 0);
+        return;
+    }
+#endif
     if (!ask_open)
         return;
     ask_open = false;
-    DEBUGF("USB asked: sync=%d.\n", sync);
+    DEBUGF("USB asked: %d.\n", how);
+#ifdef HAVE_USB_DAC
+    if (how == USB_ASK_DAC)
+    {
+        dac_on = true;
+        return;
+    }
+#endif
     queue_post(&sim_queue, SIM_USB_INSERTED, 0);
 }
 #endif
@@ -314,6 +352,9 @@ void sim_trigger_usb(bool inserted)
     {
 #ifdef HAVE_USB_IDENT
         ask_open = false;
+#ifdef HAVE_USB_DAC
+        dac_on = false;
+#endif
 #endif
         send_event(SYS_EVENT_USB_EXTRACTED, NULL);
         queue_post(&sim_queue, SIM_USB_EXTRACTED, 0);

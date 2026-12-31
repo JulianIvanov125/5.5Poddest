@@ -56,6 +56,9 @@
 #include "usb_iap.h"
 #endif
 
+#ifdef HAVE_USB_DAC
+#include "usb_dac.h"
+#endif
 #ifdef USB_ENABLE_ISOPROBE
 #include "usb_isoprobe.h"       /* ProkBox #144 P1, bench build only */
 #endif
@@ -335,6 +338,9 @@ static struct usb_class_driver* drivers[USB_NUM_DRIVERS] =
 #endif
 #ifdef USB_ENABLE_IAP
     [USB_DRIVER_IAP] = &usb_cdrv_iap,
+#endif
+#ifdef HAVE_USB_DAC
+    [USB_DRIVER_DAC] = &usb_cdrv_dac,
 #endif
 #ifdef USB_ENABLE_ISOPROBE
     [USB_DRIVER_ISOPROBE] = &usb_cdrv_isoprobe,
@@ -670,7 +676,11 @@ static void usb_core_set_serial_function_id(void)
     int i, id = 0;
 
 #ifdef HAVE_USB_IDENT
-    if (plain_serial) {         /* set_serial_descriptor() just wrote it */
+    if (plain_serial
+#ifdef HAVE_USB_DAC
+        && !drivers[USB_DRIVER_DAC]->enabled    /* not what a sync knows */
+#endif
+        ) {         /* set_serial_descriptor() just wrote it */
         for (i = 0; i < 16; i++)
             usb_string_iSerial.wString[i] = usb_string_iSerial.wString[i + 9];
         usb_string_iSerial.bLength = 2 + 16 * 2;

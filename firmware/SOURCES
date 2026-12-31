@@ -1037,6 +1037,9 @@ usbstack/usb_audio.c
 #ifdef USB_ENABLE_CHARGING_ONLY
 usbstack/usb_charging_only.c
 #endif
+#ifdef HAVE_USB_DAC
+usbstack/usb_dac.c
+#endif
 #ifdef USB_ENABLE_ISOPROBE
 usbstack/usb_isoprobe.c
 #endif

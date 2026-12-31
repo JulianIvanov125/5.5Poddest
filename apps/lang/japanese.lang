@@ -28449,3 +28449,37 @@
     ipodui: "コンピュータと同期"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_DAC
+  desc: iPod UI shell, USB screen: connect as the computer's sound card
+  user: core
+  <source>
+    *: none
+    ipodui: "USB DAC"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USB DAC"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_DAC_HINT
+  desc: iPod UI shell, USB screen: the computer's sound card, nothing playing yet
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose this player as the sound output on your computer."
+  </source>
+  <dest>
+    *: none
+    ipodui: "コンピュータの音声出力にこのプレーヤーを選んでください。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "コンピュータの音声出力にこのプレーヤーを選んでください。"
+  </voice>
+</phrase>
