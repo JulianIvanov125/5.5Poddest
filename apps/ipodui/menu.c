@@ -91,16 +91,14 @@ static struct ui_browse_arg genres_arg = {
 static struct ui_browse_arg composers_arg = {
     NULL, LIB_COMPOSERS, ANY, UI_ALL_NONE, false };
 
-/* 7G order (docs/design/7g-spec.md). Cover Flow is hidden until Phase 7
- * builds it (owner, #38 end review): the 7G lists it first;
- * IPODUI_COVERFLOW puts it back. Every Music item shows the drifting art
- * (#38; one key, so moving between them never interrupts the drift).
+/* 7G order (docs/design/7g-spec.md). Cover Flow, which the 7G lists
+ * first, stands with Smart Mixes at the end. Every Music item shows the
+ * drifting art (#38; one key, so moving between them never interrupts the
+ * drift).
  *
  * Phase 11: each row is shown when Settings > Music Menu (or Main Menu,
  * below) has it checked: visible() asks menucfg.c, which is a mask test
  * on the saved setting. */
-#define M_STUB { NULL, &ui_stub_screen, NULL, NULL, NULL, \
-                      &ui_preview_drift, NULL }
 #define VIS_MU(name, bit) \
     static bool mu_vis_##name(void) { return ui_mu_visible(bit); }
 #define VIS_MM(name, bit) \
@@ -114,6 +112,7 @@ VIS_MU(genres, UI_MU_GENRES)
 VIS_MU(composers, UI_MU_COMPOSERS)
 VIS_MU(audiobooks, UI_MU_AUDIOBOOKS)
 VIS_MU(search, UI_MU_SEARCH)
+VIS_MU(coverflow, UI_MU_COVERFLOW)
 VIS_MU(mixes, UI_MU_MIXES)
 VIS_MM(music, UI_MM_MUSIC)
 VIS_MM(playlists, UI_MM_PLAYLISTS)
@@ -147,6 +146,7 @@ VIS_MX(stopwatch, UI_MM_STOPWATCH, XT_STOPWATCH)
                         NULL, NULL }
 VIS_MM(settings, UI_MM_SETTINGS)
 VIS_MM(shuffle, UI_MM_SHUFFLE)
+VIS_MM(coverflow, UI_MM_COVERFLOW)
 VIS_MM(mixes, UI_MM_MIXES)
 
 #define ITEM(target, arg, vis, act) \
@@ -159,9 +159,6 @@ VIS_MM(mixes, UI_MM_MIXES)
 /* Labels and titles are language-system strings, filled in by
  * labels_init() (menu_enter) from the *_lang[] id tables below. */
 static struct ui_menu_item music_items[] = {
-#ifdef IPODUI_COVERFLOW
-    M_STUB,
-#endif
     ITEM(&ui_playlists_screen, NULL, mu_vis_playlists, NULL),
     M_BROWSE(artists_arg, mu_vis_artists),
     M_BROWSE(albums_arg, mu_vis_albums),
@@ -171,6 +168,7 @@ static struct ui_menu_item music_items[] = {
     M_BROWSE(composers_arg, mu_vis_composers),
     M_BOOKS(mu_vis_audiobooks),
     ITEM(&ui_search_screen, NULL, mu_vis_search, NULL),
+    ITEM(&ui_coverflow_screen, NULL, mu_vis_coverflow, NULL),
     ITEM(&ui_mixes_screen, NULL, mu_vis_mixes, NULL),
 };
 
@@ -216,6 +214,7 @@ static struct ui_menu_item main_items[] = {
       &ui_preview_capacity, NULL },
     /* art panels (spec main-menu.md: "Music and the other art panels") */
     ITEM(NULL, NULL, mm_vis_shuffle, ui_shuffle_songs),
+    ITEM(&ui_coverflow_screen, NULL, mm_vis_coverflow, NULL),
     ITEM(&ui_mixes_screen, NULL, mm_vis_mixes, NULL),
     /* owner 2026-10-20: the playing cover, still */
     { NULL, NULL, NULL, ui_now_playing_visible, ui_show_wps,
@@ -228,16 +227,11 @@ const struct ui_menu ui_main_menu = {
 };
 
 
-#ifdef IPODUI_COVERFLOW
-#define CF_ID LANG_IPODUI_COVER_FLOW,
-#else
-#define CF_ID
-#endif
 static const short music_lang[] = {
-    CF_ID LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS, LANG_IPODUI_ALBUMS,
+    LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS, LANG_IPODUI_ALBUMS,
     LANG_IPODUI_COMPILATIONS, LANG_IPODUI_SONGS, LANG_IPODUI_GENRES,
     LANG_IPODUI_COMPOSERS, LANG_IPODUI_AUDIOBOOKS, LANG_IPODUI_SEARCH,
-    LANG_IPODUI_SMART_MIXES,
+    LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES,
 };
 static const short main_lang[] = {
     LANG_IPODUI_MUSIC, LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS,
@@ -252,7 +246,8 @@ static const short main_lang[] = {
     LANG_IPODUI_X_CONTACTS, LANG_IPODUI_X_GAMES, LANG_IPODUI_X_NOTES,
     LANG_IPODUI_X_SCREEN_LOCK, LANG_IPODUI_X_STOPWATCH,
     LANG_SETTINGS, LANG_IPODUI_SHUFFLE_SONGS,
-    LANG_IPODUI_SMART_MIXES, LANG_IPODUI_NOW_PLAYING,
+    LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES,
+    LANG_IPODUI_NOW_PLAYING,
 };
 _Static_assert(ARRAYLEN(main_lang) == ARRAYLEN(main_items), "main_lang");
 

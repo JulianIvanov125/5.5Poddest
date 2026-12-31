@@ -10,6 +10,7 @@ Choose **Music** on the main menu. You will see these lists:
 
 - **Playlists** (including On-The-Go, described below)
 - **Artists**, **Albums**, **Compilations**, **Songs**, **Genres**, **Composers**
+- **Album Flow**: the covers of your albums side by side. Turn the wheel to go through them; press **Select** to turn a cover over and see its songs, then **Select** again to play one, or **Menu** to turn it back. It opens at the album that plays. Hold **Select** on a cover for its menu. If the row is missing after an update, tick it in **Settings > Music Menu**.
 - **Smart Mixes**: songs that have something in common, played shuffled. **Recently Added** has the 100 songs copied last, in a library of more than 200. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. Then come your largest genres and decades. A mix needs at least 50 songs.
 - **Audiobooks** (see [Audiobooks](audiobooks.md))
 - **Search**

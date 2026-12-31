@@ -52,6 +52,7 @@ struct ui_browse_arg {
 extern const struct ui_screen_ops ui_browse_screen;    /* arg: ui_browse_arg */
 extern const struct ui_screen_ops ui_playlists_screen; /* arg: title */
 extern const struct ui_screen_ops ui_mixes_screen;  /* Smart Mixes */
+extern const struct ui_screen_ops ui_coverflow_screen;
 /* about.c (P11, U2b; the stub.c one before it), .name "about"; devmode
  * arms on this pointer (docs/phase8a-brief.md Revision 1 M6; hook H3
  * points the About row here) */

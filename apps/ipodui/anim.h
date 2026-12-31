@@ -107,6 +107,7 @@ void ui_lcd_push(const char *kind, int x, int y, int w, int h);
 #define UI_STRIP_OWNER_NP    (-4)   /* Now Playing (Phase 5), fixed offsets */
 #define UI_STRIP_OWNER_MARQUEE (-5) /* a list's pre-rendered marquee label */
 #define UI_STRIP_OWNER_USB   (-6)   /* the USB screen's disc and arrow frames (8a) */
+#define UI_STRIP_OWNER_CFLOW (-7)   /* Cover Flow: a picture read, covers */
 
 bool ui_strip_init(void);           /* allocates once; false on failure */
 bool ui_strip_available(void);

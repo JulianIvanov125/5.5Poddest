@@ -52,11 +52,11 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 #define UI_MU_DEFAULT ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)|(1u<<UI_MU_COMPOSERS)| \
                        (1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
-                       (1u<<UI_MU_MIXES))
+                       (1u<<UI_MU_MIXES)|(1u<<UI_MU_COVERFLOW))
 /* The rows offered (shipped screens only, ⚠️ C1; compile-time constants,
- * owner section 1.2): Main = MUSIC..COMPOSERS except COVERFLOW, then
+ * owner section 1.2): Main = MUSIC..COMPOSERS, then
  * AUDIOBOOKS, SEARCH, PODCASTS, EXTRAS, SETTINGS, SHUFFLE. Music =
- * PLAYLISTS..SEARCH. Cover Flow, Genius, Videos, Photos and the Extras
+ * PLAYLISTS..SEARCH, COVERFLOW. Genius, Videos, Photos and the Extras
  * children keep their bits and are offered when their phase ships (the
  * Extras children: UI_MM_EXTRAS_LANDED). */
 #define UI_MM_OFFERED_BASE ((1u<<UI_MM_MUSIC)|(1u<<UI_MM_PLAYLISTS)|(1u<<UI_MM_ARTISTS)| \
@@ -64,7 +64,7 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
                        (1u<<UI_MM_GENRES)|(1u<<UI_MM_COMPOSERS)|(1u<<UI_MM_AUDIOBOOKS)| \
                        (1u<<UI_MM_SEARCH)|(1u<<UI_MM_PODCASTS)|(1u<<UI_MM_EXTRAS)| \
                        (1u<<UI_MM_SETTINGS)|(1u<<UI_MM_SHUFFLE)| \
-                       (1u<<UI_MM_MIXES)| \
+                       (1u<<UI_MM_MIXES)|(1u<<UI_MM_COVERFLOW)| \
                        UI_MM_EXTRAS_LANDED)
 /* P12: the Extras children that have shipped (wave 1, and Contacts in
  * wave 3; Calendars and Games follow); offered, off by default (stock) */
@@ -90,7 +90,7 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 #define UI_MU_OFFERED ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_COMPILATIONS)|(1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)| \
                        (1u<<UI_MU_COMPOSERS)|(1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
-                       (1u<<UI_MU_MIXES))
+                       (1u<<UI_MU_MIXES)|(1u<<UI_MU_COVERFLOW))
 /* The settings' ranges (settings_list.c): every bit, offered or not */
 #define UI_MM_MASK    ((1u<<UI_MM_BITS) - 1)        /* 0x7ffffff */
 #define UI_MU_MASK    ((1u<<UI_MU_BITS) - 1)        /* 0xfff */

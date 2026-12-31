@@ -94,6 +94,7 @@ static const short mm_lang[UI_MM_BITS] = {
     [UI_MM_SETTINGS]     = LANG_SETTINGS,
     [UI_MM_SHUFFLE]      = LANG_IPODUI_SHUFFLE_SONGS,
     [UI_MM_MIXES]        = LANG_IPODUI_SMART_MIXES,
+    [UI_MM_COVERFLOW]    = LANG_IPODUI_COVER_FLOW,
 };
 static const short mu_lang[UI_MU_BITS] = {
     [UI_MU_PLAYLISTS]    = LANG_IPODUI_PLAYLISTS,
@@ -106,6 +107,7 @@ static const short mu_lang[UI_MU_BITS] = {
     [UI_MU_AUDIOBOOKS]   = LANG_IPODUI_AUDIOBOOKS,
     [UI_MU_SEARCH]       = LANG_IPODUI_SEARCH,
     [UI_MU_MIXES]        = LANG_IPODUI_SMART_MIXES,
+    [UI_MU_COVERFLOW]    = LANG_IPODUI_COVER_FLOW,
 };
 
 struct check_def {
