@@ -30235,3 +30235,88 @@
     ipodui: "Найкраща оцінка"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_X_SLEEP_SONG
+  desc: iPod UI shell, Sleep Timer: when the song that plays ends
+  user: core
+  <source>
+    *: none
+    ipodui: "End of Song"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Кінець пісні"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Кінець пісні"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_SLEEP_CHAPTER
+  desc: iPod UI shell, Sleep Timer: when the chapter that plays ends
+  user: core
+  <source>
+    *: none
+    ipodui: "End of Chapter"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Кінець розділу"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Кінець розділу"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_WARM
+  desc: iPod UI shell, Night Mode: amber text
+  user: core
+  <source>
+    *: none
+    ipodui: "Warm Colors"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Теплі кольори"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Теплі кольори"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_FORMAT
+  desc: iPod UI shell, Appearance: Now Playing shows the format and bit rate
+  user: core
+  <source>
+    *: none
+    ipodui: "Audio Format"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Формат звуку"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Формат звуку"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_ALBUMS
+  desc: iPod UI shell, Album Flow with nothing to show
+  user: core
+  <source>
+    *: none
+    ipodui: "No Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Немає альбомів"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Немає альбомів"
+  </voice>
+</phrase>

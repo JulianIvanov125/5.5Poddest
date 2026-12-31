@@ -339,6 +339,7 @@ ipodui/ab_book.c
 ipodui/ab_store.c
 ipodui/ab_speed.c
 ipodui/night.c
+ipodui/sleepend.c
 ipodui/history.c
 /* P11 (docs/phase11-brief.md section 4): owners append their files here */
 ipodui/screens/setwidgets.c

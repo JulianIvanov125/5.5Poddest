@@ -60,6 +60,7 @@
 #include "audio.h"
 #include "backlight.h"
 #include "settings.h"
+#include "ipodui/night.h"
 #include "ipodui/lock.h"
 #include "ipodui/uilog.h"
 #include "core_alloc.h"
@@ -197,7 +198,11 @@ static struct {
 static bool pal_set(np_px bg, bool dark)
 {
     np_px fg = dark ? LCD_RGBPACK(0xf6, 0xf6, 0xf6) : LCD_RGBPACK(0, 0, 0);
-    bool was = pal.bg != bg || pal.title != fg;
+    bool was;
+
+    if (dark && ui_night && global_settings.ipodui_night_warm)
+        fg = ui_theme->list_fg;             /* Night Mode's amber */
+    was = pal.bg != bg || pal.title != fg;
 
     pal.bg = bg;
     pal.dark = dark;
@@ -1312,6 +1317,33 @@ static void draw_state_glyphs(struct np_mem *m)
     }
 }
 
+/* "AAC 256 kbps", of a lossless song "FLAC 44.1 kHz", after the counter
+ * (Appearance > Audio Format) */
+static void draw_format(const struct np_track *t, int x, int y)
+{
+    const char *name = t->codec < AFMT_NUM_CODECS
+                       ? audio_formats[t->codec].label : NULL;
+    char buf[40];
+
+    if (!global_settings.ipodui_format || !name)
+        return;
+    switch (t->codec)
+    {
+    case AFMT_FLAC:
+    case AFMT_MP4_ALAC:
+    case AFMT_PCM_WAV:
+    case AFMT_AIFF:
+        snprintf(buf, sizeof(buf), "%s %d.%d kHz", name, (int)(t->hz / 1000),
+                 (int)(t->hz / 100 % 10));
+        break;
+    default:
+        snprintf(buf, sizeof(buf), "%s %d kbps", name, t->kbps);
+        break;
+    }
+    UPDATE_TRACE("np format %s", buf);
+    put_fit(x, y, TXT_W - x, buf, ui_theme->font_small);
+}
+
 /* The album (or chapter title) line and the "n of N" counter: they come
  * from the same chapter entry and are redrawn together (a chapter change
  * pushes just these two bands, NPD_CHAPTER). 'clear': clear the bands
@@ -1322,7 +1354,7 @@ static void draw_chapter_lines(struct np_mem *m, bool clear)
     struct np_canvas cv = lcd_canvas();
     struct viewport vp;
     struct np_counter cnt;
-    int font = font_bold12();
+    int font = font_bold12(), x = 0;
     char buf[32];
 
     if (clear)
@@ -1357,7 +1389,10 @@ static void draw_chapter_lines(struct np_mem *m, bool clear)
                      t->lib_songs);
         lcd_putsxy(0, cell_y(font, COUNT_CAP_TOP, CAP_SMALL) - BODY_Y,
                    (const unsigned char *)buf);
+        x = text_w(buf, font) + 8;
     }
+    vp.font = ui_theme->font_small;
+    draw_format(t, x, cell_y(vp.font, COUNT_CAP_TOP, CAP_SMALL) - BODY_Y);
     lcd_set_viewport(NULL);
 }
 

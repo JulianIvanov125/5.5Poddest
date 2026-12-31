@@ -1,0 +1,48 @@
+# Extras > Alarms > Sleep Timer > End of Song: the first song plays to its
+# end, the second waits paused at its start, the Sleep Timer has a minute.
+# Playing on takes the timer off.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-sleep-end-song.script
+# disk: bare
+# disk-file: build/histfix/1.m4a Music/1.m4a
+# disk-file: build/histfix/2.m4a Music/2.m4a
+# golden: skip
+# timeout: 120
+# log: sleepend arm end=0
+# log: sleepend stop at=
+
+wait 4000
+wait_db 60000
+play_files /Music/1.m4a /Music/2.m4a
+wait 800
+hold MENU 1000
+wait 1000
+wheel -40 20
+wait 200
+wheel +3 200
+wait 700
+shot a_main
+key SELECT
+wait 1200
+wheel +3 200
+wait 700
+key SELECT
+wait 1200
+wheel +1
+wait 600
+key SELECT
+wait 1200
+wheel +20 30
+wait 700
+shot b_choice
+key SELECT
+wait 1500
+shot c_armed
+hold MENU 1000      # Alarms would be left for Now Playing by itself
+wait 32000
+shot d_stopped
+wait 4000
+shot e_still
+key PLAY
+wait 3000
+shot f_on
+quit

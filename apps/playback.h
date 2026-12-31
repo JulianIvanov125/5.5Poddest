@@ -72,6 +72,11 @@ struct bufopen_bitmap_data {
 
 #endif /* HAVE_ALBUMART */
 
+#ifdef HAVE_IPOD_UI
+/* pause at the end of the song that plays, once (ipodui/sleepend.c) */
+extern volatile bool audio_stop_after;
+#endif
+
 /* Functions */
 unsigned int audio_track_count(void);
 long audio_filebufused(void);

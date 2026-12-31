@@ -63,6 +63,7 @@
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
 #include "ipodui/night.h"
+#include "ipodui/sleepend.h"
 #include "ipodui/history.h"
 #include "ipodui/input.h"
 #include "ipodui/screen_stack.h"
@@ -1904,6 +1905,7 @@ static void shell_main(void)
 #endif
         lib_window_log();           /* 8b: a closed empty window, once */
         ui_theme_cjk_poll();        /* #235: the glyph tier after a commit */
+        ui_sleepend_poll();         /* Sleep Timer > End of Song */
         ui_night_poll(false);       /* Night Mode's hours */
         np_hires_poll();            /* #278: hi-res held at full speed */
         ui_eq_rate_poll();          /* #352: the preset table's family */
@@ -2027,6 +2029,7 @@ static void shell_main(void)
             timeout = min_wait(timeout, ipodui_devmode_ab_wait());
             /* cfgsafe: a changed setting's write (BE_PASS) */
             timeout = min_wait(timeout, (int)settings_save_wait());
+            timeout = min_wait(timeout, ui_sleepend_wait());
             if (lit && global_settings.ipodui_night == UI_NIGHT_AUTO)
                 timeout = min_wait(timeout, 30 * HZ);
             if (lit)                /* the next title <-> clock swap */

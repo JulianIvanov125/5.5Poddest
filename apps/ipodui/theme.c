@@ -187,6 +187,21 @@ void ui_theme_colours(void)
     theme.sel_bg = ui_accent(LCD_RGBPACK(34, 141, 219));
     theme.value_fg = ui_accent(UI_DK(LCD_RGBPACK(0x1f, 0x6c, 0xd6),
                                      LCD_RGBPACK(0x62, 0xb0, 0xf6)));
+    /* Night Mode > Warm Colours: amber on black, little blue in it */
+    if (ui_night && global_settings.ipodui_night_warm)
+    {
+        theme.header_fg = LCD_RGBPACK(0xf4, 0xc8, 0x90);
+        theme.header_glyph_fg = LCD_RGBPACK(0xd8, 0xa8, 0x70);
+        theme.list_bg = LCD_RGBPACK(0x10, 0x08, 0x00);
+        theme.list_fg = LCD_RGBPACK(0xf0, 0xb8, 0x78);
+        theme.list_fg_sub = LCD_RGBPACK(0xa0, 0x70, 0x40);
+        theme.list_fg_dim = LCD_RGBPACK(0xc0, 0x90, 0x58);
+        theme.list_fg_off = LCD_RGBPACK(0x60, 0x44, 0x28);
+        theme.list_sep = LCD_RGBPACK(0x38, 0x24, 0x10);
+        accent = UI_ACCENT_ORANGE;
+        theme.sel_bg = ui_accent(LCD_RGBPACK(34, 141, 219));
+        theme.value_fg = LCD_RGBPACK(0xf0, 0x90, 0x30);
+    }
 }
 
 /* Shell fonts, installed from apps/ipodui/fonts/ (TeX Gyre Heros, GUST

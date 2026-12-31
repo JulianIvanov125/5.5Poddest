@@ -1,0 +1,44 @@
+# The Sleep Timer's last row for a book: End of Chapter. short.m4b's first
+# chapter ends at 20 s; the book pauses there.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-sleep-end-chapter.script
+# needs: library
+# needs: ab
+# golden: skip
+# timeout: 120
+# log: sleepend arm end=20000
+# log: sleepend stop at=20
+
+wait 4000
+wait_db 45000
+mkdir /Audiobooks/AB
+copy ../../build/ab-fixtures/short.m4b /Audiobooks/AB/short.m4b
+update_db_wait_change 60000
+play_files /Audiobooks/AB/short.m4b
+wait 800
+hold MENU 1000
+wait 1000
+wheel -40 20
+wait 200
+wheel +3 200
+wait 700
+shot a_main
+key SELECT
+wait 1200
+wheel +3 200
+wait 700
+key SELECT
+wait 1200
+wheel +1
+wait 600
+key SELECT
+wait 1200
+wheel +20 30
+wait 700
+shot b_choice
+key SELECT
+wait 1500
+shot c_armed
+wait 14000
+shot d_stopped
+remove /Audiobooks/AB/short.m4b
+quit

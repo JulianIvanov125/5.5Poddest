@@ -529,7 +529,7 @@ static int lrc_find(char *path, size_t size)
 static uint32_t lrc_track;
 static bool lrc_there;
 
-enum np_snap np_pb_snapshot(struct np_track *t)
+static enum np_snap snapshot(struct np_track *t, bool lyrics)
 {
     uint32_t before = np_pb_seq(), track = pb_track;
     const struct audiobook_chapters *ab;
@@ -542,7 +542,7 @@ enum np_snap np_pb_snapshot(struct np_track *t)
         return NP_SNAP_BUSY;
     if (!(audio_status() & AUDIO_STATUS_PLAY))
         return NP_SNAP_NONE;
-    if (lrc_track != track || !track)
+    if (lyrics && (lrc_track != track || !track))
     {
         char path[MAX_PATH];
 
@@ -570,6 +570,9 @@ enum np_snap np_pb_snapshot(struct np_track *t)
     t->stars = np_rating_from_tag(id3->rating);
     np_pb_queue_pos(t);
     t->length_ms = id3->length;
+    t->codec = id3->codectype;
+    t->kbps = MIN(id3->bitrate, 0xffff);
+    t->hz = id3->frequency;
     memset(&t->scrub, 0, sizeof(t->scrub));
     memset(&t->book, 0, sizeof(t->book));  /* P6: B fills it (book map) */
     t->scrub.length_ms = id3->length;
@@ -617,6 +620,16 @@ enum np_snap np_pb_snapshot(struct np_track *t)
                  (unsigned long)t->track_id, (unsigned long)t->seq,
                  t->length_ms, t->scrub.ch.count, (int)t->is_audiobook);
     return NP_SNAP_OK;
+}
+
+enum np_snap np_pb_snapshot(struct np_track *t)
+{
+    return snapshot(t, true);
+}
+
+enum np_snap np_pb_snapshot_ram(struct np_track *t)
+{
+    return snapshot(t, false);
 }
 
 int np_pb_book_entry(uint64_t *key)

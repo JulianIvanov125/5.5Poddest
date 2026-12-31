@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include "system.h"
 #include "kernel.h"
 #include "lcd.h"
@@ -43,6 +44,7 @@
 #include "viewport.h"
 #include "audio.h"
 #include "metadata.h"
+#include "bmp.h"
 #include "string-extra.h"
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
@@ -86,6 +88,7 @@ struct cflow {
     long poll;
     int  art_seq;
     unsigned char state;
+    bool lists;                 /* the playlists (playlists.c) */
     bool rough;                 /* the picture at rest is still to come */
     long turn;                  /* tick the turn over began */
     /* the covers: album (NONE: free) and whether it is there. The last
@@ -193,6 +196,28 @@ static int sides(const struct cflow *c)
     return MIN((n - 1) / 2, CF_SIDE);
 }
 
+/* Album or playlist row's picture into the start of the strip */
+static bool picture(struct cflow *c, int row, struct bitmap *bm)
+{
+    char path[MAX_PATH];
+    uint64_t key;
+
+    if (!c->lists)
+        key = lib_art_key(c->view, row);
+    else
+    {
+        key = ui_pl_flow_key(row, path, sizeof(path));
+        if (path[0])                    /* one of its own */
+        {
+            bm->data = (unsigned char *)c->mem[2];
+            return read_bmp_file(path, bm, STAGE,
+                                 FORMAT_NATIVE | FORMAT_DITHER, NULL) > 0;
+        }
+    }
+    return key && artcache_get(key, ARTCACHE_NOWPLAYING, bm, c->mem[2],
+                               STAGE) == ARTCACHE_OK;
+}
+
 /* Reads one cover that is wanted and not there: those around the front
  * first, nearest first, then as many beyond as fit. True: one was read */
 static bool fetch(struct cflow *c, int most)
@@ -207,6 +232,10 @@ static bool fetch(struct cflow *c, int most)
             row = k ? mid - d : mid + d;
             if (row < 0 || row >= c->count || find(c, row) != NONE)
                 continue;
+            /* a playlist not read yet (a file, maybe long): at rest */
+            if (c->lists && c->pos != c->at * CF_ONE
+                && ui_pl_flow_songs(row) < 0)
+                continue;
             for (i = 0, slot = NONE, far = d; i < TEX_MAX; i++)
             {
                 int away = c->row[i] == NONE ? INT_MAX
@@ -220,8 +249,7 @@ static bool fetch(struct cflow *c, int most)
             c->row[slot] = row;
             c->there[slot] = false;
             memset(&bm, 0, sizeof(bm));
-            if (artcache_get(lib_art_key(c->view, row), ARTCACHE_NOWPLAYING,
-                             &bm, c->mem[2], STAGE) != ARTCACHE_OK)
+            if (!picture(c, row, &bm))
                 return true;
             if (bm.width == NP_COMPOSED_W && bm.height == NP_COMPOSED_H)
             {
@@ -311,14 +339,24 @@ static void draw_name(struct cflow *c, int row)
     vp.font = t->font_ui;
     if (row >= 0 && row < c->count)
     {
-        centred(&vp, lib_label(c->view, row, buf, sizeof(buf)));
+        if (c->lists)
+            ui_pl_label(ui_pl_flow_name(row), buf, sizeof(buf));
+        centred(&vp, c->lists ? buf
+                              : lib_label(c->view, row, buf, sizeof(buf)));
         vp.y += 19;
         vp.fg_pattern = t->list_fg_sub;
         vp.font = t->font_small;
-        centred(&vp, lib_sublabel(c->view, row, buf, sizeof(buf)));
+        if (!c->lists)
+            centred(&vp, lib_sublabel(c->view, row, buf, sizeof(buf)));
+        else if (ui_pl_flow_songs(row) >= 0)
+        {
+            snprintf(buf, sizeof(buf), str(LANG_IPODUI_N_SONGS),
+                     ui_pl_flow_songs(row));
+            centred(&vp, buf);
+        }
     }
     else
-        centred(&vp, str(LANG_IPODUI_MIX_NONE));
+        centred(&vp, str(LANG_IPODUI_NO_ALBUMS));
     lcd_set_viewport(NULL);
 }
 
@@ -454,13 +492,14 @@ static void reopen(struct cflow *c, int id, uint64_t key)
     if (c->view > 0)
         lib_close(c->view);
     c->gen = lib_generation();
-    c->view = lib_open(LIB_ALBUMS, &f);
-    c->count = c->view > 0 ? lib_count(c->view) : 0;
+    c->view = c->lists ? 0 : lib_open(LIB_ALBUMS, &f);
+    c->count = c->lists ? ui_pl_flow_count()
+               : c->view > 0 ? lib_count(c->view) : 0;
     c->state = FLOW;
     for (i = 0; i < TEX_MAX; i++)
         c->row[i] = NONE;
     n = id >= 0 && c->view > 0 ? lib_find(c->view, id) : NONE;
-    for (i = 0; key && i < c->count; i++)
+    for (i = 0; key && c->view > 0 && i < c->count; i++)
         if (lib_art_key(c->view, i) == key)
         {
             n = i;
@@ -469,18 +508,22 @@ static void reopen(struct cflow *c, int id, uint64_t key)
     c->at = MIN(MAX(n >= 0 ? n : c->at, 0), MAX(c->count - 1, 0));
     c->pos = c->at * CF_ONE;
     c->rough = true;
-    UPDATE_TRACE("cflow albums=%d at=%d", c->count, c->at);
+    UPDATE_TRACE("cflow %s=%d at=%d", c->lists ? "lists" : "albums",
+                 c->count, c->at);
 }
 
 static int cflow_enter(struct ui_screen *s, const void *arg)
 {
     struct cflow *c = ui_screen_alloc(s, sizeof(struct cflow));
+    bool lists = s->ops == &ui_plflow_screen;
     const struct mp3entry *id3 = audio_status() ? audio_current_track() : NULL;
 
-    (void)arg;
     if (!c)
         return -1;
-    s->title = str(LANG_IPODUI_COVER_FLOW);
+    c->lists = lists;
+    if (lists)
+        c->at = (int)(intptr_t)arg;
+    s->title = str(lists ? LANG_IPODUI_PLAYLISTS : LANG_IPODUI_COVER_FLOW);
     c->blank = SLOT_TEX - 1;            /* the first slot's last place */
     c->art_seq = artcache_commit_seq();
     reopen(c, last_id, id3 ? artcache_key_for_id3(id3) : 0);
@@ -493,6 +536,8 @@ static void cflow_leave(struct ui_screen *s)
 
     let_go(c);
     songs_close(c);
+    if (c->lists)
+        ui_pl_flow_left(c->at);
     if (c->view > 0)
     {
         last_id = lib_id(c->view, c->at);
@@ -596,7 +641,8 @@ static int cflow_tick(struct ui_screen *s)
         return ui_list_tick(&c->list);
     if (c->count == 0)
         return HZ;
-    last_id = lib_id(c->view, c->at);
+    if (!c->lists)
+        last_id = lib_id(c->view, c->at);
 
     if (c->pos != to)
     {
@@ -682,6 +728,16 @@ static enum ui_result flow_input(struct cflow *c, const struct ui_input *in)
     case UI_KEY_SELECT:
         if (c->count == 0 || (in->release && in->long_press))
             return UI_HANDLED;
+        if (c->lists)
+        {
+            char name[MAX_PATH];
+
+            /* copied out: playing allocates and yields */
+            strlcpy(name, ui_pl_flow_name(c->at), sizeof(name));
+            if (in->release)
+                ui_pl_play(name);
+            return UI_HANDLED;
+        }
         if (in->long_press)
         {
             struct ui_hold_arg a;
@@ -781,6 +837,17 @@ static enum ui_result cflow_input(struct ui_screen *s,
 
 const struct ui_screen_ops ui_coverflow_screen = {
     .name    = "coverflow",
+    .enter   = cflow_enter,
+    .leave   = cflow_leave,
+    .draw    = cflow_draw,
+    .input   = cflow_input,
+    .timeout = NULL,
+    .tick    = cflow_tick,
+};
+
+/* Over the list of playlists below it (playlists.c); arg: which, 0-based */
+const struct ui_screen_ops ui_plflow_screen = {
+    .name    = "plflow",
     .enter   = cflow_enter,
     .leave   = cflow_leave,
     .draw    = cflow_draw,

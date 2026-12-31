@@ -30462,3 +30462,88 @@
     ipodui: "Beste Wertung"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_X_SLEEP_SONG
+  desc: iPod UI shell, Sleep Timer: when the song that plays ends
+  user: core
+  <source>
+    *: none
+    ipodui: "End of Song"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ende des Titels"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ende des Titels"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_SLEEP_CHAPTER
+  desc: iPod UI shell, Sleep Timer: when the chapter that plays ends
+  user: core
+  <source>
+    *: none
+    ipodui: "End of Chapter"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ende des Kapitels"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ende des Kapitels"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_WARM
+  desc: iPod UI shell, Night Mode: amber text
+  user: core
+  <source>
+    *: none
+    ipodui: "Warm Colors"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Warme Farben"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Warme Farben"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_FORMAT
+  desc: iPod UI shell, Appearance: Now Playing shows the format and bit rate
+  user: core
+  <source>
+    *: none
+    ipodui: "Audio Format"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Audioformat"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Audioformat"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_ALBUMS
+  desc: iPod UI shell, Album Flow with nothing to show
+  user: core
+  <source>
+    *: none
+    ipodui: "No Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Keine Alben"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Keine Alben"
+  </voice>
+</phrase>

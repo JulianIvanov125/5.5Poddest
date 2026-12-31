@@ -26,7 +26,7 @@ Choose **Settings** on the main menu. For the ones you change most, press **Sele
 | **Clicker** | The small tick you feel and hear as you scroll. On or Off. |
 | **Date & Time** | Set the clock. |
 | **Sort By** | How lists such as artists and albums are ordered. |
-| **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. **Night Mode**: a dark theme, a low light and a silent wheel, always on or by the hours you set; your own settings come back in the morning. |
+| **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. **Night Mode**: a dark theme, a low light and a silent wheel, always on or by the hours you set; your own settings come back in the morning. Its **Warm Colors** make text amber on black. **Audio Format**: Now Playing says what is playing, such as AAC 256 kbps or FLAC 44.1 kHz. |
 | **Effects** | **Crossfeed** gives each ear a little of the other channel, which softens hard stereo on headphones. **Mono Audio** plays both channels in each ear. **Sound Check** evens out the volume by song, or by album, which keeps the difference between an album's own loud and quiet songs. **Song Speed** plays music from 50% to 200%; the pitch goes with it, as on a turntable. |
 | **Language** | Choose the language. |
 | **Legal** | Reads the licence notice again. |

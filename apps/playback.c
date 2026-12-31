@@ -3570,8 +3570,17 @@ static inline char* single_mode_get_id3_tag(struct mp3entry *id3)
     return NULL;
 }
 
+#ifdef HAVE_IPOD_UI
+volatile bool audio_stop_after XCORE_BSS;
+#endif
+
 static bool single_mode_do_pause(int id3_hid)
 {
+#ifdef HAVE_IPOD_UI
+    if (audio_stop_after && (skip_pending == TRACK_SKIP_AUTO
+                             || skip_pending == TRACK_SKIP_AUTO_NEW_PLAYLIST))
+        return true;
+#endif
     if (global_settings.single_mode != SINGLE_MODE_OFF && global_settings.party_mode == 0 &&
         ((skip_pending == TRACK_SKIP_AUTO) || (skip_pending == TRACK_SKIP_AUTO_NEW_PLAYLIST))) {
 
@@ -3664,6 +3673,9 @@ static void audio_finalise_track_change(void)
             iap_on_play_status(play_status);
             pcmbuf_pause(true);
             pause_on_track_change = false;
+#ifdef HAVE_IPOD_UI
+            audio_stop_after = false;
+#endif
         }
     }
     /* Sync the next track information */

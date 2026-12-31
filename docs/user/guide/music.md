@@ -97,6 +97,10 @@ Playlists that iTunes, Finder or the Music app synced to the player are there to
 
 Each playlist shows the cover of its first song and the number of its songs. To give it a picture of its own, put a BMP of 55 × 55 pixels, 24 bits, into the **Playlists** folder, named like the playlist: `Road trip.bmp`. In the name of a synced playlist, write `%3A` for a colon and `%3F` for a question mark.
 
+Hold **Select** on a playlist for **Album Flow** over your playlists: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.
+
+To fall asleep to music, choose **Extras › Alarms › Sleep Timer**. Its last row, **End of Song**, pauses when the song that plays ends; for an audiobook it is **End of Chapter**. The iPod sleeps a minute later.
+
 The same hold menu also has **Browse Album** and **Browse Artist**, to jump straight to the rest of that album or artist, and **Cancel**.
 
 ## Shuffle and repeat

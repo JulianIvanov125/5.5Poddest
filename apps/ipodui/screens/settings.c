@@ -415,6 +415,20 @@ static void act_night(void)
     changed();
 }
 
+static void act_warm(void)
+{
+    global_settings.ipodui_night_warm = !global_settings.ipodui_night_warm;
+    if (ui_night)
+        recolour();
+    changed();
+}
+
+static void act_format(void)
+{
+    global_settings.ipodui_format = !global_settings.ipodui_format;
+    changed();
+}
+
 static const char *hour_label(int i, char *buf, size_t len)
 {
     snprintf(buf, len, "%d:00", i);
@@ -714,6 +728,12 @@ static const char *cap_date(char *buf, size_t len)
     return str(LANG_IPODUI_SUNDAY + get_time()->tm_wday);
 }
 
+static const char *cap_format(char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return "";
+}
+
 static const char *cap_night(char *buf, size_t len)
 {
     (void)buf; (void)len;
@@ -721,6 +741,7 @@ static const char *cap_night(char *buf, size_t len)
 }
 
 static const struct set_tile
+    t_format   = { LANG_IPODUI_FORMAT, PANELART_SPEAKER, cap_format },
     t_night    = { LANG_IPODUI_NIGHT, PANELART_SUN, cap_night },
     t_shuffle  = { LANG_SHUFFLE, ART_SHUFFLE, cap_shuffle },
     t_repeat   = { LANG_REPEAT, PANELART_REPEAT, cap_repeat },
@@ -1113,9 +1134,10 @@ static struct ui_menu_item night_items[] = {
     VALUE(act_night, t_night),
     ROW(&choice_screen, &c_night_from, NULL, t_night),
     ROW(&choice_screen, &c_night_until, NULL, t_night),
+    VALUE(act_warm, t_night),
 };
 
-static char night_value[3][48];
+static char night_value[4][48];
 
 static struct ui_menu night_menu = {
     NULL, night_items, ARRAYLEN(night_items), true, false, night_refresh
@@ -1135,7 +1157,10 @@ static void night_refresh(void)
     snprintf(night_value[2], sizeof(night_value[2]), "%s%c%s",
              str(LANG_IPODUI_NIGHT_UNTIL), UI_VALUE_SEP,
              hour_label(night_until(), h, sizeof(h)));
-    for (i = 0; i < 3; i++)
+    snprintf(night_value[3], sizeof(night_value[3]), "%s%c%s",
+             str(LANG_IPODUI_NIGHT_WARM), UI_VALUE_SEP,
+             str(global_settings.ipodui_night_warm ? LANG_ON : LANG_OFF));
+    for (i = 0; i < 4; i++)
         night_items[i].label = night_value[i];
 }
 
@@ -1148,9 +1173,10 @@ static struct ui_menu_item look_items[] = {
     ROW(&choice_screen, &c_accent, NULL, t_accent),
     VALUE(act_cover, t_cover),
     ROW(&ui_menu_screen, &night_menu, NULL, t_night),
+    VALUE(act_format, t_format),
 };
 
-static char look_value[2][48];
+static char look_value[3][48];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1168,6 +1194,10 @@ static void look_refresh(void)
     look_items[1].label = str(LANG_IPODUI_ACCENT);
     look_items[2].label = look_value[1];
     look_items[3].label = str(LANG_IPODUI_NIGHT);
+    snprintf(look_value[2], sizeof(look_value[2]), "%s%c%s",
+             str(LANG_IPODUI_FORMAT), UI_VALUE_SEP,
+             str(global_settings.ipodui_format ? LANG_ON : LANG_OFF));
+    look_items[4].label = look_value[2];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */

@@ -60,12 +60,21 @@ extern const struct ui_screen_ops ui_history_screen;    /* Listening History */
  * or NULL for a new one */
 extern const struct ui_screen_ops ui_smart_screen;
 struct lib_smart;
+/* The playlists of the list below Album Flow (playlists.c), 0-based;
+ * ui_plflow_screen's arg is one of them. ui_pl_flow_key()
+ * may read the playlist; path: its own picture's file, or "" */
+int  ui_pl_flow_count(void);
+uint64_t ui_pl_flow_key(int i, char *path, size_t len);
+const char *ui_pl_flow_name(int i);     /* the file's name */
+int  ui_pl_flow_songs(int i);
+void ui_pl_flow_left(int i);
 #define UI_SMART_MAX 8
 int  ui_smart_count(void);
 int  ui_smart_changes(void);            /* counts the changes to them */
 const struct lib_smart *ui_smart_get(int i);
 const char *ui_smart_name(const struct lib_smart *m, char *buf, size_t len);
 extern const struct ui_screen_ops ui_coverflow_screen;
+extern const struct ui_screen_ops ui_plflow_screen;
 /* about.c (P11, U2b; the stub.c one before it), .name "about"; devmode
  * arms on this pointer (docs/phase8a-brief.md Revision 1 M6; hook H3
  * points the About row here) */

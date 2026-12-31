@@ -133,13 +133,13 @@ NP_STATIC_ASSERT(NP_STRIP_ROW_NEW_OFF + NP_STRIP_ROW_SIZE
 #define NP_BLK_GLYPHS_SIZE  2624    /* struct np_styles (2,578 B; asserted
                                        in nowplaying.c) */
 #define NP_BLK_TRACK_OFF    NP_ALIGN4(NP_BLK_GLYPHS_OFF + NP_BLK_GLYPHS_SIZE)
-#define NP_BLK_TRACK_SIZE   576     /* struct np_track (P6: + book, 528 B host) */
+#define NP_BLK_TRACK_SIZE   592     /* struct np_track (+ book, format) */
 #define NP_BLK_STATE_OFF    NP_ALIGN4(NP_BLK_TRACK_OFF + NP_BLK_TRACK_SIZE)
 #define NP_BLK_STATE_SIZE   256     /* struct np_state */
 #define NP_BAR_W            216     /* the longest bar (np_bar_span) */
 #define NP_BLK_TICKS_OFF    NP_ALIGN4(NP_BLK_STATE_OFF + NP_BLK_STATE_SIZE)
 #define NP_BLK_TICKS_SIZE   NP_ALIGN4((NP_BAR_W + 7) / 8)          /*     28 */
-#define NP_BLK_END          (NP_BLK_TICKS_OFF + NP_BLK_TICKS_SIZE)  /* 57,540 */
+#define NP_BLK_END          (NP_BLK_TICKS_OFF + NP_BLK_TICKS_SIZE)  /* 57,556 */
 /* + nowplaying.c's struct np_scr at NP_BLK_END rounded up to 8, asserted there
  * to end inside NP_BLK_SIZE (P11 geometry + glass-floor reflection:
  * 58,368 B, was 54,272; docs/hardware.md, orchestrator) */
