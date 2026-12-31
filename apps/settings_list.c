@@ -1319,13 +1319,16 @@ const struct settings_list settings[] = {
                 NULL, NULL, NULL),
     OFFON_SETTING(0, ipodui_sort_last, LANG_IPODUI_SORT_BY, false,
                   "ipodui sort by last", NULL),
-    /* 0 Off, 1..22 the presets, 23..25 the custom slots (#82) */
+    /* 0 Off, 1..22 the presets, 23..25 the custom slots (#82), 26 the
+     * 10 Bands EQ, 27 a file */
     INT_SETTING(0, ipodui_eq_preset, LANG_IPODUI_EQ, 0,
-                "ipodui eq preset", UNIT_INT, 0, 25, 1,
+                "ipodui eq preset", UNIT_INT, 0, 27, 1,
                 NULL, NULL, NULL),
     TEXT_SETTING(0, ipodui_eq_custom1, "ipodui eq custom 1", "", NULL, NULL),
     TEXT_SETTING(0, ipodui_eq_custom2, "ipodui eq custom 2", "", NULL, NULL),
     TEXT_SETTING(0, ipodui_eq_custom3, "ipodui eq custom 3", "", NULL, NULL),
+    TEXT_SETTING(0, ipodui_eq_ten, "ipodui eq ten", "", NULL, NULL),
+    TEXT_SETTING(0, ipodui_eq_file, "ipodui eq file", "", NULL, NULL),
     /* the first-boot notice's acknowledged build (ipodui/notice.h) */
     INT_SETTING(0, ipodui_notice_ack, LANG_IPODUI_LEGAL, 0,
                 "ipodui notice ack", UNIT_INT, 0, 0x7fffffff, 1,

@@ -271,6 +271,16 @@ for name, bgr in (("Accents & Symbols", b"\0\0\xf0"),
         f.write(rows)
 PY
 fi
+# "# needs: eq-file": an EQ of made-up values in /EQ, as AutoEq writes them
+rm -f "$SIMDISK/EQ/Test Headphones ParametricEQ.txt"
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*eq-file' "$script"; then
+    mkdir -p "$SIMDISK/EQ"
+    printf '%s\n' "Preamp: -6.0 dB" \
+        "Filter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70" \
+        "Filter 2: ON PK Fc 3000 Hz Gain -4.0 dB Q 2.00" \
+        "Filter 3: ON HSC Fc 10000 Hz Gain 3.0 dB Q 0.70" \
+        > "$SIMDISK/EQ/Test Headphones ParametricEQ.txt"
+fi
 # "# needs: usb-ident": an identity of no unit at all (the USB screen asks)
 rm -f "$SIMDISK/.rockbox/usbident.dat"
 if grep -qE '^#[[:space:]]*needs:.*usb-ident' "$script"; then

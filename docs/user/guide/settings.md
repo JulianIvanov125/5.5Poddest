@@ -20,7 +20,7 @@ Choose **Settings** on the main menu. Turn the wheel to pick a row; the right si
 | **Backlight** | How long the screen stays lit: Off, 2, 5, 10, 20 or 30 seconds, or Always On. |
 | **Brightness** | Turn the wheel to make the screen brighter or dimmer. |
 | **Audiobooks** | Playback speed: Slower, Normal or Faster. |
-| **EQ** | Choose a sound preset, or one of your own: **Custom 1** to **Custom 3**. To shape your own, open **Extras › Custom EQ**. While music plays at 88.2 kHz or higher, the presets pause. |
+| **EQ** | Choose a sound preset, or one of your own: **Custom 1** to **Custom 3**, **10 Bands**, or a file for your headphones (below). To shape your own, open **Extras › Custom EQ**. While music plays at 88.2 kHz or higher, the presets pause. |
 | **Sound Check** | Evens out loudness between songs. |
 | **Audiophile** | **Hi-Res** plays 88.2 and 96 kHz music at its own rate, after asking first and testing your player; **Hi-Res 128x** goes one step further at those rates, after its own test; **Stereo Width** makes the sound wider. Hi-Res and Hi-Res 128x are off until you turn them on. |
 | **Clicker** | The small tick you feel and hear as you scroll. On or Off. |
@@ -39,3 +39,11 @@ Video options are under **Videos › Settings** (see [Video](video.md)).
 When the backlight turns off, the screen switches to a plain black-and-white clock you can read in daylight, with a battery symbol and a play or pause mark. Press any button to wake it. After about a minute of that, the screen goes fully dark to save power.
 
 Sliding the **Hold** switch on locks the buttons.
+
+## Ten bands, and EQ files for headphones
+
+**Settings › EQ › 10 Bands** has a slider for each octave from 32 Hz to 16 kHz. The wheel picks one, **Select** takes it, and the wheel then sets its level. **Play** compares with the EQ off, and holding **Select** sets all of them to 0. You hear a change after a moment, when the sound already prepared has played.
+
+To use an EQ made for your headphones, make a folder named `EQ` on the iPod's disk and copy the file into it. [AutoEq](https://autoeq.app) has them for many models: choose **EqualizerAPO ParametricEq** there. The file then shows at the end of **Settings › EQ** under its name. Files need a name ending in `.txt`, at most 63 bytes long, and the first 48 are listed.
+
+These two run on the player's processor, not on its sound chip like the other presets, so they use more of the battery.

@@ -2197,6 +2197,7 @@ The ShellCJK fonts move to a sparse form (`firmware/export/font_sparse.h`, a Pro
 | `firmware/export/dac_ext.h` (shell header) | the new `dac_eq_set()` signature, `dac_set_limiter_allow()`, `dac_set_amute()`, `dac_stats` precut/make-up/limiter/amute | as above | shell-only header | n/a |
 | `firmware/drivers/audio/sdl.c` | the sim rides the precut and make-up on its software volume; limiter/AMUTE state | the sim's level is the device's outside the EQ's bands | `HAVE_IPOD_UI` | sim only |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui_eq_preset` 0..25 (was 0..22); `ipodui eq custom 1..3` text settings | #82 slots, stored in the export format | `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui_eq_preset` 0..27; `ipodui eq ten`, `ipodui eq file` text settings | The 10 Bands EQ and the files of `/EQ` (`apps/ipodui/eqfile_core.c`, `screens/eqten.c`), played by the DSP's EQ | `HAVE_IPOD_UI` | Yes |
 | `apps/SOURCES` | `ipodui/eqlab_core.c` moved from the devmode block to the `HAVE_IPOD_UI` block | Settings > EQ applies every curve through it | `HAVE_IPOD_UI` | Yes |
 
 Tests: `tests/eqlevel` (level plan vs a double-precision RBJ + BS.1770 reference; red run without make-up), `tests/dacosr/test_eqlev.c` (every register write's headroom, the summed trim, the Volume Limit cap, the limiter, AMUTE; four red runs). Reference: `docs/wm8758-reference/playback-path.md` 4.4 (corners at 44.1/88.2/96 kHz) and 5.1.

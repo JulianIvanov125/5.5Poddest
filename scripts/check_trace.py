@@ -2676,7 +2676,8 @@ def check_p15(lines, script, script_lines, ok, bad):
     -fade*); a selected rule that finds none of its lines FAILS. With the
     lines present, a rule always runs.
 
-      p15eq    `eq engine=hw|sw preset=<n> maxerr= precut=`: n in 0..25 (23..25 the custom slots: hw, maxerr 0);
+      p15eq    `eq engine=hw|sw preset=<n> maxerr= precut=`: n in 0..27 (23..25 the custom slots: hw, maxerr 0; 26, 27 10 Bands
+               and a file: sw, maxerr 0);
                Off (0) is sw with maxerr=0 precut=0; maxerr and precut
                equal the generated table (apps/ipodui/eq_hw_presets.c) for
                n >= 1; engine is hw iff maxerr <= 15 (EQ_HW_MAXERR; the
@@ -2764,9 +2765,14 @@ def check_p15(lines, script, script_lines, ok, bad):
                 if (eng, maxerr) != ('hw', 0) or not 0 <= precut <= 12:
                     errs.append('%s: a custom slot must be hw maxerr=0 '
                                 'precut 0..12' % where)
+            elif len(table) + 3 < n <= len(table) + 5:
+                # 10 Bands and a file of /EQ: always the software EQ
+                if (eng, maxerr) != ('sw', 0) or not 0 <= precut <= 24:
+                    errs.append('%s: 10 Bands or a file must be sw maxerr=0 '
+                                'precut 0..24' % where)
             elif not 0 <= n <= len(table):
                 errs.append('%s: preset %d outside 0..%d'
-                            % (where, n, len(table) + 3))
+                            % (where, n, len(table) + 5))
                 continue
             elif n == 0:
                 if (eng, maxerr, precut) != ('sw', 0, 0):

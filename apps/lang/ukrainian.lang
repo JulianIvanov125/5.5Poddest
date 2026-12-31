@@ -29011,3 +29011,20 @@
     ipodui: "Немає міксів"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_EQ_TEN
+  desc: iPod UI shell, Settings > EQ: the EQ with ten sliders
+  user: core
+  <source>
+    *: none
+    ipodui: "10 Bands"
+  </source>
+  <dest>
+    *: none
+    ipodui: "10 смуг"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "10 смуг"
+  </voice>
+</phrase>

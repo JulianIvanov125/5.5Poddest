@@ -29319,6 +29319,23 @@
     ipodui: "No Smart Mixes"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_EQ_TEN
+  desc: iPod UI shell, Settings > EQ: the EQ with ten sliders
+  user: core
+  <source>
+    *: none
+    ipodui: "10 Bands"
+  </source>
+  <dest>
+    *: none
+    ipodui: "10 Bands"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "10 Bands"
+  </voice>
+</phrase>
 # ----- END 0.9.0 package I -----
 #
 # ===== end of the 0.9.0 package blocks =====

@@ -262,6 +262,7 @@ ipodui/sleep.c
 ipodui/clockpol_core.c
 ipodui/clockpol.c
 #endif
+ipodui/eqfile_core.c            /* EQ files, the 10 Bands EQ */
 ipodui/eqlab_core.c             /* the EQ model: level plan, slots (#203, #82) */
 ipodui/eqtable_core.c           /* preset tables per rate family (#352) */
 #ifdef HAVE_IPOD_UI_DEVMODE
@@ -377,6 +378,7 @@ ipodui/screens/datetime.c
 ipodui/screens/brightness.c
 ipodui/screens/eq.c
 ipodui/screens/eqedit.c
+ipodui/screens/eqten.c
 ipodui/eq_hw_presets.c
 ipodui/volcurve.c
 ipodui/sc_hw.c

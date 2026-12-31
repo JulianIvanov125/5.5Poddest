@@ -287,17 +287,6 @@ static void act_ab_sort(void)
     changed();
 }
 
-/* EQ: the panel caption is the preset's name (Off, then the 22 presets;
- * eq.c writes ipodui_eq_preset). LANG_IPODUI_EQ_* are in preset order. */
-static int eq_cap_lang(void)
-{
-    int p = global_settings.ipodui_eq_preset;
-
-    if (p >= 23 && p <= 25)     /* #82: the custom slots (eq_custom.h) */
-        return LANG_IPODUI_EQ_CUSTOM_1 + (p - 23);
-    return (p >= 1 && p <= 22) ? LANG_IPODUI_EQ_ACOUSTIC + (p - 1) : LANG_OFF;
-}
-
 #ifdef IPODUI_AUDIOPHILE   /* 0.9.0 (ipodvideo.h scope switch) */
 /* Audiophile (#270): High Sample Rate is an inline On/Off that SELECT
  * flips. Off -> On runs the warning and the self-test first
@@ -435,10 +424,11 @@ CAPTION(volume, str(LANG_IPODUI_CAP_VOLUME_LIMIT))
 CAPTION(audiobooks, str(LANG_IPODUI_CAP_AB_MENU))   /* what it sets (owner) */
 CAPTION(ab_speed, str(speed_cap_lang()))
 /* #352: a preset paused at 88.2/96 kHz says so instead of its name */
-CAPTION(eq, str(global_settings.ipodui_eq_preset >= 1 &&
+CAPTION(eq, (global_settings.ipodui_eq_preset >= 1 &&
                 global_settings.ipodui_eq_preset <= 22 &&
-                ui_eq_presets_paused() ? LANG_IPODUI_EQ_HIRATE_PAUSE
-                                       : eq_cap_lang()))
+                ui_eq_presets_paused())
+               ? (const char *)str(LANG_IPODUI_EQ_HIRATE_PAUSE)
+               : ui_eq_name())
 CAPTION(sound_check, str(sound_check_on() ? LANG_IPODUI_CAP_SOUND_CHECK_ON :
                          LANG_IPODUI_CAP_SOUND_CHECK_OFF))
 CAPTION(clicker, str(clicker_cap_lang()))

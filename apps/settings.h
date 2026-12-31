@@ -764,7 +764,8 @@ struct user_settings
     unsigned char ipodui_clocks[24];
     /* Settings > Sort By: Last (sort names by last name) */
     bool ipodui_sort_last;
-    /* Settings > EQ: 0 Off, 1..22 the presets, 23..25 Custom 1-3 (eq.c) */
+    /* Settings > EQ: 0 Off, 1..22 the presets, 23..25 Custom 1-3,
+     * 26 10 Bands, 27 a file (eq.c) */
     int ipodui_eq_preset;
     /* #82: the custom EQ slots (ipodui_eq_preset 23..25), one line each in
      * the export format (ipodui/eqlab_core.h eqlab_format(), at most
@@ -772,6 +773,10 @@ struct user_settings
     unsigned char ipodui_eq_custom1[64];
     unsigned char ipodui_eq_custom2[64];
     unsigned char ipodui_eq_custom3[64];
+    /* ipodui_eq_preset 26, the 10 Bands EQ, and 27, the file in /EQ of
+     * that name (ipodui/eqfile_core.h) */
+    unsigned char ipodui_eq_ten[48];
+    unsigned char ipodui_eq_file[64];
     /* About page 3 (hidden; set in config.cfg; an empty one is hidden) */
     unsigned char ipodui_serial[17];
     unsigned char ipodui_model[17];

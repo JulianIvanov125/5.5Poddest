@@ -44,6 +44,11 @@
  * Custom slots (#82, eq_custom.h): ipodui_eq_preset 23..25 after the 22
  * presets, stored as text lines (eqlab_format()); always on the codec.
  *
+ * 10 Bands and the files of /EQ (eq_custom.h EQ_TEN, EQ_FILE) follow the
+ * slots. They are the software EQ's ten bands as they are, so they play at
+ * every rate and the codec's EQ stays off. The list reads the folder when it
+ * opens; a file is read when it is chosen, at boot and after an editor.
+ *
  * Battery: Rockbox's EQ already skips zero-gain bands
  * (lib/rbcodec/dsp/eq.c dsp_set_eq_coefs(): a band with gain 0 leaves the
  * enabled mask), and with every band at 0 the EQ stage is deactivated:
@@ -80,13 +85,17 @@
 #include "ipodui/eqlab_core.h"
 #include "ipodui/eq_custom.h"
 #include "ipodui/eqtable_core.h"
-#ifdef HAVE_HIRATE_OUT
+#include "ipodui/eqfile_core.h"
+#include "ipodui/uilog.h"
 #include "file.h"
+#include "dir.h"
+#include "misc.h"               /* read_line */
+#include "strcasecmp.h"
+#ifdef HAVE_HIRATE_OUT
 #include "core_alloc.h"
 #include "rbpaths.h"
 #include "pcm_mixer.h"
 #include "audio.h"
-#include "ipodui/uilog.h"
 #endif
 
 #ifndef IPODUI_HW_EQ
@@ -142,7 +151,6 @@ static const struct eq_preset presets[] = {
     EQP(VOCAL_BOOSTER,  -15, -30, -30,  15,  38,  38,  30,  15,   0, -15),
 };
 #define PRESETS ((int)ARRAYLEN(presets))
-#define EQ_VALUES (PRESETS + 1 + EQ_CUSTOM_SLOTS)   /* Off, presets, slots */
 _Static_assert(EQ_CUSTOM_FIRST == 22 + 1, "eq_custom.h: slots follow the presets");
 _Static_assert(sizeof(global_settings.ipodui_eq_custom1) == EQLAB_TEXT_LEN,
                "settings.h: a slot's line is EQLAB_TEXT_LEN");
@@ -159,7 +167,74 @@ static const short eq_hz[10] = { 32, 64, 125, 250, 500, 1000, 2000, 4000,
 static int eq_get(void)
 {
     int v = global_settings.ipodui_eq_preset;
-    return (v >= 0 && v < EQ_VALUES) ? v : 0;
+    return (v >= 0 && v <= EQ_FILE) ? v : 0;
+}
+
+/* -- 10 Bands and the files ---------------------------------------------- */
+_Static_assert(EQ_TEN == EQ_CUSTOM_FIRST + EQ_CUSTOM_SLOTS
+               && EQ_FILE == EQ_TEN + 1, "eq_custom.h: after the slots");
+_Static_assert(sizeof(global_settings.ipodui_eq_ten) == EQTEN_TEXT_LEN,
+               "settings.h: the 10 Bands EQ's text");
+#define EQ_FILES    48
+#define EQ_NAME_LEN sizeof(global_settings.ipodui_eq_file)
+static char eq_files[EQ_FILES][EQ_NAME_LEN];
+static int eq_nfiles;
+
+static void eq_files_read(void)
+{
+    DIR *d = opendir(EQ_FILES_DIR);
+    struct dirent *e;
+    int i, left_out = 0;
+
+    eq_nfiles = 0;
+    while (d && (e = readdir(d)))
+    {
+        const char *s = e->d_name;
+        size_t n = strlen(s);
+
+        if (s[0] == '.' || n < 5 || strcasecmp(s + n - 4, ".txt"))
+            continue;
+        if (eq_nfiles == EQ_FILES || n >= EQ_NAME_LEN)
+        {
+            left_out++;
+            continue;
+        }
+        for (i = eq_nfiles++; i && strcasecmp(eq_files[i - 1], s) > 0; i--)
+            memcpy(eq_files[i], eq_files[i - 1], EQ_NAME_LEN);
+        memcpy(eq_files[i], s, n + 1);
+    }
+    if (d)
+        closedir(d);
+    if (left_out)
+        ui_log("eq", "files n=%d left out=%d", eq_nfiles, left_out);
+}
+
+/* the chosen file's bands; false: it isn't there or has no filter */
+static bool eq_file_load(struct eqfile *f)
+{
+    const char *name = (const char *)global_settings.ipodui_eq_file;
+    char line[128];
+    bool ok;
+    int fd;
+
+    eqfile_start(f);
+    snprintf(line, sizeof(line), EQ_FILES_DIR "/%s", name);
+    fd = name[0] ? open(line, O_RDONLY) : -1;
+    if (fd >= 0)
+    {
+        while (read_line(fd, line, sizeof(line)) > 0)
+            eqfile_line(f, line);
+        close(fd);
+    }
+    ok = eqfile_end(f);
+    ui_log("eq", "file fd=%d bands=%d left out=%d precut=%d", fd >= 0,
+           f->bands, f->left_out, f->precut);
+    return ok;
+}
+
+void ui_eq_ten_get(signed char *gain)
+{
+    eqten_parse((const char *)global_settings.ipodui_eq_ten, gain);
 }
 
 static bool eq_is_custom(int v)
@@ -339,9 +414,10 @@ static void eq_hw_apply(const struct dac_eq_band *band)
 static bool eq_is_hw(int v)
 {
 #if EQ_HW_MAXERR >= 255
-    return IPODUI_HW_EQ && v > 0;   /* every preset on the codec (owner) */
+    /* every preset on the codec (owner) */
+    return IPODUI_HW_EQ && v > 0 && v < EQ_TEN;
 #else
-    return IPODUI_HW_EQ && v > 0 && (eq_is_custom(v) ||
+    return IPODUI_HW_EQ && v > 0 && v < EQ_TEN && (eq_is_custom(v) ||
            eq_hw_presets[v - 1].maxerr <= EQ_HW_MAXERR);
 #endif
 }
@@ -387,6 +463,33 @@ static void eq_apply_preset(int v)
     global_settings.eq_enabled = v != 0 && !hw && v <= PRESETS;
     global_settings.eq_precut = global_settings.eq_enabled ?
                                 sw->precut : 0;
+    if (v == EQ_TEN)
+    {
+        signed char gain[EQ_NUM_BANDS];
+
+        ui_eq_ten_get(gain);
+        for (i = 0; i < EQ_NUM_BANDS; i++)
+        {
+            struct eq_band_setting *b = &global_settings.eq_band_settings[i];
+
+            b->q = i == 0 || i == EQ_NUM_BANDS - 1 ? 7 : 14;    /* an octave */
+            b->gain = gain[i] * 10;
+            global_settings.eq_precut = MAX(b->gain,
+                                            (int)global_settings.eq_precut);
+        }
+        global_settings.eq_enabled = true;
+    }
+    else if (v == EQ_FILE)
+    {
+        struct eqfile f;
+
+        if (eq_file_load(&f))
+        {
+            memcpy(global_settings.eq_band_settings, f.band, sizeof(f.band));
+            global_settings.eq_precut = f.precut;
+            global_settings.eq_enabled = true;
+        }
+    }
     /* P19 ucop-fix2: the DSP's whole EQ set in one call on the CPU (the
      * codec never sees half a set; audio_out.h) */
     ui_eq_dsp_set(global_settings.eq_band_settings, EQ_NUM_BANDS,
@@ -418,12 +521,13 @@ static void eq_trace_engine(int v)
     bool hw = eq_is_hw(v);
     int k = (v > 0 && v <= PRESETS ? v : 1) - 1;  /* clamped: Off logs
                                                    * zeros, a slot 0 */
-    int maxerr = v && !eq_is_custom(v) ? eq_hw_presets[k].maxerr : 0;
+    int maxerr = v && v <= PRESETS ? eq_hw_presets[k].maxerr : 0;
     struct dac_stats st;
     int precut;
 
     dac_get_stats(&st);
-    precut = !v ? 0 : hw ? st.precut_db : (presets[k].precut + 9) / 10;
+    precut = !v ? 0 : hw ? st.precut_db
+                          : ((int)global_settings.eq_precut + 9) / 10;
 
     UPDATE_TRACE("eq engine=%s preset=%d maxerr=%d precut=%d",
                  hw ? "hw" : "sw", v, maxerr, precut);
@@ -482,8 +586,13 @@ bool ui_eq_presets_paused(void)
 #endif
 }
 
-static int eq_set(int idx)
+static int eq_set(int row)
 {
+    int idx = MIN(row, EQ_FILE);
+
+    if (idx == EQ_FILE)
+        memcpy(global_settings.ipodui_eq_file, eq_files[row - EQ_FILE],
+               EQ_NAME_LEN);
     global_settings.ipodui_eq_preset = idx;
     eq_apply_preset(idx);
     fe_settings_save();
@@ -497,12 +606,32 @@ static int eq_set(int idx)
         ui_eqedit_open(idx - EQ_CUSTOM_FIRST);
         return 0;
     }
+    if (idx == EQ_TEN)
+    {
+        ui_eqten_open();
+        return 0;
+    }
     return 1;
 }
 
+/* the list's rows: the values below EQ_FILE, then the files. Counted once,
+ * as the list opens. */
 static int eq_count(void)
 {
-    return EQ_VALUES;
+    eq_files_read();
+    return EQ_FILE + eq_nfiles;
+}
+
+static int eq_row(void)
+{
+    int i, v = eq_get();
+
+    if (v < EQ_FILE)
+        return v;
+    for (i = 0; i < eq_nfiles; i++)
+        if (!strcmp(eq_files[i], (char *)global_settings.ipodui_eq_file))
+            return EQ_FILE + i;
+    return 0;                           /* the file is gone */
 }
 
 const char *ui_eq_custom_name(int slot)
@@ -512,7 +641,13 @@ const char *ui_eq_custom_name(int slot)
 
 static const char *eq_label(int idx, char *buf, size_t len)
 {
-    (void)buf; (void)len;
+    if (idx >= EQ_FILE && idx < EQ_FILE + eq_nfiles)
+    {
+        eqfile_shown(eq_files[idx - EQ_FILE], buf, len);
+        return buf;
+    }
+    if (idx == EQ_TEN)
+        return str(LANG_IPODUI_EQ_TEN);
     if (eq_is_custom(idx))
         return ui_eq_custom_name(idx - EQ_CUSTOM_FIRST);
     return str(idx > 0 && idx <= PRESETS ? presets[idx - 1].lang : LANG_OFF);
@@ -546,6 +681,13 @@ void ui_eq_live(const struct dac_eq_band *b)
     eq_apply_preset(eq_get());
 }
 
+void ui_eq_ten_set(const signed char *gain)
+{
+    eqten_format(gain, (char *)global_settings.ipodui_eq_ten, EQTEN_TEXT_LEN);
+    if (eq_get() == EQ_TEN)
+        eq_apply_preset(EQ_TEN);
+}
+
 void ui_eq_custom_select(int slot)
 {
     if (slot >= 0 && slot < EQ_CUSTOM_SLOTS)
@@ -554,7 +696,13 @@ void ui_eq_custom_select(int slot)
 
 const char *ui_eq_name(void)
 {
-    return eq_label(eq_get(), NULL, 0);
+    static char name[EQ_NAME_LEN];
+
+    if (eq_get() != EQ_FILE)
+        return eq_label(eq_get(), NULL, 0);
+    eqfile_shown((const char *)global_settings.ipodui_eq_file, name,
+                 sizeof(name));
+    return name;
 }
 
 /* the tile's caption: the highlighted row's name, or for a preset while
@@ -567,7 +715,7 @@ static const char *eq_caption(int idx, char *buf, size_t len)
 }
 
 static const struct ui_vlist eq_list = {
-    LANG_IPODUI_EQ, PANELART_EQ, eq_count, eq_get, eq_set, eq_label,
+    LANG_IPODUI_EQ, PANELART_EQ, eq_count, eq_row, eq_set, eq_label,
     eq_caption };
 
 UI_VLIST_SCREEN(ui_eq_screen, "eq", &eq_list);
