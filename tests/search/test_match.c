@@ -95,6 +95,29 @@ static void finds(const char *query, const char *const *want, int n)
         finds(q, w_, (int)(sizeof(w_) / sizeof(w_[0]))); \
     } while (0)
 
+/* The letters 'hay' goes on with after query 'q' ('word': a new word) are
+ * exactly those of 'want', in the strip's order */
+static void next_is(const char *q, const char *hay, bool word,
+                    const char *want)
+{
+    struct srch_query sq;
+    struct srch_set set;
+    char got[SRCH_ALPHABET_N * 2 + 1] = "", c[3];
+    int i;
+
+    memset(&set, 0, sizeof(set));
+    srch_fold_query(q, &sq);
+    srch_next(hay, &sq, word, &set);
+    for (i = 0; i < SRCH_ALPHABET_N; i++)
+        if (srch_has(&set, i))
+        {
+            srch_letter_utf8(i, c);
+            strcat(got, c);
+        }
+    CHECK(!strcmp(got, want), "next \"%s\" in \"%s\": %s, not %s", q, hay,
+          got, want);
+}
+
 int main(void)
 {
     struct srch_query a, b;
@@ -199,6 +222,42 @@ int main(void)
     srch_fold_query("", &a);
     srch_fold_query("h", &b);
     CHECK(!srch_extends(&a, &b), "empty -> h");
+
+    /* the strip's letters: each to UTF-8 and back, either case */
+    {
+        int i;
+
+        for (i = 0; i < SRCH_ALPHABET_N; i++)
+        {
+            char c[3];
+            const char *p = c;
+            int n = srch_letter_utf8(i, c);
+
+            CHECK((int)strlen(c) == n && srch_letter_at(&p) == i
+                  && p == c + n, "letter %d", i);
+        }
+    }
+    {
+        const char *p = "Ґ";
+        CHECK(srch_letter_at(&p) == SRCH_LATIN_N + 4 && !*p, "capital");
+        p = "語";
+        CHECK(srch_letter_at(&p) == -1, "not a letter of the strip");
+    }
+    next_is("", "Hello, Big World 7", false, "bhw7");
+    next_is("h", "Hello Big Hat", false, "ae");
+    next_is("hello", "Hello World", false, "");
+    next_is("hello ", "Hello World of", true, "ow");
+    next_is("hello w", "Hello World", false, "o");
+    next_is("w h", "Hello World", false, "");
+    next_is("big h", "Hot Big Hello", false, "e");
+    next_is("", "Океан Ельзи", false, "ео");
+    next_is("ок", "Океан Ельзи", false, "е");
+    next_is("океан ", "Океан Ельзи", true, "е");
+    next_is("х", "Ґава, Їжак - Хата", false, "а");
+    next_is("s", "Straße", false, "t");
+    next_is("stras", "Straße", false, "s");
+    next_is("e", "Élan", false, "l");
+    next_is("a", "語 Abc", false, "b");
 
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

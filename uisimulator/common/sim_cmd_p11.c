@@ -128,37 +128,39 @@ static void p11_wheel(int n)
 static void type_chars(char *s, int lineno)
 {
     p11_unesc(s);
-    for (; *s; s++)
+    while (*s)
     {
-        int c = tolower((unsigned char)*s), pos, want;
-        const char *at;
+        const char *at = s;
+        int c = (unsigned char)*s, want, steps;
 
         if (c == ' ')
         {
             p11_key(SDLK_RIGHT);            /* NEXT: a space */
+            s++;
             continue;
         }
         if (c == '<')
         {
             p11_key(SDLK_LEFT);             /* PREV: delete */
+            s++;
             continue;
         }
-        at = strchr(SRCH_ALPHABET, c);
-        pos = ui_search_strip_pos();
-        if (!at || pos < 0)
+        want = srch_letter_at(&at);
+        s = (char *)at;
+        steps = want < 0 ? SRCH_NO_LETTER : ui_search_strip_steps(want);
+        if (steps == SRCH_NO_LETTER)
         {
-            fprintf(stderr, "sim_script:%d: expect_type failed at '%c' "
-                    "(%s)\n", lineno, *s, at ? "no letter strip"
-                                             : "not in the alphabet");
+            fprintf(stderr, "sim_script:%d: expect_type failed at 0x%02x "
+                    "(%s)\n", lineno, c, ui_search_strip_pos() < 0
+                    ? "no letter strip" : "not among the letters");
             return;
         }
-        want = (int)(at - SRCH_ALPHABET);
-        if (want != pos)
-            p11_wheel(want - pos);
+        if (steps)
+            p11_wheel(steps);
         if (ui_search_strip_pos() != want)
         {
-            fprintf(stderr, "sim_script:%d: expect_type failed at '%c' "
-                    "(box on %d, want %d)\n", lineno, *s,
+            fprintf(stderr, "sim_script:%d: expect_type failed at 0x%02x "
+                    "(box on %d, want %d)\n", lineno, c,
                     ui_search_strip_pos(), want);
             return;
         }

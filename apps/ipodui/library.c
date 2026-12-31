@@ -6876,6 +6876,8 @@ struct srch_run {
     const struct srch_query *q;
     bool (*cancel)(void);
     int gen, steps, yields;
+    struct srch_set *letters;   /* collects them instead of matching */
+    bool word;
 };
 
 /* Every YIELD_EVERY entries: a yield; false to abort (a new key, or the
@@ -6932,6 +6934,11 @@ static int srch_advance(struct srch_run *r, struct srch_src *s)
                 continue;
             kind = (flag & TAGCACHE_UI_PODCAST) ? SRCH_EPISODE : SRCH_SONG;
         }
+        if (r->letters)
+        {
+            srch_next(label, r->q, r->word, r->letters);
+            continue;
+        }
         if (!srch_match(label, r->q))
             continue;
         s->head = idx;
@@ -6964,6 +6971,33 @@ static void srch_finish(int h, int n)
     slots[h - 1].count = n;
 }
 
+/* The sources from their starts, in tie order: artists, albums, titles,
+ * books */
+static void srch_sources(struct srch_src src[SRCH_GROUPS + 1])
+{
+    struct srows *sr = srows_get();
+    uint32_t start = 0;
+    int i, k;
+
+    memset(src, 0, (SRCH_GROUPS + 1) * sizeof(*src));
+    for (i = 0, k = 0; i < SRCH_GROUPS + 1; i++)
+    {
+        struct srch_src *s = &src[i];
+
+        s->live = 1;
+        if (i == 2)
+        {
+            s->g = -1;          /* the title walk */
+            continue;
+        }
+        s->g = k;
+        s->pos = start;
+        s->end = start + (sr ? sr->n[k] : 0);
+        start = s->end;
+        k++;
+    }
+}
+
 /* Rebuilds the result view from every source. Returns its rows, or < 0
  * (-1 aborted, -2 no memory). */
 static int srch_build(struct srch_run *r, int *counts, bool *capped)
@@ -6972,7 +7006,6 @@ static int srch_build(struct srch_run *r, int *counts, bool *capped)
     struct srows *sr = srows_get();
     size_t want, room;
     int h, cap, n = 0, i, k;
-    uint32_t start = 0;
 
     if (srch.view_h > 0)
         slot_free(srch.view_h);
@@ -6997,24 +7030,7 @@ static int srch_build(struct srch_run *r, int *counts, bool *capped)
     cap = (want - sizeof(struct view) - sizeof(struct subcache))
           / sizeof(int32_t);
 
-    /* sources, in tie order: artists, albums, titles, books */
-    memset(src, 0, sizeof(src));
-    for (i = 0, k = 0; i < SRCH_GROUPS + 1; i++)
-    {
-        struct srch_src *s = &src[i];
-
-        s->live = 1;
-        if (i == 2)
-        {
-            s->g = -1;          /* the title walk */
-            continue;
-        }
-        s->g = k;
-        s->pos = start;
-        s->end = start + (sr ? sr->n[k] : 0);
-        start = s->end;
-        k++;
-    }
+    srch_sources(src);
     for (i = 0; r->q->len && i < SRCH_GROUPS + 1; i++)
         if (srch_advance(r, &src[i]) < 0)
             goto abort;
@@ -7130,6 +7146,56 @@ int lib_search(const struct srch_query *q, int view, bool *capped,
 {
     struct tagcache_context *held = tagcache_context_acquire();
     int result = lib_search_held(q, view, capped, cancel);
+    tagcache_context_release(held);
+    return result;
+}
+
+static int lib_search_letters_held(const struct srch_query *q, bool word,
+                                   int view, struct srch_set *set,
+                                   bool (*cancel)(void))
+{
+    struct srch_src src[SRCH_GROUPS + 1];
+    struct srch_run r;
+    int i, n;
+
+    memset(set, 0, sizeof(*set));
+    if (tagcache_ui_count() < 0 || srch.gen != tagcache_ui_generation())
+        return -1;
+    memset(&r, 0, sizeof(r));
+    r.q = q;
+    r.cancel = cancel;
+    r.gen = srch.gen;
+    r.letters = set;
+    r.word = word;
+    if (q->len && view > 0 && view == srch.view_h && get_view(view)
+        && !srch.capped)
+    {
+        n = slots[view - 1].count;
+        for (i = 0; i < n; i++)
+        {
+            if (!srch_step(&r))
+                return -1;
+            srch_next(search_label((uint32_t)get_view(view)->rows[i]), q,
+                      word, set);
+        }
+        return 0;
+    }
+    srch_sources(src);
+    for (i = 0; i < SRCH_GROUPS + 1; i++)
+        if (srch_advance(&r, &src[i]) < 0)
+            return -1;
+    return 0;
+}
+
+int lib_search_letters(const struct srch_query *q, bool word, int view,
+                       struct srch_set *set, bool (*cancel)(void))
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int result;
+
+    cpu_boost(true);
+    result = lib_search_letters_held(q, word, view, set, cancel);
+    cpu_boost(false);
     tagcache_context_release(held);
     return result;
 }

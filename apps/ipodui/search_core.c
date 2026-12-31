@@ -364,3 +364,116 @@ at0:
         p++;
     }
 }
+
+/* -- the strip's letters ------------------------------------------------- */
+
+/* The Cyrillic letters in the strip's order, less 0x400 */
+static const uint8_t cyr[SRCH_CYR_N] = {
+    0x30, 0x31, 0x32, 0x33, 0x91, 0x34, 0x35, 0x51, 0x54, 0x36, 0x37, 0x38,
+    0x56, 0x57, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42,
+    0x43, 0x5e, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d,
+    0x4e, 0x4f
+};
+
+int srch_letter_utf8(int i, char out[3])
+{
+    unsigned u;
+
+    out[1] = out[2] = '\0';
+    if (i < SRCH_LATIN_N)
+        out[0] = 'a' + i;
+    else if (i >= SRCH_LATIN_N + SRCH_CYR_N)
+        out[0] = '0' + i - SRCH_LATIN_N - SRCH_CYR_N;
+    else
+    {
+        u = cyr[i - SRCH_LATIN_N];
+        out[0] = (char)(0xd0 | (u >> 6));
+        out[1] = (char)(0x80 | (u & 0x3f));
+        return 2;
+    }
+    return 1;
+}
+
+/* The place of a folded character of n bytes, or -1 */
+static int letter_of(const unsigned char *f, int n)
+{
+    int i;
+
+    if (f[0] >= 'a' && f[0] <= 'z')
+        return f[0] - 'a';
+    if (f[0] >= '0' && f[0] <= '9')
+        return SRCH_LATIN_N + SRCH_CYR_N + f[0] - '0';
+    if (n == 2 && f[0] >= 0xd0 && f[0] <= 0xd3)
+        for (i = 0; i < SRCH_CYR_N; i++)
+            if (cyr[i] == (((f[0] & 3u) << 6) | (f[1] & 0x3f)))
+                return SRCH_LATIN_N + i;
+    return -1;
+}
+
+int srch_letter_at(const char **utf8)
+{
+    const unsigned char *p = (const unsigned char *)*utf8;
+    unsigned char f[4];
+    int n = fold_char(&p, f);
+
+    *utf8 = (const char *)p;
+    return n > 0 ? letter_of(f, n) : -1;
+}
+
+/* The letter after the word w where the text at 'at' starts with it */
+static void next_at(const unsigned char *at, const unsigned char *w, int len,
+                    struct srch_set *set)
+{
+    unsigned char f[4];
+    int i = 0, j, k;
+
+    while ((k = fold_char(&at, f)) > 0)
+        for (j = 0; j < k; j++, i++)
+        {
+            if (i == len)
+            {
+                /* a fold of two letters goes on with its second alone */
+                k = letter_of(f + j, f[j] < 0x80 ? 1 : k - j);
+                if (k >= 0)
+                    set->w[k >> 5] |= 1u << (k & 31);
+                return;
+            }
+            if (f[j] != w[i])
+                return;
+        }
+}
+
+void srch_next(const char *text, const struct srch_query *q, bool word,
+               struct srch_set *set)
+{
+    const unsigned char *hay = (const unsigned char *)text, *p = hay, *end;
+    const unsigned char *w = (const unsigned char *)q->folded;
+    unsigned char f[4];
+    int len = q->len, wl;
+    bool start;
+
+    if (!hay)
+        return;
+    for (;;)
+    {
+        while (len > 0 && w[0] == SEP)
+            w++, len--;
+        for (wl = 0; wl < len && w[wl] != SEP; wl++)
+            ;
+        if (!wl || (wl == len && !word))
+            break;                      /* the last word, or a new one */
+        while (*p && !(word_start(hay, p) && word_at(p, w, wl, &end)))
+            fold_char(&p, f);
+        if (!*p)
+            return;
+        p = end;
+        w += wl;
+        len -= wl;
+    }
+    for (start = word_start(hay, p); *p; start = f[0] == SEP)
+    {
+        if (start)
+            next_at(p, w, wl, set);
+        fold_char(&p, f);
+    }
+}

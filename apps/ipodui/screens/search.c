@@ -34,15 +34,15 @@
  *              (⚠️ S6: the alphabetical tail is missing; we never cap
  *              silently)
  * Over the list, near the bottom, a dark rounded strip: a white text
- * field (what was typed and a cursor) and the letters A-Z then 0-9
- * (SRCH_ALPHABET, ⚠️ S3), the current one in a blue rounded box; the
+ * field (what was typed and a cursor) and the letters A-Z, Cyrillic, then
+ * 0-9 (⚠️ S3), only those a title goes on with, the current one in a blue rounded box; the
  * letters scroll so the box stays in view, a letter cut at the right end.
  * No list row is highlighted while the strip shows.
  *
  * Keys, strip showing: the wheel moves the box (clamped, no wrap);
  * SELECT enters the letter; NEXT adds a space; PREV deletes the last
- * character; MENU hides the strip (the full result list, the first result
- * selected). Strip hidden: an ordinary list; SELECT on the top row or on
+ * character; MENU or PLAY hides the strip (the full result list, the first
+ * result selected), as SELECT when no letter is left. Strip hidden: an ordinary list; SELECT on the top row or on
  * "More..." brings the strip back; SELECT on a result opens it (an
  * artist's albums, an album's songs, a book's page) or plays it (a song,
  * an episode from its kind's rows, a playlist file); holding SELECT on a
@@ -87,8 +87,11 @@
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/holdmenu.h"
 #include "ipodui/srchletters.h"
-_Static_assert(ARRAYLEN(srl_w) == SRCH_ALPHABET_N,
-               "srchletters.h: one glyph per SRCH_ALPHABET letter");
+#include "ipodui/srchcyr.h"
+_Static_assert(ARRAYLEN(srl_w) == SRCH_LATIN_N + 10,
+               "srchletters.h: one glyph per letter and figure");
+_Static_assert(ARRAYLEN(src_w) == SRCH_CYR_N,
+               "srchcyr.h: one glyph per Cyrillic letter");
 
 /* The anti-aliased font path's blit (firmware/drivers/lcd-color-common.c;
  * the core exports it, lcd.h leaves it out): 4-bit alpha 'src' (Rockbox's
@@ -164,6 +167,10 @@ struct search {
     bool updating;              /* the library is being built */
     bool letters_only;          /* the pending band is the letters' */
     unsigned char pos, first;   /* boxed letter; first letter drawn */
+    bool letters_due;           /* 'letters' waits for the library */
+    bool base_ok;               /* 'base' is this generation's */
+    struct srch_set letters;    /* those shown */
+    struct srch_set base;       /* those of an empty query */
     unsigned char len;          /* typed bytes */
     unsigned char npl;          /* matching playlists (plm[]) */
     unsigned char pln;          /* playlists read */
@@ -397,12 +404,41 @@ static void round_rect(int x, int y, int w, int h, int rad,
     lcd_set_drawmode(DRMODE_SOLID);
 }
 
+/* Letter k's place in the Latin atlas, or -1: a Cyrillic one */
+static int latin_cell(int k)
+{
+    return k < SRCH_LATIN_N ? k
+           : k < SRCH_LATIN_N + SRCH_CYR_N ? -1 : k - SRCH_CYR_N;
+}
+
+static int letter_w(int k)
+{
+    int c = latin_cell(k);
+
+    return c < 0 ? src_w[k - SRCH_LATIN_N] : srl_w[c];
+}
+
+/* The letter shown after k in the direction of 'step' (+1, -1), or -1 */
+static int letter_by(const struct search *r, int k, int step)
+{
+    for (k += step; k >= 0 && k < SRCH_ALPHABET_N; k += step)
+        if (srch_has(&r->letters, k))
+            return k;
+    return -1;
+}
+
+static bool have_letter(const struct search *r)
+{
+    return srch_has(&r->letters, r->pos);
+}
+
 static int letter_x(const struct search *r, int k)
 {
     int x = LET_X0, j;
 
     for (j = r->first; j < k; j++)
-        x += srl_w[j] + LET_TRACK;
+        if (srch_has(&r->letters, j))
+            x += letter_w(j) + LET_TRACK;
     return x;
 }
 
@@ -412,8 +448,22 @@ static void follow(struct search *r)
     if (r->pos < r->first)
         r->first = r->pos;
     while (r->first < r->pos
-           && letter_x(r, r->pos) + srl_w[r->pos] + BOX_PAD > LET_CLIP1)
+           && letter_x(r, r->pos) + letter_w(r->pos) + BOX_PAD > LET_CLIP1)
         r->first++;
+}
+
+/* The box on a letter shown: where it was, or the next one, or the last */
+static void letters_changed(struct search *r)
+{
+    int k = r->pos;
+
+    if (!have_letter(r) && (k = letter_by(r, r->pos, 1)) < 0
+        && (k = letter_by(r, r->pos, -1)) < 0)
+        k = 0;                          /* none at all */
+    r->pos = k;
+    r->first = 0;
+    follow(r);
+    ui_invalidate_band(STRIP_Y, STRIP_H);
 }
 
 /* A viewport of x .. x + w over the LCD rows [y0, y1): what is drawn in it
@@ -441,7 +491,7 @@ static void draw_letters(const struct search *r, int y0, int y1)
 {
     unsigned short col[BOX_H];
     struct viewport vp;
-    int i, k, x, ty = LET_BASE - SRL_CAP - y0;
+    int i, k, c, x, ty = LET_BASE - y0;
 
     band_vp(&vp, LET_CLIP0, LET_CLIP1 - LET_CLIP0, y0, y1);
     for (i = 1; i < STRIP_H - 1; i++)
@@ -451,8 +501,9 @@ static void draw_letters(const struct search *r, int y0, int y1)
     }
     for (i = 0; i < BOX_H; i++)
         col[i] = ui_paint_selection_row(i, BOX_H);
-    round_rect(letter_x(r, r->pos) - LET_CLIP0 - BOX_PAD, BOX_Y - y0,
-               srl_w[r->pos] + 2 * BOX_PAD, BOX_H, 3, corner3, col);
+    if (have_letter(r))
+        round_rect(letter_x(r, r->pos) - LET_CLIP0 - BOX_PAD, BOX_Y - y0,
+                   letter_w(r->pos) + 2 * BOX_PAD, BOX_H, 3, corner3, col);
 
     /* the letters: cap-13 glyphs from their atlas (srchletters.h; owner
      * photo search-empty-b, larger than the list's text) */
@@ -461,9 +512,21 @@ static void draw_letters(const struct search *r, int y0, int y1)
     x = LET_X0 - LET_CLIP0;
     for (k = r->first; k < SRCH_ALPHABET_N && x < vp.width; k++)
     {
-        lcd_alpha_bitmap_part(srl_alpha, srl_x[k], 0, SRL_STRIDE, x, ty,
-                              MIN(srl_w[k], vp.width - x), SRL_H);
-        x += srl_w[k] + LET_TRACK;
+        if (!srch_has(&r->letters, k))
+            continue;
+        c = latin_cell(k);
+        if (c >= 0)
+            lcd_alpha_bitmap_part(srl_alpha, srl_x[c], 0, SRL_STRIDE, x,
+                                  ty - SRL_CAP,
+                                  MIN(srl_w[c], vp.width - x), SRL_H);
+        else
+        {
+            c = k - SRCH_LATIN_N;
+            lcd_alpha_bitmap_part(src_alpha, src_x[c], 0, SRC_STRIDE, x,
+                                  ty - SRC_BASE,
+                                  MIN(src_w[c], vp.width - x), SRC_H);
+        }
+        x += letter_w(k) + LET_TRACK;
     }
     lcd_set_viewport(NULL);
 }
@@ -569,7 +632,44 @@ static void rows_changed(struct search *r)
     ui_invalidate(UI_DIRTY_BODY);
 }
 
-static void run_search(struct search *r)
+/* The letters the titles go on with after what was typed. Until they are
+ * known, those the library has at all. */
+static void find_letters(struct search *r)
+{
+    bool word = r->len && r->raw[r->len - 1] == ' ';
+    struct srch_set set;
+    int k;
+
+    r->letters_due = false;
+    if (lib_state() != LIB_READY || r->due)
+        r->letters_due = true;
+    else if (!r->q.len && r->base_ok)
+        r->letters = r->base;
+    else if (lib_search_letters(&r->q, word, r->nres > 0 ? r->view : -1,
+                                &set, search_cancel) < 0)
+        r->letters_due = true;
+    else
+    {
+        char name[MAX_PATH];
+
+        for (k = 0; k < r->pln; k++)
+        {
+            ui_pl_label(r->plnames + r->ploff[k], name, sizeof(name));
+            srch_next(name, &r->q, word, &set);
+        }
+        r->letters = set;
+        if (!r->q.len)
+        {
+            r->base = set;
+            r->base_ok = true;
+        }
+    }
+    if (r->letters_due)
+        r->letters = r->base;
+    letters_changed(r);
+}
+
+static void search_rows(struct search *r)
 {
     struct srch_query prev = r->q;
     bool capped = false, was_due = r->due;
@@ -635,6 +735,12 @@ static void run_search(struct search *r)
     rows_changed(r);
 }
 
+static void run_search(struct search *r)
+{
+    search_rows(r);
+    find_letters(r);
+}
+
 /* -- the screen ---------------------------------------------------------- */
 
 static void strip_show(struct search *r, bool on)
@@ -687,6 +793,9 @@ static int sr_enter(struct ui_screen *s, const void *arg)
     r->list.draw_extra = sr_extra;
     r->list.overlay = sr_overlay;
     r->list.unplayable = sr_unplayable;
+    memset(&r->base, 0xff, sizeof(r->base));    /* until they are read */
+    r->letters = r->base;
+    r->letters_due = true;
     strip_show(r, true);
     live = r;
     return 0;
@@ -746,10 +855,15 @@ static int sr_tick(struct ui_screen *s)
             r->begun = lib_search_begin();
             r->gen = lib_generation();
             r->due = r->len > 0;
+            r->base_ok = false;
+            r->letters_due = true;
         }
     }
     if (r->due && lib_state() == LIB_READY && !ui_list_gliding(&r->list))
         run_search(r);
+    else if (r->letters_due && lib_state() == LIB_READY
+             && !ui_list_gliding(&r->list))
+        find_letters(r);
 
     wait = ui_list_tick(&r->list);
     if (wait == UI_TICK_ANIM)
@@ -760,33 +874,46 @@ static int sr_tick(struct ui_screen *s)
     i = ui_libfoot_tick(&r->list);
     if (i != TIMEOUT_BLOCK)
         wait = wait == TIMEOUT_BLOCK ? i : MIN(wait, i);
-    if (r->updating || r->due)
+    if (r->updating || r->due || r->letters_due)
         wait = wait == TIMEOUT_BLOCK ? STATE_POLL : MIN(wait, STATE_POLL);
     return wait;
 }
 
-static void type_char(struct search *r, char c)
+static void type_char(struct search *r, const char *c)
 {
-    if (r->len >= SRCH_MAX_Q)
+    int n = strlen(c);
+
+    if (r->len + n > SRCH_MAX_Q)
         return;
-    if (c == ' ' && (!r->len || r->raw[r->len - 1] == ' '))
+    if (c[0] == ' ' && (!r->len || r->raw[r->len - 1] == ' '))
         return;                 /* no leading or double space */
-    r->raw[r->len++] = c;
-    r->raw[r->len] = '\0';
+    memcpy(r->raw + r->len, c, n + 1);
+    r->len += n;
     run_search(r);
+}
+
+static enum ui_result strip_done(struct search *r)
+{
+    strip_show(r, false);
+    if (row_count(r) > 1)
+        r->list.selected = 1;   /* the first result */
+    return UI_HANDLED;
 }
 
 static enum ui_result strip_input(struct ui_screen *s,
                                   const struct ui_input *in)
 {
     struct search *r = s->priv;
-    int p;
+    char c[3];
+    int p, k, n;
 
     switch (in->key)
     {
         case UI_KEY_WHEEL:
-            p = r->pos + in->wheel_steps;
-            p = p < 0 ? 0 : p >= SRCH_ALPHABET_N ? SRCH_ALPHABET_N - 1 : p;
+            p = r->pos;
+            for (n = in->wheel_steps; n; n += n < 0 ? 1 : -1)
+                if ((k = letter_by(r, p, n < 0 ? -1 : 1)) >= 0)
+                    p = k;
             if (p != r->pos)
             {
                 r->pos = p;
@@ -797,18 +924,29 @@ static enum ui_result strip_input(struct ui_screen *s,
             return UI_HANDLED;
 
         case UI_KEY_SELECT:
-            if (in->release && !in->long_press)
-                type_char(r, SRCH_ALPHABET[r->pos]);
+            if (!in->release || in->long_press)
+                return UI_HANDLED;
+            if (!have_letter(r))
+                return strip_done(r);
+            srch_letter_utf8(r->pos, c);
+            type_char(r, c);
             return UI_HANDLED;
+
+        case UI_KEY_PLAY:               /* the results, as MENU */
+            if (in->release && !in->long_press)
+                return strip_done(r);
+            return UI_IGNORED;
 
         case UI_KEY_NEXT:               /* a space; never a skip or seek */
             if (in->release && !in->long_press)
-                type_char(r, ' ');
+                type_char(r, " ");
             return UI_HANDLED;
 
         case UI_KEY_PREV:               /* delete; never a skip or seek */
             if (in->release && !in->long_press && r->len)
             {
+                while (r->len > 1 && (r->raw[r->len - 1] & 0xc0) == 0x80)
+                    r->len--;           /* a Cyrillic letter's second byte */
                 r->raw[--r->len] = '\0';
                 run_search(r);
             }
@@ -817,10 +955,7 @@ static enum ui_result strip_input(struct ui_screen *s,
         case UI_KEY_MENU:
             if (!in->release || in->long_press)
                 return UI_IGNORED;
-            strip_show(r, false);
-            if (row_count(r) > 1)
-                r->list.selected = 1;   /* the first result */
-            return UI_HANDLED;
+            return strip_done(r);
 
         default:
             return UI_IGNORED;
@@ -975,4 +1110,15 @@ int ui_search_strip_pos(void)
     if (!live || !live->strip || !top || top->ops != &ui_search_screen)
         return -1;
     return live->pos;
+}
+
+int ui_search_strip_steps(int to)
+{
+    int from = ui_search_strip_pos(), k, n = 0;
+
+    if (from < 0 || !srch_has(&live->letters, to))
+        return SRCH_NO_LETTER;
+    for (k = from; k != to; k += to < from ? -1 : 1)
+        n += srch_has(&live->letters, k);
+    return to < from ? -n : n;
 }
