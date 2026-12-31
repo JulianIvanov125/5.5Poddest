@@ -1,34 +1,38 @@
-# SyncBox5g
+# ClickBox5g
 
-Firmware for the **iPod Video 5.5G (and 5G)** that plays almost every format, shows Cyrillic, and can still be **synced from the Mac's Finder** like the original.
+Firmware for the **iPod Video 5.5G (and 5G)**: menus and a Now Playing screen that feel like the original's, almost every audio format, video, audiobooks, album covers everywhere, Cyrillic, and syncing from the Mac's Finder.
 
 **It is a fork of [ProkBox5g](https://github.com/prokbox/prokbox5g) by prokopto-dev**, which is itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see here are their work. Thank you! The changes below are offered back to ProkBox5g in [pull request 19](https://github.com/prokbox/prokbox5g/pull/19). For the original project, its releases and its guide, go [there](https://github.com/prokbox/prokbox5g).
 
-> SyncBox5g is not Apple software. It is an independent fork, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
+> ClickBox5g is not Apple software. It is an independent fork, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
 
 <p align="center">
-  <img src="docs/fork/connect-as.png" width="320" alt="The Connect As screen: Sync with Computer or Disk">
-  <img src="docs/user/images/readme/main-menu.png" width="320" alt="Main menu with album art beside it">
+  <img src="docs/user/images/readme/navigation.gif" width="640" alt="Moving through the menus, an album and Now Playing">
 </p>
 
-## What this fork adds
+## What it does
 
-**Sync and USB**
-- Sync from the Finder without leaving the firmware: songs, covers and playlists. When a computer is connected the player asks **Sync with Computer** or **Disk**. This needs a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player)
-- Star ratings go both ways with the Mac's Music app
-- macOS mounts a 512 GB player in about 9 seconds; before, it gave up after 20
+What comes from ProkBox5g, and what this fork added or changed (**new**):
 
-**Languages**
-- Cyrillic in the menus, and a Ukrainian interface
+| | |
+|---|---|
+| **Music** | MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and many more, without gaps between the tracks of an album. Equaliser, Sound Check, volume limit |
+| **Library** | Artists, albums, genres, composers, Search, On-The-Go. **New:** playlists synced from a computer, with covers and the number of songs; songs with no tags get their names from the synced library; Shuffle Songs shows the whole library's count |
+| **Covers** | On every list, Now Playing and the main menu. **New:** they load ahead and stay in memory for a small library, are read once instead of twice, and are sharper in the main menu |
+| **Now Playing** | Cover, rating, lyrics, visualiser. **New:** a Repeat shelf, a way back to the earlier shuffle, lyrics that stay until you close them, smoother scrolling of long titles |
+| **Video** | H.264 films, TV shows and music videos. **New:** a Music Videos list by artist; films that did not start or lost their sound now play; steadier seeking; smoother playback |
+| **Audiobooks and podcasts** | Chapters, a saved place in every book, a choice of speed |
+| **Languages** | English, German, Dutch, Japanese. **New:** Ukrainian, Cyrillic everywhere, and text fonts nearer the original's |
+| **Computer** | Drag and drop as a disk. **New:** the Finder can sync songs, covers, playlists and star ratings ([one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player)); macOS mounts a 512 GB player in about 9 seconds, where it gave up after 20 |
+| **Extras** | Clocks, alarms, stopwatch, screen lock, notes, contacts, calendars |
 
-**Library**
-- Music Videos have their own list, by artist
-- Playlists synced from a computer show under Music > Playlists, each with the cover of its first song
-- Covers load ahead, and are kept in memory for a small library
+<p align="center">
+  <img src="docs/user/images/readme/now-playing.png" width="240" alt="Now Playing">
+  <img src="docs/user/images/readme/videos.png" width="240" alt="Videos, with film posters">
+  <img src="docs/fork/connect-as.png" width="240" alt="Connect As: Sync with Computer or Disk">
+</p>
 
-**Now Playing and video**
-- A Repeat shelf, lyrics that stay on the screen, smoother scrolling of long titles
-- Films that did not start or lost their sound now play; smoother playback and steadier seeking
+The pictures show a made-up test library in the simulator.
 
 Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](docs/changes-from-rockbox.md).
 
@@ -41,7 +45,7 @@ Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](
 ## Install
 
 1. Install ProkBox5g 0.9.0 first, following its [guide](https://prokbox.github.io/prokbox5g/guide/getting-started/), and check that it starts.
-2. Download the zip from [Releases](https://github.com/JulianIvanov125/SyncBox5g/releases) and compare it with `SHA256SUMS`.
+2. Download the zip from [Releases](https://github.com/JulianIvanov125/ClickBox5g/releases) and compare it with `SHA256SUMS`.
 3. Connect the player as a disk and copy the `.rockbox` folder from the zip over the one on the player. Let it **merge and replace**: your settings and library are in that folder. In the Finder choose **Merge** if it offers it, or use `ditto .rockbox /Volumes/YOUR_IPOD/.rockbox` in Terminal.
 4. Eject the player and restart it: hold Menu and the centre button.
 
