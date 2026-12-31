@@ -44,6 +44,15 @@
  * + 5 x 113 KB); larger streams put their frames in SDRAM at VIDEO_DPB */
 #define VIDEO_ARENA          BCMFW_VIDEO_ARENA
 #define VIDEO_ARENA_SIZE     (0x0CC000 - VIDEO_ARENA)   /* to the stack */
+/* HP_OPEN_SRAM_WORK (h264_set_ring): the ring's context, Y and V fill the
+ * arena; its U plane is the host frame's rows 0-191, which nobody reads
+ * while the video owns the panel: the shell's strip is below them (row 196
+ * on, apps/ipodui/screens/video.c), and the host sends a whole frame after
+ * the CLOSE.  HP_OPEN_STAGE: a packet goes there from the FIFO */
+#define VIDEO_RING_U         0x0E0000
+#define VIDEO_RING_U_SIZE    0x1E000
+#define VIDEO_STAGE          0x0D4000   /* J_CLS_SCRATCH: UI mode's */
+#define VIDEO_STAGE_SIZE     0x8000
 #define VIDEO_STRIP          0x0DC000   /* the scaler's strip (7,680 B) */
 #define VIDEO_FB             0x105800   /* the RGB565 picture, 320 x 240,
                                            rows 640 bytes apart */

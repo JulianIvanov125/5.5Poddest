@@ -27,76 +27,69 @@
 
 static inline int median3(int a, int b, int c)
 {
-    int lo = a < b ? a : b, hi = a < b ? b : a;
-    return c < lo ? lo : c > hi ? hi : c;
-}
+    /* no max of two registers here: that form has yet to run on the chip */
+    int lo = a < b ? a : b, hi = a + b - lo;
 
-static inline void copy_mv(int16_t *dst, const int16_t *src)
-{
-    dst[0] = src[0];
-    dst[1] = src[1];
+    return c < lo ? lo : c > hi ? hi : c;
 }
 
 /* x, y, w: the partition's top-left and width in 4x4 blocks. */
 void h264_mv_pred(const struct h264_mb *m, int x, int y, int w, int ref,
                   int shape, int16_t *mvp)
 {
-    int ia = C(x - 1, y), ib = C(x, y - 1), ic = C(x + w, y - 1);
-    int ra = m->ref[ia], rb = m->ref[ib], rc = m->ref[ic];
+    const int ia = C(x - 1, y);
+    const int8_t *r = &m->ref[ia];
+    const int16_t *a = m->mv[ia], *b = a + 2 * (1 - 8), *c = b + 2 * w;
+    int ra = r[0], rb = r[1 - 8], rc = r[1 - 8 + w];
 
     if (rc == REF_NA)            /* C not available: D instead (8.4.1.3.2) */
     {
-        ic = C(x - 1, y - 1);
-        rc = m->ref[ic];
+        c = a - 2 * 8;
+        rc = r[-8];
     }
-    if (shape == MVP_16x8)
+    if (shape != MVP_MEDIAN)
     {
-        if (y == 0 && rb == ref)
+        if (shape == MVP_16x8)
         {
-            copy_mv(mvp, m->mv[ib]);
-            return;
+            if (y == 0 ? rb == ref : ra == ref)
+            {
+                a = y == 0 ? b : a;
+                goto one;
+            }
         }
-        if (y != 0 && ra == ref)
+        else if (x == 0 ? ra == ref : rc == ref)
         {
-            copy_mv(mvp, m->mv[ia]);
-            return;
-        }
-    }
-    else if (shape == MVP_8x16)
-    {
-        if (x == 0 && ra == ref)
-        {
-            copy_mv(mvp, m->mv[ia]);
-            return;
-        }
-        if (x != 0 && rc == ref)
-        {
-            copy_mv(mvp, m->mv[ic]);
-            return;
+            a = x == 0 ? a : c;
+            goto one;
         }
     }
-    /* 8.4.1.3.1 */
-    if (rb == REF_NA && rc == REF_NA && ra != REF_NA)
+    /* 8.4.1.3.1: the only one of the three with this reference; A when B and C
+     * are not there; else the median */
+    if (ra == ref)
     {
-        copy_mv(mvp, m->mv[ia]);
-        return;
+        if (rb != ref && rc != ref)
+            goto one;
     }
-    switch ((ra == ref) | (rb == ref) << 1 | (rc == ref) << 2)
+    else if (rb == ref)
     {
-    case 1:
-        copy_mv(mvp, m->mv[ia]);
-        break;
-    case 2:
-        copy_mv(mvp, m->mv[ib]);
-        break;
-    case 4:
-        copy_mv(mvp, m->mv[ic]);
-        break;
-    default:
-        mvp[0] = median3(m->mv[ia][0], m->mv[ib][0], m->mv[ic][0]);
-        mvp[1] = median3(m->mv[ia][1], m->mv[ib][1], m->mv[ic][1]);
-        break;
+        if (rc != ref)
+        {
+            a = b;
+            goto one;
+        }
     }
+    else if (rc == ref)
+    {
+        a = c;
+        goto one;
+    }
+    else if (rb == REF_NA && rc == REF_NA && ra != REF_NA)
+        goto one;
+    mvp[0] = median3(a[0], b[0], c[0]);
+    mvp[1] = median3(a[1], b[1], c[1]);
+    return;
+one:
+    *(h264_mvw *)mvp = *(const h264_mvw *)a;
 }
 
 void h264_mv_pred_skip(const struct h264_mb *m, int16_t *mvp)

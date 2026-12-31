@@ -362,8 +362,8 @@ def chroma_kernel(h, kind):
 # ---------------------------------------------------------------------------
 # Inverse transform and add (8.5.12), one 4x4 block.
 #
-# h264_vidct4_add(r0 dst, r1 stride, r2 c): c holds 16 int16 in raster
-# order, 32-byte aligned.  VRF: coefficient row r is loaded into the
+# h264_vidct4_add(r0 dst, r1 stride, r2 c, r3 dq): c holds 16 int16 in
+# raster order, scaled by dq's; both 32-byte aligned.  VRF: coefficient row r is loaded into the
 # 16-bit H row r (lanes 0-3; the rest of each 32-byte load is unused), so the 16-bit
 # V columns 0-3 hold coefficient columns (lane = row) and the H rows 0-3
 # hold coefficient rows.  The row pass runs on V16 columns (temporaries
@@ -399,6 +399,9 @@ def idct_kernels():
     # (a 16-bit H row holds its lanes' low bytes at x 0-15 and their high
     # bytes at x 16-31: lane 4r's halves are at x = 4r and 16 + 4r)
     k.s(mem('vld16', H16(0, 0), 2))
+    k.s(mem('vld16', H16(2, 0), 3))
+    # REP 2 for a form checked on silicon; the second row is spare
+    k.v('vmul', H16(0, 0, True), H16(0, 0, True), H16(2, 0, True), 2)
     for r in (1, 2, 3):
         k.v('vadd', H8(r, 0), H8(0, 4 * r), 0)
         k.v('vadd', H8(r, 16), H8(0, 16 + 4 * r), 0)
@@ -441,43 +444,73 @@ def idct_kernels():
 
 
 # ---------------------------------------------------------------------------
-# Loop filter (8.7.2), one edge.  Lanes are the edge's lines: 16 for luma,
-# 8 for chroma (lanes 8-15 are masked off).  The samples p3..q3 of every
-# line are 8-bit vectors: V8 columns 0-7 of rows loaded from pix - 4 (a
-# vertical edge: one line per row) or H8 rows of the rows across the edge
-# (a horizontal edge: one line per column).
+# Loop filter (8.7.2), a macroblock's edges in one call.  Lanes are an edge's
+# lines: 16 of luma, or 8 of Cb and 8 of Cr.  The samples p3..q3 of every
+# line are 8-bit vectors: V8 columns of the rows for a vertical edge, H8 rows
+# for a horizontal one.  A macroblock is loaded once, its edges are filtered
+# in the VRF in the standard's order, and what they changed is stored once.
 #
-# Arguments: r0 pix (q0 of the first line), r1 the stride (the plane's
-# width), r2 alpha, r3 beta, r4 the lanes to filter (bS > 0), r5 a
-# pointer to 16 tC0 bytes, one per lane (bS < 4 only).
-# 16-bit temporaries: H16 rows at x 32; tC0: H8 row 48 at x 0.
+# Arguments: r0 the macroblock's first luma sample (Cb), r1 the stride, r2
+# struct h264_dbk_mb (h264_int.h); chroma: r3 the first Cr sample.
+#
+# VRF: luma rows 0-15 at x 0; the 16 bytes left of them rows 16-31 at x 0; the
+# four rows above rows 32-35 at x 0; TC8 (an edge's tC0), TCA8 and TCB8 (its
+# two values), ALPHA8, BETA8, ZERO8 rows 46-51 at x 0; 16-bit temporaries H16
+# rows at x 32.
+# Chroma: Cb rows 0-7 and Cr rows 8-15, from 4 samples left of the
+# macroblock; a horizontal edge's p1..q1 rows 16-19, Cr at first in 20-23.
 
 T = [H16(y, 32) for y in range(32)]
-TC0 = H8(48, 0)
-ALPHA8, BETA8, ZERO8 = H8(49, 0), H8(50, 0), H8(51, 0)
+TC8, TCA8, TCB8, ALPHA8, BETA8, ZERO8 = (H8(y, 0) for y in range(46, 52))
 BETA16, TC16, SAVED = T[31], T[30], T[29]
+# struct h264_dbk_mb; m is at 0, 8 bytes an edge
+DBK_TC, DBK_CTC, DBK_AB, DBK_CAB, DBK_EDGES = 64, 70, 76, 88, 100
+
+# constant registers while filtering
+C4, CM4, CM1, C1, CM2 = Reg(0), Reg(3), Reg(4), Reg(5), Reg(6)
+DBK_CONSTS = ('mov r0, #4', 'mov r3, #-4', 'mov r4, #-1', 'mov r5, #1',
+              'mov r6, #-2')
+
+
+def thresholds(k, luma, i):
+    """alpha | beta << 8 and the two tC0 of v0 (i 0), h0 (1) or the inner
+    edges (2) to the VRF; r0 is a constant again"""
+    k.s('ldh r0, (r2+%d)' % ((DBK_TC if luma else DBK_CTC) + 2 * i))
+    k.v('vmov', TCA8, None, Reg(0))
+    k.s('lsr r0, #8')
+    k.v('vmov', TCB8, None, Reg(0))
+    k.s('ld r0, (r2+%d)' % ((DBK_AB if luma else DBK_CAB) + 4 * i))
+    k.v('vmov', ALPHA8, None, Reg(0))
+    k.s('lsr r0, #8')
+    k.v('vmov', BETA8, None, Reg(0))
+    k.v('vmov', BETA16, None, Reg(0))
+    k.s('mov r0, #4')
+
+
+def edge_lanes(k, off):
+    """TC8 = tC0, and Z clear in the lanes to filter, from the edge's two
+    masks at r2 + off"""
+    k.s('ldh r0, (r2+%d)' % (off + 2))
+    k.v('vadd', TC8, TCA8, 0)
+    k.s(bitplanes(Reg(0)))
+    k.v('vmov', TC8, None, TCB8, pred='ifnz')
+    k.s('ldh r0, (r2+%d)' % off)
+    k.s(bitplanes(Reg(0)))
+    k.s('mov r0, #4')
 
 
 def flags_filter(k, S):
-    """VRF rows alpha, beta (8 and 16 bits) and zero from r2, r3; then the
-    N flag = the lanes to filter: masked in (r4), |p0 - q0| < alpha,
-    |p1 - p0| < beta, |q1 - q0| < beta.  SAVED = -1 on those lanes, else
-    0, to restore N later (vsub SAVED - 0, setf).  r2-r5 are free after."""
-    k.v('vmov', ALPHA8, None, Reg(2))
-    k.v('vmov', BETA8, None, Reg(3))
-    k.v('vmov', BETA16, None, Reg(3))
-    k.s('mov r2, #0')
-    k.v('vmov', ZERO8, None, Reg(2))
-    k.s(bitplanes(Reg(4)))
+    """N = the lanes to filter: of those with Z clear, |p0 - q0| < alpha,
+    |p1 - p0| < beta, |q1 - q0| < beta.  SAVED = -1 on those lanes, else 0,
+    to restore N later (vsub SAVED - 0, setf)."""
     k.v('vdist', T[0], S(-1), S(0))
     k.v('vsub', DISCARD, T[0], ALPHA8, setf=True, pred='ifnz')
     k.v('vdist', T[1], S(-2), S(-1))
     k.v('vsub', DISCARD, T[1], BETA8, setf=True, pred='ifn')
     k.v('vdist', T[1], S(1), S(0))
     k.v('vsub', DISCARD, T[1], BETA8, setf=True, pred='ifn')
-    k.s('mov r3, #-1')
-    k.v('vmov', SAVED, None, Reg(2))
-    k.v('vmov', SAVED, None, Reg(3), pred='ifn')
+    k.v('vadd', SAVED, ZERO8, 0)
+    k.v('vmov', SAVED, None, CM1, pred='ifn')
 
 
 def restore(k):
@@ -501,45 +534,41 @@ def store8(k, dst, src16, pred='ifn'):
 
 
 def delta(k, t, S):
-    """t = ((q0 - p0) * 4 + (p1 - q1) + 4) >> 3, unclipped; uses r2-r5."""
-    k.s('mov r2, #4')
-    k.s('mov r3, #-4')
-    k.s('mov r4, #-1')
+    """t = ((q0 - p0) * 4 + (p1 - q1) + 4) >> 3, unclipped."""
     k.v('vadd', DISCARD, S(-2), 4, clra=True, acc=True)      # p1 + 4
-    k.v('vmul', DISCARD, S(0), Reg(2), acc=True)             # + 4 q0
-    k.v('vmul', DISCARD, S(-1), Reg(3), acc=True)            # - 4 p0
-    k.v('vmul', t, S(1), Reg(4), acc=True)                   # - q1
+    k.v('vmul', DISCARD, S(0), C4, acc=True)                 # + 4 q0
+    k.v('vmul', DISCARD, S(-1), CM4, acc=True)               # - 4 p0
+    k.v('vmul', t, S(1), CM1, acc=True)                      # - q1
     k.v('vasr', t, t, 3)
 
 
-def dbk_normal(k, S, luma):
+def dbk_normal(k, S, luma, off):
+    edge_lanes(k, off)
     flags_filter(k, S)
-    k.v('vadd', TC16, TC0, 0)                    # tc0, 16 bits
     if luma:
+        k.v('vadd', TC16, TC8, 0)                # tc0, 16 bits
         below_beta(k, T[2], S(-3), S(-1))        # ap: -1 / 0
         below_beta(k, T[3], S(2), S(0))          # aq
         k.v('vsub', T[4], TC16, T[2])            # tc = tc0 + ap + aq
         k.v('vsub', T[4], T[4], T[3])
     else:
-        k.v('vadd', T[4], TC0, 1)                # tc = tc0 + 1
+        k.v('vadd', T[4], TC8, 1)                # tc = tc0 + 1
     k.v('vrsub', T[5], T[4], 0)                  # -tc
     delta(k, T[6], S)
     k.v('vmax', T[6], T[6], T[5])
     k.v('vmin', T[6], T[6], T[4])                # delta
     if luma:
-        k.s('mov r5, #1')
-        k.s('mov r2, #-2')
         k.v('vadd', T[7], S(-1), S(0))
         # (p0 + q0 + 1) >> 1 by add and shift: vmulhr reads its B as
         # signed on silicon, so #0x8000 was -1/2 (device session 26)
         k.v('vadd', T[7], T[7], 1)
         k.v('vasr', T[7], T[7], 1)
         k.v('vrsub', T[8], TC16, 0)              # -tc0
-        for t_a, x2, x1, tt in ((T[2], -3, -2, T[9]), (T[3], 2, 1, T[10])):
+        for x2, x1, tt in ((-3, -2, T[9]), (2, 1, T[10])):
             # x1' = x1 + clip3(-tc0, tc0, (x2 + avg - 2 x1) >> 1) where ax
-            k.v('vmul', DISCARD, T[7], Reg(5), clra=True, acc=True)
-            k.v('vmul', DISCARD, S(x2), Reg(5), acc=True)
-            k.v('vmul', tt, S(x1), Reg(2), acc=True)
+            k.v('vmul', DISCARD, T[7], C1, clra=True, acc=True)
+            k.v('vmul', DISCARD, S(x2), C1, acc=True)
+            k.v('vmul', tt, S(x1), CM2, acc=True)
             k.v('vasr', tt, tt, 1)
             k.v('vmax', tt, tt, T[8])
             k.v('vmin', tt, tt, TC16)
@@ -553,12 +582,14 @@ def dbk_normal(k, S, luma):
     k.v('vadds', S(0), S(0), T[6], pred='ifn')          # q0 - delta, clipped
 
 
-def dbk_strong(k, S, luma):
+def dbk_strong(k, S, luma, ab):
     if luma:
-        k.s('lsr r5, r2, #2')
-        k.s('add r5, #2')                        # (alpha >> 2) + 2
+        k.s('ldb r0, (r2+%d)' % ab)
+        k.s('lsr r0, #2')
+        k.s('add r0, #2')                        # (alpha >> 2) + 2
+        k.v('vmov', T[28], None, Reg(0))
+    k.s(bitplanes(0xffff))
     flags_filter(k, S)
-    k.s('mov r2, #1')
     k.s('mov r3, #2')
     k.s('mov r4, #3')
     if not luma:
@@ -570,101 +601,210 @@ def dbk_strong(k, S, luma):
             k.v('vmulhr', t, t, 0x4000)
         store8(k, S(-1), T[2])
         store8(k, S(0), T[3])
-        return
-    # strong where |x2 - x0| < beta and |p0 - q0| < (alpha >> 2) + 2
-    k.v('vmov', T[28], None, Reg(5))
-    k.v('vsub', T[4], T[0], T[28])
-    k.v('vasr', T[4], T[4], 15)                  # small: -1 / 0
-    below_beta(k, T[2], S(-3), S(-1))            # ap
-    below_beta(k, T[3], S(2), S(0))              # aq
-    sides = []
-    for sg in (-1, 1):
-        x = lambda i, sg=sg: S(-1 - i if sg < 0 else i)   # noqa: E731  x0..x3
-        y = lambda i, sg=sg: S(i if sg < 0 else -1 - i)   # noqa: E731  y0, y1
-        b = 6 if sg < 0 else 12
-        s3, w0, s0, s1, s2 = T[b], T[b + 1], T[b + 2], T[b + 3], T[b + 4]
-        k.v('vadd', DISCARD, x(0), y(0), clra=True, acc=True)
-        k.v('vmul', s3, x(1), Reg(2), acc=True)              # s = x1 + x0 + y0
-        k.v('vmul', DISCARD, x(1), Reg(3), clra=True, acc=True)
-        k.v('vadd', w0, x(0), y(1), acc=True)
-        k.v('vmulhr', w0, w0, 0x4000)                        # (2 x1 + x0 + y1 + 2) >> 2
-        k.v('vmul', DISCARD, s3, Reg(3), clra=True, acc=True)
-        k.v('vadd', s0, x(2), y(1), acc=True)
-        k.v('vmulhr', s0, s0, 0x2000)                        # (x2 + 2 s + y1 + 4) >> 3
-        k.v('vmul', DISCARD, s3, Reg(2), clra=True, acc=True)
-        k.v('vmul', s1, x(2), Reg(2), acc=True)
-        k.v('vmulhr', s1, s1, 0x4000)                        # (x2 + s + 2) >> 2
-        k.v('vmul', DISCARD, s3, Reg(2), clra=True, acc=True)
-        k.v('vmul', DISCARD, x(3), Reg(3), acc=True)
-        k.v('vmul', s2, x(2), Reg(4), acc=True)
-        k.v('vmulhr', s2, s2, 0x2000)                        # (2 x3 + 3 x2 + s + 4) >> 3
-        sides.append((x, w0, s0, s1, s2, T[2] if sg < 0 else T[3]))
-    for x, w0, s0, s1, s2, ax in sides:
-        restore(k)
-        store8(k, x(0), w0)
-        narrow(k, ax)
-        narrow(k, T[4])
-        store8(k, x(0), s0)
-        store8(k, x(1), s1)
-        store8(k, x(2), s2)
+    else:
+        # strong where |x2 - x0| < beta and |p0 - q0| < (alpha >> 2) + 2
+        k.v('vsub', T[4], T[0], T[28])
+        k.v('vasr', T[4], T[4], 15)                  # small: -1 / 0
+        below_beta(k, T[2], S(-3), S(-1))            # ap
+        below_beta(k, T[3], S(2), S(0))              # aq
+        sides = []
+        for sg in (-1, 1):
+            x = lambda i, sg=sg: S(-1 - i if sg < 0 else i)   # noqa: E731  x0..x3
+            y = lambda i, sg=sg: S(i if sg < 0 else -1 - i)   # noqa: E731  y0, y1
+            b = 6 if sg < 0 else 12
+            s3, w0, s0, s1, s2 = T[b], T[b + 1], T[b + 2], T[b + 3], T[b + 4]
+            k.v('vadd', DISCARD, x(0), y(0), clra=True, acc=True)
+            k.v('vmul', s3, x(1), C1, acc=True)                  # s = x1 + x0 + y0
+            k.v('vmul', DISCARD, x(1), Reg(3), clra=True, acc=True)
+            k.v('vadd', w0, x(0), y(1), acc=True)
+            k.v('vmulhr', w0, w0, 0x4000)                    # (2 x1 + x0 + y1 + 2) >> 2
+            k.v('vmul', DISCARD, s3, Reg(3), clra=True, acc=True)
+            k.v('vadd', s0, x(2), y(1), acc=True)
+            k.v('vmulhr', s0, s0, 0x2000)                    # (x2 + 2 s + y1 + 4) >> 3
+            k.v('vmul', DISCARD, s3, C1, clra=True, acc=True)
+            k.v('vmul', s1, x(2), C1, acc=True)
+            k.v('vmulhr', s1, s1, 0x4000)                    # (x2 + s + 2) >> 2
+            k.v('vmul', DISCARD, s3, C1, clra=True, acc=True)
+            k.v('vmul', DISCARD, x(3), Reg(3), acc=True)
+            k.v('vmul', s2, x(2), Reg(4), acc=True)
+            k.v('vmulhr', s2, s2, 0x2000)                    # (2 x3 + 3 x2 + s + 4) >> 3
+            sides.append((x, w0, s0, s1, s2, T[2] if sg < 0 else T[3]))
+        for x, w0, s0, s1, s2, ax in sides:
+            restore(k)
+            store8(k, x(0), w0)
+            narrow(k, ax)
+            narrow(k, T[4])
+            store8(k, x(0), s0)
+            store8(k, x(1), s1)
+            store8(k, x(2), s2)
+        k.s('mov r0, #4')
+    k.s('mov r3, #-4')
+    k.s('mov r4, #-1')
+
+
+def dbk_unless(k, bit, label):
+    """branch when the macroblock's edges word (r7) has bit clear"""
+    k.s('btst r7, #%d' % bit)
+    k.s('beq %s' % label)
+
+
+def dbk_edge(k, S, luma, e):
+    """Edge e of v0-v3, h0-h3: skipped unless its bit is set; v0 and h0: their
+    thresholds loaded first, and bS 4 where bit 8 or 9 says so"""
+    bit = e if luma else 16 + e // 2
+    end = '%s_%d' % (k.name, bit)
+    dbk_unless(k, bit, end)
+    if not e & 3:
+        i = e >> 2
+        thresholds(k, luma, i)
+        dbk_unless(k, 8 + i, end + 'n')
+        dbk_strong(k, S, luma, (DBK_AB if luma else DBK_CAB) + 4 * i)
+        k.s('b %s' % end)
+        k.label(end + 'n')
+    dbk_normal(k, S, luma, 8 * e + (0 if luma else 4))
+    k.label(end)
 
 
 def dbk_kernels():
     ks = []
-    for luma in (True, False):
-        for vert in (True, False):
-            for strong in (False, True):
-                name = 'h264_vdbk_%s_%s_%s' % ('luma' if luma else 'chroma',
-                                               'v' if vert else 'h',
-                                               'strong' if strong else 'normal')
-                k = K(name, '%s %s edge, %s' % (
-                    'luma' if luma else 'chroma', 'vertical' if vert else
-                    'horizontal', 'bS = 4' if strong else 'bS < 4'))
-                n = 16 if luma else 8
-                if vert:
-                    # line l = row l of the VRF, from pix - 4 (any alignment)
-                    k.s('add r0, #-4')
-                    k.s(mem('vldp8', H8(0, 0), 0, 0, 1, n))
-                    k.s(mem('vldq8', H8(0, 0), 0, 0, 1, n))
-                    S = lambda i: V8(0, 4 + i)       # noqa: E731
-                else:
-                    # sample i = VRF row 4 + i, from pix + (i) * stride
-                    k.s('sub r0, r1')
-                    k.s('sub r0, r1')
-                    k.s('sub r0, r1')
-                    k.s('sub r0, r1')
-                    if luma:
-                        k.s(mem('vld8', H8(0, 0), 0, 0, 1, 8))
-                    else:
-                        k.s(mem('vldp8', H8(0, 0), 0, 0, 1, 8))
-                        k.s(mem('vldq8', H8(0, 0), 0, 0, 1, 8))
-                    S = lambda i: H8(4 + i, 0)       # noqa: E731
-                if not strong:
-                    k.s(mem('vldp8', TC0, 5, 0))
-                    k.s(mem('vldq8', TC0, 5, 0))
-                (dbk_strong if strong else dbk_normal)(k, S, luma)
-                if vert:
-                    # a vstr writes only the lanes in its address's 16-byte
-                    # line (device session 22: the q side of every edge at a
-                    # line boundary was lost), so p and q are stored apart:
-                    # p from pix - 4 (always inside one line), q from pix
-                    # with the row shifted 4 lanes
-                    k.s(bitplanes(0x000e if luma else 0x0008))
-                    k.s(vstr(H8(0, 0, True), 0, 1, n))
-                    k.s('add r2, r0, #4')
-                    k.s(bitplanes(0x0007 if luma else 0x0001))
-                    k.s(vstr(H8(0, 4, True), 2, 1, n))
-                elif luma:
-                    k.s(mem('vst8', H8(0, 0), 0, 0, 1, 8))
-                else:
-                    k.s(bitplanes(0x00ff))
-                    k.s('mov r5, r1')
-                    k.s('lsl r5, #1')
-                    k.s('add r0, r5')                  # p1 row
-                    k.s('add r0, r1')                  # p0 row
-                    k.s(vstr(H8(3, 0, True), 0, 1, 2))
-                k.s('rts')
-                ks.append(k)
+    # ---- luma ----
+    k = K('h264_vdbk_luma_mb', 'luma: edges v0-v3 (bits 0-3 of the edges word), '
+          'h0-h3 (4-7); bits 8 and 9: bS 4 at v0 and h0')
+    k.s('push r6-r9')
+    k.s('ld r7, (r2+%d)' % DBK_EDGES)
+    k.s('mov r8, r0')
+    k.s(mem('vld8', H8(0, 0), 0, 0, 1, 16))
+    k.s('mov r3, #0')
+    k.v('vmov', ZERO8, None, Reg(3))
+    dbk_unless(k, 0, k.name + '_l')
+    k.s('add r0, r8, #-16')
+    k.s(mem('vld8', H8(16, 0), 0, 0, 1, 16))
+    k.label(k.name + '_l')
+    dbk_unless(k, 4, k.name + '_t')
+    k.s('mov r0, r1')
+    k.s('lsl r0, #2')
+    k.s('rsub r0, r8')
+    k.s(mem('vld8', H8(32, 0), 0, 0, 1, 4))
+    k.label(k.name + '_t')
+    for c in DBK_CONSTS:
+        k.s(c)
+    for e in range(8):
+        x = 4 * (e & 3)
+        if e == 0:
+            S = lambda i: V8(16, 16 + i) if i < 0 else V8(0, i)     # noqa: E731
+        elif e < 4:
+            S = lambda i, x=x: V8(0, x + i)                         # noqa: E731
+        elif e == 4:
+            S = lambda i: H8(36 + i, 0) if i < 0 else H8(i, 0)      # noqa: E731
+        else:
+            S = lambda i, x=x: H8(x + i, 0)                         # noqa: E731
+        if e in (1, 5):                          # the inner edges' thresholds
+            k.s('mov r9, #%d' % (0xe if e == 1 else 0xe0))
+            k.s('and r9, r7')
+            k.s('cmp r9, #0')
+            k.s('beq %s_%d' % (k.name, e + 2))
+            thresholds(k, True, 2)
+        dbk_edge(k, S, True, e)
+    # what was changed: the macroblock, three columns left of it (a vstr
+    # writes only the lanes in its address's 16-byte line: device session
+    # 22), the rows above
+    k.s('mov r0, r8')
+    k.s(mem('vst8', H8(0, 0), 0, 0, 1, 16))
+    dbk_unless(k, 0, k.name + '_sl')
+    k.s('add r0, r8, #-16')
+    k.s(bitplanes(0xe000))
+    k.s(vstr(H8(16, 0, True), 0, 1, 16))
+    k.label(k.name + '_sl')
+    dbk_unless(k, 4, k.name + '_st')
+    k.s('mov r0, r1')
+    k.s('lsl r0, #2')
+    k.s('rsub r0, r8')
+    k.s(bitplanes(0xffff))
+    k.s(vstr(H8(32, 0, True), 0, 1, 4))
+    k.label(k.name + '_st')
+    k.s('pop r6-r9')
+    k.s('rts')
+    ks.append(k)
+    # ---- chroma ----
+    k = K('h264_vdbk_chroma_mb', 'chroma: edges v0, v2 (bits 16, 17 of the edges '
+          'word), h0, h2 (18, 19); bits 8 and 9: bS 4 at v0 and h0')
+    k.s('push r6-r9')
+    k.s('ld r7, (r2+%d)' % DBK_EDGES)
+    k.s('mov r8, r0')
+    k.s('mov r9, r3')
+    k.s('mov r3, #0')
+    k.v('vmov', ZERO8, None, Reg(3))
+    k.s('mov r0, #3')
+    k.s('lsl r0, #16')
+    k.s('and r0, r7')
+    k.s('cmp r0, #0')
+    k.s('beq %s_h' % k.name)
+    k.s('add r0, r8, #-4')
+    k.s(mem('vldp8', H8(0, 0), 0, 0, 1, 8))
+    k.s(mem('vldq8', H8(0, 0), 0, 0, 1, 8))
+    k.s('add r0, r9, #-4')
+    k.s(mem('vldp8', H8(8, 0), 0, 0, 1, 8))
+    k.s(mem('vldq8', H8(8, 0), 0, 0, 1, 8))
+    for c in DBK_CONSTS:
+        k.s(c)
+    for e in (0, 1):
+        S = lambda i, x=4 + 4 * e: V8(0, x + i)                     # noqa: E731
+        if e:
+            dbk_unless(k, 17, k.name + '_17')
+            thresholds(k, False, 2)
+        dbk_edge(k, S, False, 2 * e)
+    # q0 of v0, p0 and q0 of v2; then p0 of v0, in the line before
+    k.s(bitplanes(0x0019))
+    k.s('mov r0, r8')
+    k.s(vstr(H8(0, 4, True), 0, 1, 8))
+    k.s('mov r0, r9')
+    k.s(vstr(H8(8, 4, True), 0, 1, 8))
+    dbk_unless(k, 16, k.name + '_h')
+    k.s(bitplanes(0x0008))
+    k.s('add r0, r8, #-4')
+    k.s(vstr(H8(0, 0, True), 0, 1, 8))
+    k.s('add r0, r9, #-4')
+    k.s(vstr(H8(8, 0, True), 0, 1, 8))
+    k.label(k.name + '_h')
+    for e in (2, 3):
+        # rows p1..q1: Cr to lanes 8-15, Cb over lanes 0-7
+        end = '%s_%dx' % (k.name, 16 + e)
+        dbk_unless(k, 16 + e, end)
+        if e == 3:
+            k.s('mov r5, r1')
+            k.s('lsl r5, #2')
+            k.s('add r8, r5')
+            k.s('add r9, r5')
+        k.s('mov r5, r1')
+        k.s('lsl r5, #1')
+        k.s('add r0, r9, #-8')
+        k.s('sub r0, r5')
+        k.s(mem('vldp8', H8(16, 0), 0, 0, 1, 4))
+        k.s(mem('vldq8', H8(16, 0), 0, 0, 1, 4))
+        k.s('mov r0, r8')
+        k.s('sub r0, r5')
+        k.s(mem('vldp8', H8(20, 0), 0, 0, 1, 4))
+        k.s(mem('vldq8', H8(20, 0), 0, 0, 1, 4))
+        k.s(bitplanes(0x00ff))
+        for row in range(4):
+            k.v('vmov', H8(16 + row, 0), None, H8(20 + row, 0), pred='ifnz')
+        for c in DBK_CONSTS:
+            k.s(c)
+        if e == 3:
+            thresholds(k, False, 2)
+        S = lambda i: H8(18 + i, 0)                                 # noqa: E731
+        dbk_edge(k, S, False, 2 * e)
+        k.s(bitplanes(0x00ff))
+        k.s('mov r0, r8')
+        k.s('sub r0, r1')
+        k.s(vstr(H8(17, 0, True), 0, 1, 2))
+        k.s('mov r0, r9')
+        k.s('sub r0, r1')
+        k.s(vstr(H8(17, 8, True), 0, 1, 2))
+        k.label(end)
+    k.s('pop r6-r9')
+    k.s('rts')
+    ks.append(k)
     return ks
 
 
@@ -1200,13 +1340,11 @@ def gen_h(ks):
     for k in ks:
         if k.name.startswith('h264_vmc_'):
             out.append('h264_vmc_fn %s;' % k.name)
-    out += ['', '/* one loop-filter edge: pix = q0 of the first line, stride = the',
-            ' * plane width, mask = lanes (lines) to filter, tc0 = 16 bytes */',
-            'typedef void h264_vdbk_fn(uint8_t *pix, int stride, int alpha, int beta,',
-            '                          int mask, const void *tc0);']
-    for k in ks:
-        if k.name.startswith('h264_vdbk_'):
-            out.append('h264_vdbk_fn %s;' % k.name)
+    out += ['', "/* the loop filter's edges of a macroblock (gen_vpu.py) */",
+            'struct h264_dbk_mb;',
+            'void h264_vdbk_luma_mb(uint8_t *y, int stride, const struct h264_dbk_mb *p);',
+            'void h264_vdbk_chroma_mb(uint8_t *u, int stride, const struct h264_dbk_mb *p,',
+            '                         uint8_t *v);']
     out += ['', '/* intra prediction: dst, stride and two kernel arguments (see',
             ' * gen_vpu.py, "Intra prediction") */',
             'typedef void h264_vpred_fn(uint8_t *dst, int stride, int a, int b);']

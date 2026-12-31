@@ -66,6 +66,10 @@ struct h264_picture {
     int frame_num;
     int idr;
     int concealed;               /* macroblocks that were not decoded */
+    int wrap, back;              /* in the ring: from luma row wrap on (half
+                                    of it in chroma) the picture goes on back
+                                    rows further up; the 24 rows from wrap on
+                                    are there in both places.  0: whole */
 };
 
 struct h264_stats {
@@ -102,6 +106,26 @@ int h264_set_frames(struct h264_dec *d, void *frames, size_t size);
  * stream fits there (bcmfw: internal SRAM), in the h264_set_frames()
  * region only when it doesn't.  Off (the default): the region always. */
 void h264_frames_arena_first(struct h264_dec *d, int on);
+/* The pictures in fast memory, for when the frames are apart (bcmfw:
+ * SDRAM): one ring of rows holds the picture being decoded and the one
+ * before it.  Each picture starts H264_RING_ROWS rows or more before the
+ * last one, so it overwrites that one only where its motion vectors hardly
+ * reach any more, and the last picture is read where it was decoded.  A
+ * reference is also copied to its own frame, in bands while the next picture
+ * is decoded (start: asynchronous, 0 if it can't be now; busy says whether
+ * the last copy still runs), for the vectors that reach further up and for later references.
+ * extra and extra_size: a region for one chroma plane when the arena holds
+ * only the rest.  Off by default; set before the first picture. */
+#define H264_RING_ROWS  48
+void h264_set_ring(struct h264_dec *d, int on, void *extra, size_t extra_size,
+                   int (*start)(void *dst, const void *src, size_t n),
+                   int (*busy)(void));
+/* on: the pictures decoded from here on go without the loop filter, to catch
+ * up.  They, and those predicted from them until the next intra picture,
+ * aren't exact. */
+void h264_set_plain(struct h264_dec *d, int on);
+/* Every copy ended (before the copying channel is used for another) */
+void h264_ring_drain(struct h264_dec *d);
 /* Where the frames went: frame 0's luma plane, NULL before a layout */
 const void *h264_frame_base(const struct h264_dec *d);
 

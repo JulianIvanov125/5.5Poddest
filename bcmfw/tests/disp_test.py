@@ -107,6 +107,25 @@ def put_planes(sim, rng, w, h, ys, off, mode='random'):
     return ya, ua, va, yb, ub, vb
 
 
+def put_ring(sim, planes, w, ys, off, wrap, back):
+    """The planes laid out as h264_picture's wrap and back say; their
+    addresses."""
+    out, base = [], SRC + off + 32 * ys
+    for data, sub in zip(planes, (1, 2, 2)):
+        pw, st, wr, bk, tail = w // sub, ys // sub, wrap // sub, back // sub, 24 // sub
+        h = len(data) // pw
+        start = base + (bk - wr) * st       # row 0: back - wrap rows in
+        sim.mem.write(base, bytes((bk + tail) * st))
+        for r in range(h):
+            row = data[r * pw:(r + 1) * pw]
+            sim.mem.write(start + (r - (bk if r >= wr else 0)) * st, row)
+            if wr <= r < wr + tail:
+                sim.mem.write(start + r * st, row)
+        out.append(start)
+        base += (bk + tail + 8) * st
+    return out
+
+
 def t_tile(sim, rng, n):
     r = Row('disp_yuv_tile: random tiles, every source alignment')
     for k in range(n):
@@ -227,7 +246,15 @@ def t_scale(sim, rng, n):
                 pass
             dp = 640
             sim.mem.write(DST, bytes(dp * 240))
-            call(sim, 'disp_scale2', DST, dp, ya, ua, va, ys, ow, oh, STRIP)
+            wrap = back = 0
+            if k & 1 and h > 48:
+                # the same picture in a ring of rows (h264_set_ring): from
+                # row wrap on it goes on back rows further up, and the first
+                # 24 rows from there are also below
+                back = h + 48
+                wrap = 16 * rng.randrange(1, h // 16)
+                ya, ua, va = put_ring(sim, (yb, ub, vb), w, ys, off, wrap, back)
+            call(sim, 'disp_scale2', DST, dp, ya, ua, va, ys, ow, oh, STRIP, wrap, back)
             got = sim.mem.read(DST, dp * 240)
             y2, _, _ = R.box2(yb, w, h)
             u2, _, _ = R.box2(ub, w // 2, h // 2)

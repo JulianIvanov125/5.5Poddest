@@ -302,8 +302,8 @@ class Suite(T.Suite):
         h = T.Host(b, random.Random(self.rng.getrandbits(32)))
         return b, h, prog
 
-    def setup(self, pid=1):
-        b, h, prog = self.bench(pid)
+    def setup(self, pid=1, defines=None):
+        b, h, prog = self.bench(pid, defines)
         h.fb = [0] * (T.W * T.H)
         h.lcd_awake()
         h.settle()
@@ -315,7 +315,7 @@ class Suite(T.Suite):
 
     # ---- one clip end to end --------------------------------------------
 
-    def play(self, row, clip, max_frames=0, pid=1, mode=None):
+    def play(self, row, clip, max_frames=0, pid=1, mode=None, flags=None):
         data = open(clip_path(clip), 'rb').read()
         ref = open(clip_path(clip)[:-4] + '.yuv', 'rb').read()
         aus = access_units(data)
@@ -326,7 +326,7 @@ class Suite(T.Suite):
         op, st, p = vp.call(K['HP_OP_HELLO'], [K['HP_MAJOR'] << 8 | K['HP_MINOR']])
         row.check(st == K['HP_OK'] and p[1] & K['HP_CAP_H264_BP'],
                   '%s: HELLO caps %s' % (clip, p))
-        st, p = vp.open(w, h, mode)
+        st, p = vp.open(w, h, mode, flags)
         row.check(st == K['HP_OK'], '%s: OPEN status %d' % (clip, st))
         if st != K['HP_OK']:
             return None
@@ -402,7 +402,8 @@ class Suite(T.Suite):
         pts = sp[11] | sp[12] << 32
         row.check(pts == (n - 1) * FRAME_US, '%s: last PTS %d, want %d' % (
             clip, pts, (n - 1) * FRAME_US))
-        self.dma_check(row, b, clip)
+        if not (flags or 0) & (K['HP_OPEN_SRAM_WORK'] | K['HP_OPEN_STAGE']):
+            self.dma_check(row, b, clip)    # only the panel's transfers
         prof = self.profile(prog, b, n)
         res = {'clip': clip, 'size': [w, h], 'frames': n, 'exact': n - bad,
                'steps': steps, 'sim_us': t_play, 'feed_xfers': feed_xfers,
@@ -498,6 +499,22 @@ class Suite(T.Suite):
                 if res:
                     self.log('%s: %d frames, %d exact, %.1f M instructions in all' % (
                         clip, res['frames'], res['exact'], res['steps'] / 1e6))
+            except (T.Fail, HP.Timeout) as e:
+                row.check(False, str(e))
+
+    def t_ring(self):
+        """HP_OPEN_SRAM_WORK and HP_OPEN_STAGE: a picture too large for the
+        arena's frames is decoded in the ring in SRAM and copied to SDRAM by
+        DMA, each packet from the FIFO to SRAM; every frame is still exact,
+        and the shell's strip's rows of the host frame stay as they were."""
+        for clip, flags, n in (('e_vga', 'both', 6), ('e_vga', 'stage', 2),
+                               ('d_ipod_768k', 'both', 3)):
+            row = T.Row('end to end: %s, SRAM work (%s)' % (clip, flags))
+            self.rows.append(row)
+            try:
+                self.play(row, clip, n, flags=K['HP_OPEN_OWN_DISPLAY'] |
+                          K['HP_OPEN_STAGE'] |
+                          (K['HP_OPEN_SRAM_WORK'] if flags == 'both' else 0))
             except (T.Fail, HP.Timeout) as e:
                 row.check(False, str(e))
 
@@ -904,13 +921,13 @@ class Suite(T.Suite):
         except (T.Fail, HP.Timeout) as e:
             row.check(False, str(e))
 
-    def fast_run(self, flags):
+    def fast_run(self, flags, defines=None):
         """Two pictures of d_ipod_768k through OPEN flags, then CLOSE: the
         panel frames, and the clock/regulator/SDRAM-refresh writes and the
         bus-timing kHz seen at each point."""
         data = open(os.path.join(CORPUS, 'd_ipod_768k.264'), 'rb').read()
         aus = access_units(data)[:2]
-        b, hst, vp, prog = self.setup(3)
+        b, hst, vp, prog = self.setup(3, defines)
         b.gate_clocks('reset', 'reset')
         vclk_timer(b)
         n0 = len(b.bus.log)
@@ -1004,7 +1021,11 @@ class Suite(T.Suite):
         """dev14: OPEN's HP_OPEN_C_* bits run decoder families and the
         display conversion in scalar C; the pictures are the same as the
         vectors'.  The guard block reports no damage to the VP header and
-        records the first picture's planes."""
+        records the first picture's planes.  They and the self-test are in
+        a developer's build only (config.h BCMFW_VIDEO_REF)."""
+        if any(d.startswith('BCMFW_JOBS=1') for d in self.args.defines):
+            return                  # no room beside the display jobs' cache
+        ref = DEFS + ('BCMFW_VIDEO_REF=1', 'BCMFW_VIDEO_ARENA=0x39000')
         row = T.Row('kernels: scalar C per OPEN, same pictures; the guard')
         self.rows.append(row)
         try:
@@ -1017,7 +1038,7 @@ class Suite(T.Suite):
                       and g[10] == g[8] + 300 * 320 and g[11] == 320,
                       'planes %s' % ['%08x' % x for x in g[8:12]])
             row.check(g[14] > 0, 'no checks ran')
-            _, _, _, _, _, b = self.fast_run(own | K['HP_OPEN_SELFTEST'])
+            _, _, _, _, _, b = self.fast_run(own | K['HP_OPEN_SELFTEST'], ref)
             st = [b.r32(0xDF040 + 4 * k) for k in range(5)]
             # dev21: the VRF dumps, kept as the reference for the device's
             vrf = bytes(b.bus.b[S.SDRAM_BACKING + 0x3D0000:
@@ -1076,7 +1097,7 @@ class Suite(T.Suite):
                                                     b.r32(0xDF004)))
             for bits in (K['HP_OPEN_C_MASK'], K['HP_OPEN_C_DISP'],
                          0x1 << 12, 0x2 << 12, 0x4 << 12, 0x8 << 12):
-                pics, _, _, _, _, b = self.fast_run(own | bits)
+                pics, _, _, _, _, b = self.fast_run(own | bits, ref)
                 row.check(len(pics) == len(vec) >= 2 and pics == vec,
                           'C bits %05x: pictures differ' % bits)
                 row.check(b.r32(0xDF030) == bits and b.r32(0xDF004) == 0,
@@ -1251,7 +1272,7 @@ class Suite(T.Suite):
         tests = (self.t_open_errors, self.t_sdram_dead, self.t_frames_place,
                  self.t_c_kernels,
                  self.t_fast_clock,
-                 self.t_clips, self.t_native, self.t_overlay, self.t_overlay_slide, self.t_audio, self.t_tone, self.t_aac,
+                 self.t_clips, self.t_ring, self.t_native, self.t_overlay, self.t_overlay_slide, self.t_audio, self.t_tone, self.t_aac,
                  self.t_robust)
         for t in tests:
             if self.args.only and self.args.only not in t.__name__:

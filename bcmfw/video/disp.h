@@ -58,10 +58,17 @@ void video_vrf_clear(void);
 
 /* The 2:1 box of a picture, converted: an ow x oh result (even) from
  * the 2ow x 2oh source at y/u/v, through strip (DISP_STRIP_BYTES,
- * 32-byte aligned).  The vector scaler needs y, u, v and ystride / 2
+ * 32-byte aligned).  wrap and back: the source's (struct h264_picture;
+ * wrap a multiple of 16).  The vector scaler needs y, u, v and ystride / 2
  * 32-byte aligned; otherwise the scalar one (same results) runs. */
 void disp_scale2(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
                  const uint8_t *u, const uint8_t *v, uint32_t ystride,
-                 uint32_t ow, uint32_t oh, uint8_t *strip);
+                 uint32_t ow, uint32_t oh, uint8_t *strip, uint32_t wrap,
+                 uint32_t back);
+/* Its rows from sy on, 16 or what is left of oh, to dst */
+void disp_scale2_rows(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
+                      const uint8_t *u, const uint8_t *v, uint32_t ystride,
+                      uint32_t ow, uint32_t oh, uint8_t *strip, uint32_t wrap,
+                      uint32_t back, uint32_t sy);
 
 #endif /* BCMFW_DISP_H */

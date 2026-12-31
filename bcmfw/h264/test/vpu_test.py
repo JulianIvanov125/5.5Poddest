@@ -33,7 +33,7 @@ block.  Every call checks the ABI (callee-saved registers intact).
 test/vpu_forms.py lists the instruction forms the kernels use that
 Apple's kernels never run in the vc2sim self-test.
 
-  bcmfw/h264/test/vpu_test.py [--seed N] [--n CASES] [--only mc,idct,dbk,intra]
+  bcmfw/h264/test/vpu_test.py [--seed N] [--n CASES] [--only cavlc,mc,idct,dbk,intra]
 """
 import os
 import random
@@ -44,13 +44,20 @@ SRC = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(SRC))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'bcmre'))
 sys.path.insert(0, SRC)
+# strides of 21 and 88 bytes load rows across a line: C's results are what
+# is asked for here, not the silicon's (every stride of the decoder is a
+# multiple of 32)
+os.environ.setdefault('VC2SIM_STRICT_ALIGN', 'log')
 import vc2cc as C    # noqa: E402
 import vc2sim as S   # noqa: E402
 
 OUT = os.path.join(ROOT, 'build', 'h264', 'vpu')
-FILES = ['mc.c', 'idct.c', 'deblock.c', 'intra.c', 'tables.c', 'vpu_kernels.S']
+FILES = ['cavlc_vc2.S', 'h264.c', 'ps.c', 'slice.c', 'mb.c', 'cavlc.c',
+         'mvpred.c', 'intra.c', 'idct.c', 'mc.c', 'inter.c', 'deblock.c',
+         'tables.c', 'vlc_tables.c', 'vpu_kernels.S']
 CFLAGS = ['-std=gnu99', '-Wall', '-Wextra', '-Wno-unused-parameter', '-Werror',
-          '-fno-tree-loop-distribute-patterns', '-DH264_VPU=1', '-DH264_VPU_REF=1']
+          '-fno-tree-loop-distribute-patterns', '-DH264_VPU=1', '-DH264_VPU_REF=1',
+          '-DH264_CAVLC_REF=1']
 
 SRCMEM, DSTMEM, AUXMEM = 0x400000, 0x500000, 0x600000
 
@@ -152,6 +159,12 @@ def t_idct(sim, rng, n):
                      for _ in range(16)]
             coef = AUXMEM + 32 * rng.randrange(8)
             sim.mem.write(AUXMEM, rand_bytes(rng, 512, 'random'))
+            # the levels' scale: 1 half the time, else small enough that the
+            # products stay in 16 bits (they wrap there; the C ones too)
+            scale = [1] * 16 if rng.random() < 0.5 else \
+                [rng.randrange(1, max(2, 2600 // lim)) for _ in range(16)]
+            dq = AUXMEM + 512
+            sim.mem.write(dq, b''.join(v.to_bytes(2, 'little') for v in scale))
             sim.mem.write(coef, b''.join((v & 0xffff).to_bytes(2, 'little') for v in c))
             aux = sim.mem.read(AUXMEM, 512)
             dst = DSTMEM + 4 * ds + 4 * rng.randrange(16)
@@ -162,7 +175,7 @@ def t_idct(sim, rng, n):
             for fn in (name + '_c', name.replace('h264_', 'h264_v')):
                 sim.mem.write(AUXMEM, aux)
                 sim.mem.write(region[0], bg)
-                sim.call(fn, dst, ds, coef, check_abi=True, max_steps=200_000,
+                sim.call(fn, dst, ds, coef, *(() if dc else (dq,)), check_abi=True, max_steps=200_000,
                          regs={15: 0, 22: 0})
                 got.append((sim.mem.read(region[0], region[1]),
                             sim.mem.read(AUXMEM, 512)))
@@ -171,46 +184,106 @@ def t_idct(sim, rng, n):
     return rows
 
 
-# Table 8-16/8-17 ranges: alpha 4..255, beta 2..18, tC0 0..25
+# struct h264_dbk_mb (h264_int.h): 8 edges x (luma m, second tC0, chroma m,
+# second tC0), tc[3], ctc[3], ab[3], cab[3], edges.  Table 8-16/8-17 ranges:
+# alpha 4..255, beta 2..18, tC0 0..25
+def dbk_mb(rng, strong_ok):
+    def word(p):
+        return sum((rng.random() < p) << k for k in range(16))
+
+    b = b''
+    dens = rng.choice((0.2, 0.6, 1.0))
+    for _ in range(8):
+        for _ in range(2):
+            m = word(dens)
+            b += m.to_bytes(2, 'little') + (word(0.5) & m).to_bytes(2, 'little')
+    for _ in range(6):
+        b += bytes(rng.randrange(26) for _ in range(2))
+    for _ in range(6):
+        b += (rng.choice((4, 15, 40, 90, 182, 255)) |
+              rng.choice((2, 4, 8, 13, 18)) << 8).to_bytes(4, 'little')
+    edges = rng.getrandbits(8) | rng.getrandbits(4) << 16
+    if strong_ok:
+        edges |= rng.getrandbits(2) << 8
+    return b + edges.to_bytes(4, 'little')
+
+
 def t_dbk(sim, rng, n):
     rows = []
     for luma in (True, False):
-        name = 'h264_dbk_luma' if luma else 'h264_dbk_chroma'
-        r = Row('%s (both directions, bS 0-4)' % name)
-        for _ in range(40 * n):
-            W = rng.choice((320, 352) if luma else (160, 88))
-            vert = rng.random() < 0.5
+        name = 'h264_%sdbk_' + ('luma_mb' if luma else 'chroma_mb')
+        r = Row('%s (random edges, lines, bS)' % name.replace('%s', ''))
+        for k in range(60 * n):
+            W = rng.choice((320, 352, 640) if luma else (160, 176, 320))
             mode = rng.choice(('flat', 'flat', 'flat', 'random', 'extreme'))
-            sim.mem.write(DSTMEM, rand_bytes(rng, 24 * W, mode))
-            if vert:
-                x = 4 * rng.randrange(1, (W - 16) // 4)
-                pix, xs, ys = DSTMEM + 4 * W + x, 1, W
-            else:
-                x = (16 if luma else 8) * rng.randrange(0, (W - 16) // 16)
-                pix, xs, ys = DSTMEM + 8 * W + x, W, 1
-            kind = rng.choice(('strong', 'normal', 'normal', 'mixed'))
-            if kind == 'strong':
-                bs = [4] * 4
-            elif kind == 'normal':
-                bs = [rng.randrange(4) for _ in range(4)]
-            else:
-                bs = [rng.choice((0, 1, 2, 3, 4)) for _ in range(4)]
-            # tC0 comes from Table 8-17 by bS and the edge's indexA, so
-            # equal bS means equal tC0 within an edge (the vector wrapper's
-            # uniform path relies on it)
-            tcb = {b: rng.randrange(26) for b in set(bs)}
-            tc0 = [tcb[b] if b and b < 4 else 0 for b in bs]
-            alpha = rng.choice((4, 15, 40, 90, 182, 255))
-            beta = rng.choice((2, 4, 8, 13, 18))
-            sim.mem.write(AUXMEM, bytes(bs) + bytes(4) + bytes(t & 255 for t in tc0))
-            region = (DSTMEM, 24 * W)
-            bg = sim.mem.read(DSTMEM, region[1])
-            a, b = run_pair(sim, name, (pix, xs, ys, alpha, beta, AUXMEM, AUXMEM + 8),
-                            region, bg)
-            r.check(a == b, '%s %s bS %s alpha %d beta %d %s' % (
-                'vertical' if vert else 'horizontal', kind, bs, alpha, beta, mode))
+            size = 40 * W
+            bg = rand_bytes(rng, 2 * size, mode)
+            sim.mem.write(AUXMEM, dbk_mb(rng, k & 1))
+            step = 16 if luma else 8
+            x = step * rng.randrange(1, W // step - 1)
+            u = DSTMEM + 8 * W + x
+            args = (u, W, AUXMEM) if luma else (u, W, AUXMEM, u + size)
+            got = []
+            for fn in ((name % '') + '_c', name % 'v'):
+                sim.mem.write(DSTMEM, bg)
+                sim.call(fn, *args, check_abi=True, max_steps=2_000_000,
+                         regs={15: 0, 22: 0})
+                got.append(sim.mem.read(DSTMEM, 2 * size))
+            r.check(got[0] == got[1], 'stride %d x %d %s' % (W, x, mode))
         rows.append(r)
     return rows
+
+
+# struct h264_bits: buf, pos, size, cache, n; struct h264_mb by the offsets
+# gen_cavlc.py has (cavlc.c asserts them)
+def t_cavlc(sim, rng, n):
+    """The residual's reading (cavlc_vc2.S) against cavlc.c's, on random
+    bits: what both make of them, up to and with the first error, the bits
+    taken included."""
+    import gen_cavlc as V
+    r = Row('h264_residual (random bits, cbp, neighbours)')
+    MB, BITS, BUF, SIZE = AUXMEM, AUXMEM + 0x8000, AUXMEM + 0x9000, 0x2000
+    ok = 0
+    # the decoder's own scales: the DCs' come from the tables by QP in C and
+    # from here in the assembly
+    sim.call('h264_dequant_tables', MB, max_steps=2_000_000)
+    tables = sim.mem.read(MB + V.MB_DQ, SIZE - V.MB_DQ)
+    for case in range(80 * n):
+        mb = bytearray(SIZE)
+        i16 = rng.random() < 0.3
+        cbp = rng.getrandbits(4) | rng.randrange(3) << 4
+        if i16:
+            cbp = rng.choice((0, 15)) | rng.randrange(3) << 4
+        qp, qpc = rng.randrange(52), rng.randrange(40)
+        for off, v in ((V.MB_CBP, cbp), (V.MB_QP, qp), (V.MB_QPC, qpc)):
+            mb[off:off + 4] = v.to_bytes(4, 'little')
+        for off in range(V.MB_NZ, V.MB_NZC + 2 * 16):
+            mb[off] = rng.choice((0, 0, 1, 2, 4, 9, 16, V.NZ_NA))
+        mb[V.MB_DQ:SIZE] = tables
+        # ones make short codes: streams that go on for longer
+        p = rng.choice((0.5, 0.65, 0.8))
+        size = rng.choice((8, 40, 400))
+        buf = bytes(sum((rng.random() < p) << k for k in range(8))
+                    for _ in range(size))
+        bits = b''.join(v.to_bytes(4, 'little') for v in (BUF, 0, size, 0, 0))
+        got = []
+        for fn in ('h264_residual_c', 'h264_residual'):
+            sim.mem.write(MB, bytes(mb))
+            sim.mem.write(BUF, buf + bytes(16))
+            sim.mem.write(BITS, bits)
+            # r15-r23 are nobody's: vc2cc keeps compiled code off them
+            ret = sim.call(fn, BITS, MB, int(i16), check_abi=True,
+                           max_steps=2_000_000,
+                           regs={k: 0 for k in range(15, 24)})
+            st = [sim.mem.r32(BITS + 4 * k) for k in range(5)]
+            # what is taken: the refills may be at other places
+            used = 8 * st[1] - st[4]
+            # after an error the picture is concealed: only the error counts
+            got.append((ret, None if ret else (used, sim.mem.read(MB, SIZE))))
+        ok += not got[0][0]
+        r.check(got[0] == got[1], 'case %d cbp %d i16 %d' % (case, cbp, i16))
+    r.name += ', %d whole' % ok
+    return [r]
 
 
 AV_L, AV_T, AV_TR, AV_TL = 1, 2, 4, 8
@@ -248,7 +321,7 @@ def t_intra(sim, rng, n):
     return rows
 
 
-TESTS = {'mc': t_mc, 'idct': t_idct, 'dbk': t_dbk, 'intra': t_intra}
+TESTS = {'cavlc': t_cavlc, 'mc': t_mc, 'idct': t_idct, 'dbk': t_dbk, 'intra': t_intra}
 
 
 def main(argv):

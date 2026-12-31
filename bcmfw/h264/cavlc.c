@@ -25,6 +25,46 @@
  ****************************************************************************/
 #include "h264_int.h"
 
+#include <stddef.h>
+
+void h264_dequant_tables(struct h264_mb *m)
+{
+    int qp, k, i;
+
+    for (qp = 0; qp < 52; qp++)
+        for (k = 0; k < 2; k++)
+        {
+            for (i = 0; i < 16; i++)
+                m->dq[qp][k][i] = h264_dequant4[h264_qp_mod6[qp]][i] << h264_qp_div6[qp];
+            if (k)
+                m->dq[qp][k][0] = 1;
+        }
+}
+
+int h264_luma_dc(struct h264_mb *m)
+{
+    int mask = h264_luma_dc_dequant(m->coef[0], m->dc, m->qp);
+
+    memset(m->dc, 0, sizeof(m->dc));
+    return mask;
+}
+
+#if H264_VC2_CAVLC
+/* gen_cavlc.py's offsets */
+#define AT(field, at) \
+    typedef char at_##at[offsetof(struct h264_mb, field) == at ? 1 : -1] \
+        __attribute__((unused))
+AT(cbp, 20); AT(qp, 24); AT(qpc, 28); AT(nz, 44); AT(nzc, 88); AT(coef, 448);
+AT(dc, 1216); AT(coded, 1248); AT(dconly, 1252); AT(dq, 1280);
+#undef AT
+#endif
+
+#if !H264_VC2_CAVLC || H264_CAVLC_REF
+#if H264_VC2_CAVLC
+#define h264_residual h264_residual_c
+int h264_residual_c(struct h264_bits *bp, struct h264_mb *m, int i16);
+#endif
+
 /* total_zeros' rows (h264_tzd_row): luma, chroma DC */
 #define TZ_LUMA    h264_tzd_row
 #define TZ_CDC     (h264_tzd_row + 15)
@@ -36,40 +76,8 @@ static const struct h264_vlc *const ct_tab[9] = {
     &h264_vlc_coeff_token2, &h264_vlc_coeff_token2
 };
 
-/* Where each scan position's level goes and what it is multiplied by,
- * as one word: mul << 4 | raster index (see dq_table).  The DC levels are
- * transformed before scaling, so they are written unscaled: luma DC in
- * zig-zag order, chroma DC in scan order. */
-static const int32_t tab_luma_dc[16] = {
-    0x10, 0x11, 0x14, 0x18, 0x15, 0x12, 0x13, 0x16,
-    0x19, 0x1c, 0x1d, 0x1a, 0x17, 0x1b, 0x1e, 0x1f
-};
-static const int32_t tab_chroma_dc[4] = { 0x10, 0x11, 0x12, 0x13 };
-
-/* the flat-matrix dequantisation (8.5.12.1) by scan position:
- * v(qp % 6, zigzag[p]) << (qp / 6), built once per QP and stream (the
- * values depend on nothing else) */
-static H264_NOINLINE void dq_table(int32_t *tab, int qp)
-{
-    const uint8_t *dq = h264_dequant4[h264_qp_mod6[qp]];
-    int qd = h264_qp_div6[qp], p;
-    for (p = 0; p < 16; p++)
-    {
-        int z = h264_zigzag4x4[p];
-        tab[p] = (dq[z] << qd) << 4 | z;
-    }
-}
-
-static inline const int32_t *dq_for(struct h264_mb *m, int qp)
-{
-    uint32_t bit = 1u << (qp & 31);
-    if (!(m->dq_built[qp >> 5] & bit))
-    {
-        dq_table(m->dq[qp], qp);
-        m->dq_built[qp >> 5] |= bit;
-    }
-    return m->dq[qp];
-}
+/* The chroma DC's scan */
+static const uint8_t scan_chroma_dc[4] = { 0, 1, 2, 3 };
 
 /* The reader's hot state, cache c and count n, lives in the caller's
  * locals (registers); pos, buf and size stay in *bp and are touched only
@@ -111,23 +119,16 @@ static inline uint32_t vlc(uint32_t c, const struct h264_vlc *t)
     return t->e[(r >> 5) + (c >> (r & 31))];
 }
 
-/* nC from the left and upper blocks' TotalCoeff (9.2.1) */
-static inline int pred_nc(const int8_t *nz, int x, int y)
+/* nC from the sum of the left and upper blocks' TotalCoeff (9.2.1), NZ_NA for
+ * one that isn't available */
+static inline int pred_nc(int sum)
 {
-    int na = nz[C(x - 1, y)], nb = nz[C(x, y - 1)];
-    if (na >= 0 && nb >= 0)
-        return (na + nb + 1) >> 1;
-    if (na >= 0)
-        return na;
-    if (nb >= 0)
-        return nb;
-    return 0;
+    return sum < NZ_NA ? (sum + 1) >> 1 : sum < 2 * NZ_NA ? sum - NZ_NA : 0;
 }
 
 /* One residual block (9.2) of up to max coefficients, for nC = nc (-1:
- * chroma DC).  The level at scan position p goes, times tab[p] >> 4, to
- * coef[tab[p] & 15]; the other coefficients are left alone (zero).
- * Products beyond 16 bits wrap; only a non-conforming stream has them.
+ * chroma DC).  The level at scan position p goes to coef[scan[p]]; the other
+ * coefficients are left alone (zero).
  * tzr: total_zeros' rows for this kind of block (TZ_LUMA, TZ_CDC).  Returns TotalCoeff, or -1 on an error; a block of
  * one coefficient is DC only when coef[0] is set (a level is never 0).
  * Out of line: its own registers hold the reader's cache and count (see
@@ -135,7 +136,7 @@ static inline int pred_nc(const int8_t *nz, int x, int y)
  * loops spill (inlined five times, they did, and cost 5 KB). */
 static H264_NOINLINE
 int block(struct h264_bits *bp, int nc, int max,
-          int16_t *coef, const int32_t *tab, const uint32_t *tzr)
+          int16_t *coef, const uint8_t *scan, const uint32_t *tzr)
 {
     int level[16];
     int tc, t1, v, i, sl, zeros, p, code, len, thr;
@@ -285,8 +286,7 @@ int block(struct h264_bits *bp, int nc, int max,
     for (i = 0; zeros > 0 && i < tc - 1; i++)
     {
         int run;
-        v = tab[p];
-        coef[v & 15] = level[i] * (v >> 4);
+        coef[scan[p]] = level[i];
         FILL(11);
         w = c;
         if (zeros <= 6)
@@ -314,8 +314,7 @@ int block(struct h264_bits *bp, int nc, int max,
     }
     for (; i < tc; i++, p--)     /* the rest are consecutive */
     {
-        v = tab[p];
-        coef[v & 15] = level[i] * (v >> 4);
+        coef[scan[p]] = level[i];
     }
     bp->cache = c;
     bp->n = n;
@@ -324,7 +323,7 @@ int block(struct h264_bits *bp, int nc, int max,
 
 int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
 {
-    const int32_t *tab;
+    const uint8_t *scan = h264_zigzag4x4 + i16;     /* AC starts at 1 */
     int k, t, i, cbp = m->cbp;
     uint32_t coded = 0, dconly = 0;  /* m->coded, m->dconly, in registers */
 
@@ -341,17 +340,15 @@ int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
         }
         return 0;
     }
-    tab = dq_for(m, m->qp) + i16;    /* AC blocks start at scan position 1 */
     if (i16)
     {
-        int16_t dc[16] __attribute__((aligned(4)));
         int mask;
-        memset(dc, 0, sizeof(dc));
-        t = block(bp, pred_nc(m->nz, 0, 0), 16, dc, tab_luma_dc,
-                  TZ_LUMA);
+
+        t = block(bp, pred_nc(m->nz[C(-1, 0)] + m->nz[C(0, -1)]), 16, m->dc,
+                  h264_zigzag4x4, TZ_LUMA);
         if (t < 0)
             return -1;
-        mask = t ? h264_luma_dc_dequant(m->coef[0], dc, m->qp) : 0;
+        mask = t ? h264_luma_dc(m) : 0;
         coded = mask;
         dconly = mask;
     }
@@ -369,12 +366,10 @@ int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
         }
         for (b4 = 0; b4 < 4; b4++)
         {
-            int r = r0 + (b4 & 1) + (b4 & 2) * 2, na, nb, nc;
+            int r = r0 + (b4 & 1) + (b4 & 2) * 2;
             int8_t *nz = nz0 + (b4 & 1) + (b4 & 2) * 4;
-            na = nz[-1];
-            nb = nz[-8];         /* pred_nc's rule (9.2.1) */
-            nc = (na | nb) >= 0 ? (na + nb + 1) >> 1 : na >= 0 ? na : nb >= 0 ? nb : 0;
-            t = block(bp, nc, 16 - i16, m->coef[r], tab, TZ_LUMA);
+            t = block(bp, pred_nc(nz[-1] + nz[-8]), 16 - i16, m->coef[r], scan,
+                      TZ_LUMA);
             if (t < 0)
                 return -1;
             nz[0] = t;
@@ -384,7 +379,10 @@ int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
             if (i16)
                 dconly &= ~(1u << r);
             else if (t == 1 && m->coef[r][0])    /* one coefficient, the DC */
+            {
                 dconly |= 1u << r;
+                m->coef[r][0] *= m->dq[m->qp][0][0];
+            }
         }
     }
     if (cbp >> 4)
@@ -393,7 +391,7 @@ int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
         for (k = 0; k < 2; k++)
         {
             int16_t dc[4] __attribute__((aligned(4))) = { 0, 0, 0, 0 };
-            t = block(bp, -1, 4, dc, tab_chroma_dc, TZ_CDC);
+            t = block(bp, -1, 4, dc, scan_chroma_dc, TZ_CDC);
             if (t < 0)
                 return -1;
             if (t)
@@ -407,16 +405,17 @@ int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
     }
     if (cbp >> 4 == 2)
     {
-        tab = dq_for(m, m->qpc) + 1;
         for (k = 0; k < 2; k++)
             for (i = 0; i < 4; i++)
             {
-                int x = i & 1, y = i >> 1, blk = 16 + k * 4 + i;
-                t = block(bp, pred_nc(m->nzc[k], x, y), 15, m->coef[blk],
-                          tab, TZ_LUMA);
+                int blk = 16 + k * 4 + i;
+                int8_t *nz = &m->nzc[k][C(i & 1, i >> 1)];
+
+                t = block(bp, pred_nc(nz[-1] + nz[-8]), 15, m->coef[blk],
+                          h264_zigzag4x4 + 1, TZ_LUMA);
                 if (t < 0)
                     return -1;
-                m->nzc[k][C(x, y)] = t;
+                nz[0] = t;
                 if (!t)
                     continue;
                 coded |= 1u << blk;
@@ -433,3 +432,4 @@ int h264_residual(struct h264_bits *bp, struct h264_mb *m, int i16)
     m->dconly = dconly;
     return bs_overrun(bp) ? -1 : 0;
 }
+#endif /* the C reader */

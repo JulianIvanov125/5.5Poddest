@@ -93,18 +93,11 @@ h264_vmc_fn h264_vmc_chroma8_h;
 h264_vmc_fn h264_vmc_chroma8_v;
 h264_vmc_fn h264_vmc_chroma8_hv;
 
-/* one loop-filter edge: pix = q0 of the first line, stride = the
- * plane width, mask = lanes (lines) to filter, tc0 = 16 bytes */
-typedef void h264_vdbk_fn(uint8_t *pix, int stride, int alpha, int beta,
-                          int mask, const void *tc0);
-h264_vdbk_fn h264_vdbk_luma_v_normal;
-h264_vdbk_fn h264_vdbk_luma_v_strong;
-h264_vdbk_fn h264_vdbk_luma_h_normal;
-h264_vdbk_fn h264_vdbk_luma_h_strong;
-h264_vdbk_fn h264_vdbk_chroma_v_normal;
-h264_vdbk_fn h264_vdbk_chroma_v_strong;
-h264_vdbk_fn h264_vdbk_chroma_h_normal;
-h264_vdbk_fn h264_vdbk_chroma_h_strong;
+/* the loop filter's edges of a macroblock (gen_vpu.py) */
+struct h264_dbk_mb;
+void h264_vdbk_luma_mb(uint8_t *y, int stride, const struct h264_dbk_mb *p);
+void h264_vdbk_chroma_mb(uint8_t *u, int stride, const struct h264_dbk_mb *p,
+                         uint8_t *v);
 
 /* intra prediction: dst, stride and two kernel arguments (see
  * gen_vpu.py, "Intra prediction") */

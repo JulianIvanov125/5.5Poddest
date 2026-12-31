@@ -288,6 +288,8 @@ static H264_NOINLINE int start_picture(struct h264_dec *d)
         return H264_ERR(3, H264_E_STATE);             /* DPB full: bad marking */
     d->cur->frame_num = d->sh.frame_num;
     d->cur->ref = REF_NONE;
+    h264_ring_next(d);
+    d->mb.addr = -2;                 /* mb_setup: its first row starts */
     for (k = 0; k < d->mbs; k++)
         d->mbi[k].slice = 0xffff;
     d->first_sh = d->sh;
@@ -319,26 +321,27 @@ static H264_NOINLINE int conceal(struct h264_dec *d)
         if (mi->slice != 0xffff)
             continue;
         n++;
+        h264_row(d, y);
         for (row = 0; row < 16; row++)
         {
             int o = (y * 16 + row) * w + x * 16;
             if (src)
-                memcpy(d->cur->y + o, src->y + o, 16);
+                memcpy(d->row_y + row * w + x * 16, src->y + o, 16);
             else
-                memset(d->cur->y + o, 128, 16);
+                memset(d->row_y + row * w + x * 16, 128, 16);
         }
         for (row = 0; row < 8; row++)
         {
-            int o = (y * 8 + row) * (w / 2) + x * 8;
+            int o = (y * 8 + row) * (w / 2) + x * 8, c = row * (w / 2) + x * 8;
             if (src)
             {
-                memcpy(d->cur->u + o, src->u + o, 8);
-                memcpy(d->cur->v + o, src->v + o, 8);
+                memcpy(d->row_u + c, src->u + o, 8);
+                memcpy(d->row_v + c, src->v + o, 8);
             }
             else
             {
-                memset(d->cur->u + o, 128, 8);
-                memset(d->cur->v + o, 128, 8);
+                memset(d->row_u + c, 128, 8);
+                memset(d->row_v + c, 128, 8);
             }
         }
         memset(mi, 0, sizeof(*mi));
@@ -437,21 +440,29 @@ static H264_NOINLINE void mark(struct h264_dec *d)
 int h264_finish_picture(struct h264_dec *d)
 {
     const struct h264_sps *sps = d->active_sps;
-    struct h264_frame *f = d->cur;
     int n = 0, w = d->ls;                    /* the luma stride */
 
     if (!d->in_picture)
         return H264_OK;
     d->in_picture = 0;
+    h264_ring_drain(d);          /* what is concealed comes from the frames */
     if (d->mbs_done < d->mbs)
         n = conceal(d);
     h264_deblock_picture(d);
+    h264_ring_end(d);
     mark(d);
     d->out.stride_y = w;
     d->out.stride_c = w / 2;
-    d->out.y = f->y + sps->crop_t * w + sps->crop_l;
-    d->out.u = f->u + (sps->crop_t / 2) * (w / 2) + sps->crop_l / 2;
-    d->out.v = f->v + (sps->crop_t / 2) * (w / 2) + sps->crop_l / 2;
+    h264_row(d, 0);
+    d->out.y = d->row_y + sps->crop_t * w + sps->crop_l;
+    d->out.u = d->row_u + (sps->crop_t / 2) * (w / 2) + sps->crop_l / 2;
+    d->out.v = d->row_v + (sps->crop_t / 2) * (w / 2) + sps->crop_l / 2;
+    d->out.wrap = d->out.back = 0;
+    if (d->rg_y && d->rg_pos + d->mb_h * 16 > d->rg_rows)
+    {
+        d->out.wrap = d->rg_rows - d->rg_pos - sps->crop_t;
+        d->out.back = d->rg_rows;
+    }
     d->out.width = d->mb_w * 16 - sps->crop_l - sps->crop_r;
     d->out.height = d->mb_h * 16 - sps->crop_t - sps->crop_b;
     d->out.frame_num = d->first_sh.frame_num;

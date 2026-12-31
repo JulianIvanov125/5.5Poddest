@@ -37,9 +37,12 @@ static inline int16_t sat16(int32_t v)
 }
 
 #if !H264_VPU_IDCT || H264_VPU_REF
-void REF(h264_idct4_add)(uint8_t *dst, int stride, int16_t *c)
+void REF(h264_idct4_add)(uint8_t *dst, int stride, int16_t *c, const int16_t *dq)
 {
     int t[16], i;
+
+    for (i = 0; i < 16; i++)
+        c[i] = (int16_t)((uint32_t)c[i] * dq[i]);
 
     for (i = 0; i < 4; i++)              /* rows */
     {

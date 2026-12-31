@@ -769,6 +769,14 @@
                                        vector kernels against their C
                                        versions at OPEN (video.h VIDEO_ST_*,
                                        the guard block's words 16-20) */
+#define HP_OPEN_SRAM_WORK    0x100000 /* H.264: a picture whose frames are
+                                       in SDRAM is decoded in SRAM, next to
+                                       the one before it, and copied out by
+                                       DMA (h264_set_ring).  The host frame's
+                                       rows 0-191 are the image's until the
+                                       CLOSE */
+#define HP_OPEN_STAGE        0x400000 /* H.264: each packet copied from the
+                                       FIFO into SRAM before decoding */
 #define HP_MAX_W             640
 #define HP_MAX_H             480
 

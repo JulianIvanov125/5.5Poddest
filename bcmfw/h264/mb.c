@@ -71,7 +71,7 @@ static inline int more_data(const struct h264_dec *d, const struct h264_bits *b)
 static H264_NOINLINE void load_neighbours(struct h264_dec *d, struct h264_mb *m)
 {
     const struct h264_mbinfo *mi = d->mbi;
-    int W = d->mb_w, addr = m->addr, s = d->slice_num, k, p;
+    int W = d->mb_w, addr = m->addr, s = d->slice_num, k;
     int cip = d->pps_cur->constrained_intra_pred;
     int a = addr - 1, b = addr - W, c = addr - W + 1, dd = addr - W - 1;
 
@@ -116,22 +116,35 @@ static H264_NOINLINE void load_neighbours(struct h264_dec *d, struct h264_mb *m)
         w[0] = w[1] = (uint8_t)REF_NA * 0x01010101u;
     }
 
-    for (k = 0; k < 4; k++)
+    if (av & MBA_A)
     {
-        int l = C(-1, k);
-        if (av & MBA_A)
-        {
-            m->nz[l] = mi[a].nz[k * 4 + 3];
-            m->ref[l] = mi[a].ref[(k >> 1) * 2 + 1];
-            *(h264_mvw *)m->mv[l] = *(const h264_mvw *)mvs[a][k * 4 + 3];
-        }
-        else
-        {
-            m->nz[l] = NZ_NA;
-            m->ref[l] = REF_NA;
-            *(h264_mvw *)m->mv[l] = 0;
-        }
+        const struct h264_mbinfo *l = &mi[a];
+        const h264_mvw *mv = (const h264_mvw *)mvs[a];
+        h264_mvw *to = (h264_mvw *)m->mv;
+
+        m->nz[C(-1, 0)] = l->nz[3];
+        m->nz[C(-1, 1)] = l->nz[7];
+        m->nz[C(-1, 2)] = l->nz[11];
+        m->nz[C(-1, 3)] = l->nz[15];
+        m->ref[C(-1, 0)] = m->ref[C(-1, 1)] = l->ref[1];
+        m->ref[C(-1, 2)] = m->ref[C(-1, 3)] = l->ref[3];
+        to[C(-1, 0)] = mv[3];
+        to[C(-1, 1)] = mv[7];
+        to[C(-1, 2)] = mv[11];
+        to[C(-1, 3)] = mv[15];
+        m->nzc[0][C(-1, 0)] = l->nz[17];
+        m->nzc[0][C(-1, 1)] = l->nz[19];
+        m->nzc[1][C(-1, 0)] = l->nz[21];
+        m->nzc[1][C(-1, 1)] = l->nz[23];
     }
+    else
+        for (k = 0; k < 4; k++)
+        {
+            m->nz[C(-1, k)] = NZ_NA;
+            m->ref[C(-1, k)] = REF_NA;
+            *(h264_mvw *)m->mv[C(-1, k)] = 0;
+            m->nzc[k >> 1][C(-1, k & 1)] = NZ_NA;
+        }
     /* the row above, a word at a time */
     k = C(0, -1);
     if (av & MBA_B)
@@ -144,15 +157,21 @@ static H264_NOINLINE void load_neighbours(struct h264_dec *d, struct h264_mb *m)
         *(h264_mvw *)m->mv[k + 1] = mv[1];
         *(h264_mvw *)m->mv[k + 2] = mv[2];
         *(h264_mvw *)m->mv[k + 3] = mv[3];
+        m->nzc[0][k] = mi[b].nz[18];
+        m->nzc[0][k + 1] = mi[b].nz[19];
+        m->nzc[1][k] = mi[b].nz[22];
+        m->nzc[1][k + 1] = mi[b].nz[23];
     }
     else
     {
-        *(h264_w4 *)&m->nz[k] = 0xffffffffu;             /* NZ_NA */
+        *(h264_w4 *)&m->nz[k] = NZ_NA * 0x01010101u;
         *(h264_w4 *)&m->ref[k] = (uint8_t)REF_NA * 0x01010101u;
         *(h264_mvw *)m->mv[k] = 0;
         *(h264_mvw *)m->mv[k + 1] = 0;
         *(h264_mvw *)m->mv[k + 2] = 0;
         *(h264_mvw *)m->mv[k + 3] = 0;
+        m->nzc[0][k] = m->nzc[0][k + 1] = NZ_NA;
+        m->nzc[1][k] = m->nzc[1][k + 1] = NZ_NA;
     }
     k = C(4, -1);
     if (av & MBA_C)
@@ -176,15 +195,6 @@ static H264_NOINLINE void load_neighbours(struct h264_dec *d, struct h264_mb *m)
         m->ref[k] = REF_NA;
         *(h264_mvw *)m->mv[k] = 0;
     }
-
-    for (p = 0; p < 2; p++)
-        for (k = 0; k < 2; k++)
-        {
-            m->nzc[p][C(-1, k)] = (av & MBA_A)
-                                ? mi[a].nz[16 + p * 4 + k * 2 + 1] : NZ_NA;
-            m->nzc[p][C(k, -1)] = (av & MBA_B)
-                                ? mi[b].nz[16 + p * 4 + 2 + k] : NZ_NA;
-        }
 }
 
 /* Add the residual of the coded blocks in mask (bit k: m->coef[k], luma
@@ -194,6 +204,9 @@ static H264_NOINLINE void add_residual(const struct h264_dec *d, struct h264_mb 
                                        uint8_t *py, uint8_t *pu, uint8_t *pv,
                                        uint32_t mask)
 {
+    const int16_t *dq = m->dq[m->qp][m->mb_type == MB_I16];
+    const int16_t *dqc = m->dq[m->qpc][1];
+
     while (mask)
     {
         int k = 31 - __builtin_clz(mask & -mask);
@@ -203,7 +216,7 @@ static H264_NOINLINE void add_residual(const struct h264_dec *d, struct h264_mb 
         if (m->dconly & (1u << k))
             h264_idct4_dc_add(p, stride, m->coef[k]);
         else
-            h264_idct4_add(p, stride, m->coef[k]);
+            h264_idct4_add(p, stride, m->coef[k], k < 16 ? dq : dqc);
     }
 }
 
@@ -263,6 +276,7 @@ static H264_NOINLINE int recon_intra4x4(struct h264_dec *d, struct h264_mb *m, u
                           int stride)
 {
     const uint8_t *av = blk_avail[m->iavail & 15];
+    const int16_t *dq = m->dq[m->qp][0];
     int k;
     for (k = 0; k < 16; k++)
     {
@@ -275,7 +289,7 @@ static H264_NOINLINE int recon_intra4x4(struct h264_dec *d, struct h264_mb *m, u
             if (m->dconly & (1u << r))
                 h264_idct4_dc_add(p, stride, m->coef[r]);
             else
-                h264_idct4_add(p, stride, m->coef[r]);
+                h264_idct4_add(p, stride, m->coef[r], dq);
         }
     }
     (void)d;
@@ -325,16 +339,13 @@ static void fill_part(struct h264_mb *m, int x, int y, int w, int h, int ref,
 
 static int read_mvd(struct h264_bits *b, const int16_t *mvp, int16_t *mv)
 {
-    int32_t dx = bs_se(b), dy = bs_se(b);
-    if (dx < -32768 || dx > 32767 || dy < -32768 || dy > 32767)
-        return -1;
-    dx += mvp[0];
-    dy += mvp[1];
-    if (dx < -32768 || dx > 32767 || dy < -32768 || dy > 32767)
-        return -1;
-    mv[0] = dx;
-    mv[1] = dy;
-    return 0;
+    /* + 32768: 16 bits each, the difference and the vector, or bad */
+    uint32_t dx = bs_se(b) + 32768u, dy = bs_se(b) + 32768u;
+    uint32_t x = dx + mvp[0], y = dy + mvp[1];
+
+    mv[0] = x - 32768u;
+    mv[1] = y - 32768u;
+    return (dx | dy | x | y) >> 16 ? -1 : 0;
 }
 
 /* sub_mb_type (Table 7-18): partition width and height in 4x4 blocks */
@@ -345,14 +356,35 @@ static H264_NOINLINE int inter_mb(struct h264_dec *d, struct h264_bits *b, struc
     int nref = d->nref, refs[4], k, j;
     int16_t mvp[2], mv[2] __attribute__((aligned(4)));   /* word copies */
 
-    if (m->mb_type <= MB_P8x16)
+    if (m->mb_type == MB_P16x16)
     {
-        int np = m->mb_type == MB_P16x16 ? 1 : 2;
+        /* no prediction inside the macroblock reads the cache again, so its
+         * references a row a word and the one MV, in C(0, 0), as store_mb
+         * and the MC take it (MBF_UNIFORM) */
+        int r = read_ref(b, nref);
+        uint32_t rw = r * 0x01010101u;
+
+        m->flags |= MBF_UNI8;
+        if (r < 0 || !d->reflist[r])
+            return -1;
+        h264_mv_pred(m, 0, 0, 4, r, MVP_MEDIAN, mvp);
+        if (read_mvd(b, mvp, mv) < 0)
+            return -1;
+        *(h264_w4 *)&m->ref[C(0, 0)] = rw;
+        *(h264_w4 *)&m->ref[C(0, 1)] = rw;
+        *(h264_w4 *)&m->ref[C(0, 2)] = rw;
+        *(h264_w4 *)&m->ref[C(0, 3)] = rw;
+        *(h264_mvw *)m->mv[C(0, 0)] = *(const h264_mvw *)mv;
+        h264_inter_pred(d, d->reflist[r], 0, 0, 4, 4, mv);
+        return 0;
+    }
+    else if (m->mb_type <= MB_P8x16)
+    {
+        const int np = 2;
         m->flags |= MBF_UNI8;
         int pw = m->mb_type == MB_P8x16 ? 2 : 4;
         int ph = m->mb_type == MB_P16x8 ? 2 : 4;
-        int shape = m->mb_type == MB_P16x8 ? MVP_16x8
-                  : m->mb_type == MB_P8x16 ? MVP_8x16 : MVP_MEDIAN;
+        int shape = m->mb_type == MB_P16x8 ? MVP_16x8 : MVP_8x16;
         for (k = 0; k < np; k++)
             if ((refs[k] = read_ref(b, nref)) < 0)
                 return -1;
@@ -363,21 +395,7 @@ static H264_NOINLINE int inter_mb(struct h264_dec *d, struct h264_bits *b, struc
             h264_mv_pred(m, x, y, pw, refs[k], shape, mvp);
             if (read_mvd(b, mvp, mv) < 0)
                 return -1;
-            if (np == 1)
-            {
-                /* one partition: no prediction inside the macroblock
-                 * reads the cache again, so its references a row a word
-                 * and the one MV, in C(0, 0), as store_mb and the MC take
-                 * it (MBF_UNIFORM) */
-                uint32_t rw = (uint8_t)refs[0] * 0x01010101u;
-                *(h264_w4 *)&m->ref[C(0, 0)] = rw;
-                *(h264_w4 *)&m->ref[C(0, 1)] = rw;
-                *(h264_w4 *)&m->ref[C(0, 2)] = rw;
-                *(h264_w4 *)&m->ref[C(0, 3)] = rw;
-                *(h264_mvw *)m->mv[C(0, 0)] = *(const h264_mvw *)mv;
-            }
-            else
-                fill_part(m, x, y, pw, ph, refs[k], mv);
+            fill_part(m, x, y, pw, ph, refs[k], mv);
         }
         for (k = 0; k < np; k++)
         {
@@ -442,6 +460,15 @@ static H264_NOINLINE int inter_mb(struct h264_dec *d, struct h264_bits *b, struc
 
 /* ---- Store ------------------------------------------------------------------ */
 
+/* Sixteen MVs, all v */
+static inline void fill_mvs(h264_mvw *mvs, h264_mvw v)
+{
+    int k;
+
+    for (k = 0; k < 4; k++, mvs += 4)
+        mvs[0] = mvs[1] = mvs[2] = mvs[3] = v;
+}
+
 static H264_NOINLINE void store_mb(struct h264_dec *d, struct h264_mb *m)
 {
     struct h264_mbinfo *mi = &d->mbi[m->addr];
@@ -473,8 +500,7 @@ static H264_NOINLINE void store_mb(struct h264_dec *d, struct h264_mb *m)
         *(h264_w4 *)mi->ref = 0;
         *(h264_w4 *)mi->refpic = id * 0x01010101u;
         mi->nzmask = 0;
-        for (k = 0; k < 16; k++)
-            mvs[k] = v;
+        fill_mvs(mvs, v);
         return;
     }
     {
@@ -490,8 +516,7 @@ static H264_NOINLINE void store_mb(struct h264_dec *d, struct h264_mb *m)
         {
             /* no MVs: prediction reads an intra neighbour's as zero (the
              * cache's are stale, see load_neighbours) */
-            for (k = 0; k < 16; k++)
-                mvs[k] = 0;
+            fill_mvs(mvs, 0);
             if (m->flags & MBF_I4x4)
                 for (k = 0; k < 4; k++)
                     di[k] = *(const h264_w4 *)&m->ipm[C(0, k)];
@@ -502,25 +527,45 @@ static H264_NOINLINE void store_mb(struct h264_dec *d, struct h264_mb *m)
         {
             di[0] = di[1] = di[2] = di[3] = 0x02020202u;
             if (mi->flags & MBF_UNIFORM)     /* every MV equals the first */
-            {
-                h264_mvw v = *(const h264_mvw *)m->mv[C(0, 0)];
-                for (k = 0; k < 16; k++)
-                    mvs[k] = v;
-            }
+                fill_mvs(mvs, *(const h264_mvw *)m->mv[C(0, 0)]);
             else
-                for (k = 0; k < 16; k++)
-                    mvs[k] = *(const h264_mvw *)m->mv[C(k & 3, k >> 2)];
+            {
+                const h264_mvw *mv = (const h264_mvw *)m->mv[C(0, 0)];
+
+                for (k = 0; k < 4; k++, mvs += 4, mv += 8)
+                {
+                    mvs[0] = mv[0];
+                    mvs[1] = mv[1];
+                    mvs[2] = mv[2];
+                    mvs[3] = mv[3];
+                }
+            }
         }
     }
-    for (k = 0; k < 4; k++)
-    {
-        mi->nz[16 + k] = m->nzc[0][C(k & 1, k >> 1)];
-        mi->nz[20 + k] = m->nzc[1][C(k & 1, k >> 1)];
-    }
+    if (m->cbp >> 4 || (m->flags & MBF_PCM))
+        for (k = 0; k < 2; k++)
+        {
+            const int8_t *nzc = m->nzc[k];
+
+            mi->nz[16 + 4 * k] = nzc[C(0, 0)];
+            mi->nz[17 + 4 * k] = nzc[C(1, 0)];
+            mi->nz[18 + 4 * k] = nzc[C(0, 1)];
+            mi->nz[19 + 4 * k] = nzc[C(1, 1)];
+        }
+    else                         /* no chroma coded */
+        ((h264_w4 *)mi->nz)[4] = ((h264_w4 *)mi->nz)[5] = 0;
     if (m->flags & MBF_INTRA)
     {
         *(h264_w4 *)mi->ref = 0xffffffffu;           /* -1 */
         *(h264_w4 *)mi->refpic = 0xffffffffu;        /* none */
+        return;
+    }
+    if (mi->flags & MBF_UNIFORM)
+    {
+        uint32_t r = m->ref[C(0, 0)];
+
+        *(h264_w4 *)mi->ref = r * 0x01010101u;
+        *(h264_w4 *)mi->refpic = d->reflist[r]->id * 0x01010101u;
         return;
     }
     for (k = 0; k < 4; k++)
@@ -596,6 +641,7 @@ static void mb_setup(struct h264_dec *d, struct h264_mb *m, int addr, int skip)
     {
         m->x = addr % d->mb_w;
         m->y = addr / d->mb_w;
+        h264_row_start(d, m->y);
     }
     m->addr = addr;
     if (skip)
@@ -625,9 +671,9 @@ static H264_NOINLINE int decode_pcm(struct h264_dec *d, struct h264_bits *b,
                       struct h264_mb *m)
 {
     int w = d->ls, i, j, k;                  /* the planes' stride */
-    uint8_t *y = d->cur->y + m->y * 16 * w + m->x * 16;
-    uint8_t *u = d->cur->u + m->y * 8 * (w / 2) + m->x * 8;
-    uint8_t *v = d->cur->v + m->y * 8 * (w / 2) + m->x * 8;
+    uint8_t *y = d->row_y + m->x * 16;
+    uint8_t *u = d->row_u + m->x * 8;
+    uint8_t *v = d->row_v + m->x * 8;
 
     bs_get(b, (8 - (bs_tell(b) & 7)) & 7);       /* pcm_alignment_zero_bit */
     for (j = 0; j < 16; j++)
@@ -655,9 +701,9 @@ static H264_NOINLINE int decode_mb(struct h264_dec *d, struct h264_bits *b,
     int i16_mode = 0, r;
 
     mb_setup(d, m, addr, 0);
-    py = d->cur->y + m->y * 16 * w + m->x * 16;
-    pu = d->cur->u + m->y * 8 * cw + m->x * 8;
-    pv = d->cur->v + m->y * 8 * cw + m->x * 8;
+    py = d->row_y + m->x * 16;
+    pu = d->row_u + m->x * 8;
+    pv = d->row_v + m->x * 8;
 
     t = bs_ue(b);
     if (d->sh.type == 0)
@@ -769,6 +815,10 @@ int h264_decode_slice_data(struct h264_dec *d, struct h264_bits *b)
     {
         if (addr >= d->mbs || d->mbi[addr].slice != 0xffff)
             return H264_ERR(4, H264_E_BITSTREAM);
+        if (d->co_frame)
+            h264_ring_pump(d);
+        if (!(addr & 3))
+            H264_TICK();
         if (d->sh.type == 0)
         {
             if (skip_run < 0)
@@ -798,6 +848,7 @@ int h264_decode_slice_data(struct h264_dec *d, struct h264_bits *b)
         if (r < 0 || b->err)
         {
             memset(m->coef, 0, sizeof(m->coef));
+            memset(m->dc, 0, sizeof(m->dc));
             return H264_ERR(4, H264_E_BITSTREAM);
         }
         d->mbs_done++;

@@ -27,9 +27,9 @@
  * and the player from /.rockbox/bcmvideo.bin unless the build has
  * HAVE_BCMFW_MERGED_VIDEO (bcmvideo_image.h); a file whose size or
  * FNV-1a differs is refused.
- * sha256 9b21cc820c2ad73f5edd4b72767ae57d209ddb6d59244eb0c4ef4069506e343d */
+ * sha256 671eda4ffddd3dfafe60b17713644fb6d47b7f1adc269e596294b473d0ce0863 */
 #ifndef BCMPROBE_IMAGE_H
 #define BCMPROBE_IMAGE_H
-#define BCMPROBE_IMAGE_BYTES 213736
-#define BCMPROBE_IMAGE_FNV   0xb7997d39u
+#define BCMPROBE_IMAGE_BYTES 217224
+#define BCMPROBE_IMAGE_FNV   0xb7f444d2u
 #endif
