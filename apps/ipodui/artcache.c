@@ -699,6 +699,12 @@ static int npr_fail_at;
  * art waited too until #58: it now builds during playback too, while the
  * user is idle.) */
 static bool gc_owed;
+static bool syn_owed;           /* the synced covers' map was not built: a
+                                 * pass once audio is stopped */
+static bool syn_due(void)
+{
+    return syn_owed && !audio_status();
+}
 /* Chapter art (Phase 5, chapter-art.md): the pass after the panels, only
  * while stopped, waits for the stop like the GC; chap_stale: a book with
  * chapter records was rewritten for another mtime (its old chapter
@@ -2913,7 +2919,7 @@ static void next_id3_event(unsigned short id, void *data)
 static void idle_event(unsigned short id, void *data)
 {
     (void)id; (void)data;
-    if (art_thread_id && (gc_owed || chapters_owed || books_owed
+    if (art_thread_id && (gc_owed || syn_owed || chapters_owed || books_owed
                           || chap_later || idle_wait
                           || work_due()
                           || sig_due() || (npr_key && npr_place())))
@@ -3683,19 +3689,28 @@ unavailable:
  * changed (syncart_check(): four 8 KB reads into the idle decode block);
  * after a sync or a library change it is built again from the album
  * table's representatives: a transient block (syncart_need(), ~32 B an
- * album + 48 KB), only while audio is stopped (allocated right after the
- * check, no yield between: device-reality 2), freed before the pass goes
- * on; playback or USB stops the build at its next pace point and the
- * next pass tries again. A rebuild makes this pass re-check every album
+ * album + 48 KB). The decode block is that block when it is large enough
+ * (some 1,000 albums): nothing is allocated, and the build runs while
+ * music plays and waits for the library or the user as any album does.
+ * A larger library's is allocated, only while audio is stopped (right
+ * after the check, no yield between: device-reality 2), and freed before
+ * the pass goes on; playback, the library or USB stops that build at its
+ * next pace point, and a pass runs again at the next stop (syn_owed). A
+ * rebuild makes this pass re-check every album
  * (w->sweep): a sync may have added, moved or replaced covers. */
 static bool resolve(struct bwork *w, const struct artalb_rec *t);
+static bool syn_lent;           /* the build has a block of its own */
+
 static bool syn_go(void)
 {
+    if (stopped || usb_owns_disk()
+        || bw->db_gen != tagcache_ui_generation())
+        return false;
+    if (!syn_lent)
+        return true;
     /* #276: a library build stops the map's build (its block back at
      * once; owed, it runs again in a later pass) */
-    return !stopped && !usb_owns_disk() && !audio_status()
-           && pause_count <= 0 && bw->db_gen == tagcache_ui_generation()
-           && !lib_busy();
+    return !audio_status() && pause_count <= 0 && !lib_busy();
 }
 
 /* the build's pace point: a yield, then (the user on) a wait in short
@@ -3708,7 +3723,8 @@ static bool syn_pace(void)
     pace_nodefer = true;
     ART_PACE();
     pace_nodefer = false;
-    while (syn_go() && pace_input())
+    /* (the decode block: the library and a pause are waited for here) */
+    while (syn_go() && (pace_input() || lib_busy() || pause_count > 0))
     {
         int hw;
 
@@ -3761,8 +3777,9 @@ static void syncart_pass(struct bwork *w)
     long t0 = current_tick;
     size_t need;
     void *blk;
-    int rc, h;
+    int rc, h = 0;
 
+    syn_owed = false;
     syncart_forget();
     blk = core_get_data_pinned(w->dec);
     rc = syncart_check(commit, blk, w->dec_bytes);
@@ -3781,24 +3798,32 @@ static void syncart_pass(struct bwork *w)
         return;
     }
     need = syncart_need(w->thdr.n_albums);
-    if (audio_status())
+    syn_lent = need > w->dec_bytes;
+    if (syn_lent)
     {
-        UPDATE_TRACE("art syncdb wait bytes=%lu", (unsigned long)need);
-        return;                     /* the old map (if any) stays */
+        if (audio_status())
+        {
+            syn_owed = true;
+            ui_log("art", "syncdb wait bytes=%lu", (unsigned long)need);
+            return;                 /* the old map (if any) stays */
+        }
+        h = core_alloc(need);
+        if (h <= 0)
+        {
+            ui_log("art", "syncdb alloc failed bytes=%lu",
+                   (unsigned long)need);
+            return;
+        }
     }
-    h = core_alloc(need);
-    if (h <= 0)
-    {
-        ui_log("art", "syncdb alloc failed bytes=%lu", (unsigned long)need);
-        return;
-    }
-    blk = core_get_data_pinned(h);
+    blk = core_get_data_pinned(syn_lent ? h : w->dec);
     w->syn_first = 0;
     w->tn = 0;
     rc = syncart_build(commit, w->thdr.n_albums, syn_path_of, w, blk, need,
                        syn_pace, &st);
     core_put_data_pinned(blk);
-    core_free(h);
+    if (syn_lent)
+        core_free(h);
+    syn_owed = rc == SYNCART_STOPPED;
     w->tn = w->ti = 0;              /* next_album() starts at the top */
     w->tfirst = 0;
     syncart_forget();
@@ -10225,14 +10250,14 @@ static void art_thread(void)
          * work runs at the next idle even past the retry cap */
         if (!want && !stopped
             && (retries != RETRY_CAPPED || (bw->deferred && !bw->fail_line))
-            && ((gc_owed && !playing())
+            && ((gc_owed && !playing()) || syn_due()
                 || (chap_later && maint_window_open()
                     && !maint_declined(MAINT_CHAPTERS))
                 || work_due()
                 || sig_due()
                 || ((chapters_owed || books_owed) && !art_hold())))
         {
-            if (sig_due())
+            if (sig_due() || syn_due())
                 resume_gen = -1;    /* #90: the fill needs the walk */
             /* work kept for the stop (H1): a pass does it (the albums
              * are up to date: no source I/O) */
@@ -10401,7 +10426,7 @@ int sim_art_builder_idle(long timeout_ms)
     {
         if (sim_blocked && !stopped && !art_q_waiting()
             && sim_done_gen == tagcache_ui_generation()
-            && !(gc_owed && !playing())
+            && !((gc_owed && !playing()) || syn_due())
             && !(chap_later && maint_window_open()
                     && !maint_declined(MAINT_CHAPTERS))
             && !work_due()

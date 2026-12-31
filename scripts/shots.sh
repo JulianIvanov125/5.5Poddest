@@ -245,9 +245,12 @@ fi
 # "# needs: itunes" (with library): a database with synced playlists
 # (tests/itdbpl/mkdb.py); without the line none is left from another run
 # "# needs: itunes-ratings": with two songs of its own, one with stars
-rm -rf "$SIMDISK/iPod_Control/iTunes/iTunesDB" "$SIMDISK/.rockbox/itpl" \
-    "$SIMDISK/iPod_Control/iTunes/Play Counts" \
-    "$SIMDISK"/iPod_Control/Music/F00/RAT[AB].mp3
+# (a disk of tests/perf/ipodctl_library.py keeps its own databases)
+if [ ! -e "$SIMDISK/iPod_Control/.synthetic" ]; then
+    rm -rf "$SIMDISK/iPod_Control/iTunes/iTunesDB" "$SIMDISK/.rockbox/itpl" \
+        "$SIMDISK/iPod_Control/iTunes/Play Counts" \
+        "$SIMDISK"/iPod_Control/Music/F00/RAT[AB].mp3
+fi
 if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes-ratings' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --rated "$SIMDISK" || exit 2
 elif grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
