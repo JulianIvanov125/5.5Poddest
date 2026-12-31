@@ -179,6 +179,18 @@ static const struct usb_string_descriptor* const usb_strings[USB_STRING_INDEX_MA
     [USB_STRING_INDEX_SERIAL] = &usb_string_iSerial,
 };
 
+#ifdef HAVE_USB_IDENT
+#include "usb_ident.h"
+static uint16_t ident_names[2][17];     /* maker 8, product 16 characters */
+static bool ident_named;
+
+void usb_core_set_names(const uint8_t *std)
+{
+    ident_named = std && usb_ident_string(std + 8, 8, ident_names[0]) &&
+                  usb_ident_string(std + 16, 16, ident_names[1]);
+}
+#endif
+
 static int usb_address = 0;
 static int usb_config = 0;
 static bool initialized = false;
@@ -645,7 +657,6 @@ static void batch_xfer_complete(void) {
 #endif
 
 #ifdef HAVE_USB_IDENT
-#include "usb_ident.h"
 static bool plain_serial;
 
 void usb_core_set_plain_serial(bool on)
@@ -903,6 +914,13 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
             if((unsigned)index < USB_STRING_INDEX_MAX) {
                 size = usb_strings[index]->bLength;
                 ptr = usb_strings[index];
+#ifdef HAVE_USB_IDENT
+                if(ident_named && (index == USB_STRING_INDEX_MANUFACTURER ||
+                                   index == USB_STRING_INDEX_PRODUCT)) {
+                    ptr = ident_names[index == USB_STRING_INDEX_PRODUCT];
+                    size = *(const uint8_t *)ptr;
+                }
+#endif
             }
             else if(index == 0xee) {
                 /* We don't have a real OS descriptor, and we don't handle

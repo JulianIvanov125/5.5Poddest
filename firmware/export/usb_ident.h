@@ -98,6 +98,25 @@ static inline bool usb_ident_valid(const uint8_t *b, int len)
     return true;
 }
 
+/* a name of the plain reply, padded with spaces, as a USB string
+ * descriptor: its length and type in the first unit, then the characters.
+ * 'out' has room for 'len' + 1. False: no name, or not plain text */
+static inline bool usb_ident_string(const uint8_t *name, int len,
+                                    uint16_t *out)
+{
+    int i;
+
+    while (len > 0 && name[len - 1] == ' ')
+        len--;
+    for (i = 0; i < len; i++) {
+        if (name[i] < 0x20 || name[i] > 0x7e)
+            return false;
+        out[1 + i] = name[i];
+    }
+    out[0] = 3 << 8 | (2 + 2 * len);    /* USB_DT_STRING */
+    return len > 0;
+}
+
 /* usb_storage.c: 'blob' (valid, kept by the caller) or NULL; then whether
  * this session answers with it */
 void usb_storage_set_ident(const uint8_t *blob, int len);
@@ -105,5 +124,8 @@ void usb_storage_use_ident(bool on);
 /* usb_core.c: the serial number string is the unit's 16 digits alone, as
  * under its original firmware, from the next connection on */
 void usb_core_set_plain_serial(bool on);
+/* usb_core.c: the maker's and the product's name as in this plain INQUIRY
+ * reply; NULL: our own. macOS lists a player for syncing by these too */
+void usb_core_set_names(const uint8_t *std);
 
 #endif /* USB_IDENT_H */

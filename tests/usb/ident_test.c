@@ -88,6 +88,15 @@ int main(int argc, char **argv)
             b[rand() % len] = rand();
         ask(len);
     }
+    {
+        uint16_t s[17];
+        CHECK(usb_ident_string((const uint8_t *)"Maker   ", 8, s) &&
+              s[0] == (3 << 8 | 12) && s[1] == 'M' && s[5] == 'r', "a name");
+        CHECK(usb_ident_string((const uint8_t *)"Sixteen letters.", 16, s) &&
+              s[0] == (3 << 8 | 34) && s[16] == '.', "a full name");
+        CHECK(!usb_ident_string((const uint8_t *)"        ", 8, s), "blank");
+        CHECK(!usb_ident_string((const uint8_t *)"Ma\0er   ", 8, s), "not text");
+    }
     if (argc > 1) {
         FILE *f = fopen(argv[1], "rb");
         len = f ? (int)fread(b, 1, sizeof b, f) : 0;

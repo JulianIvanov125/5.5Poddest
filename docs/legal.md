@@ -187,7 +187,7 @@ Decisions that let ProkBox5g work with other people's hardware and software. Eac
 **What is and is not used.**
 - **No Apple keys, certificates or code.** Nothing is copied from Apple's firmware; descriptor shapes were read from it only to learn what the hardware has done (`[apple-RE]` notes, no bytes reused) and are rebuilt from the public USB Audio Class specification.
 - **The accessory authenticates, not the iPod.** In iAP the accessory carries Apple's authentication coprocessor and proves itself to the iPod; the iPod side only checks. ProkBox5g holds no secret and needs none, so nothing is circumvented. The protocol work follows public, clean-room reverse engineering (Rockbox `apps/iap/`, GPL).
-- **Names stay ours.** The ID is a number on the bus, nothing more. The USB strings say "ProkBox"; product, feature, file and repo names and every on-screen text still never use Apple marks (§1). Nothing on screen says the unit is an Apple product.
+- **Names stay ours.** The ID is a number on the bus, nothing more. The USB strings say "ProkBox"; only in a session in which the user chose to sync are they the names in the unit's own INQUIRY reply, from the file its owner read from it (`firmware/export/usb_ident.h`; none are in the source); product, feature, file and repo names and every on-screen text still never use Apple marks (§1). Nothing on screen says the unit is an Apple product.
 
 ### 7.2 Apple's music database for the fail-back (#137; owner, 2026-11-05)
 

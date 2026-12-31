@@ -683,7 +683,11 @@ void usb_storage_set_ident(const uint8_t *blob, int len)
 
 void usb_storage_use_ident(bool on)
 {
+    unsigned int n;
+
     ident_on = on && ident_blob;
+    usb_core_set_names(ident_on ? usb_ident_find(ident_blob, ident_len,
+                                                 USB_IDENT_STD, 0, &n) : NULL);
 }
 #endif
 
