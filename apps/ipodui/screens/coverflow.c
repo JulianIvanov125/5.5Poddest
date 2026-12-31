@@ -366,7 +366,7 @@ static void draw_card(struct cflow *c, int w, bool whole)
         vp.font = t->font_ui;
         centred(&vp, lib_label(c->view, row, buf, sizeof(buf)));
         vp.y += 17;
-        vp.height = 15;
+        vp.height = 17;
         vp.font = t->font_small;
         vp.fg_pattern = t->sel_fg_sub;
         centred(&vp, lib_sublabel(c->view, row, buf, sizeof(buf)));
