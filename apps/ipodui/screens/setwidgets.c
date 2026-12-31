@@ -54,6 +54,7 @@
 #define SP_SHELF_W      (LCD_WIDTH - 2 * SP_SHELF_X)
 #define SP_SHELF_H      UI_SEG_SHELF_H
 #define SP_SEG_W        UI_SEG_W
+#define SP_SEG_PAD      8       /* beside the longest label, at least */
 #define SP_SEG_H        UI_SEG_H
 #define SP_SEG_Y        UI_SEG_Y
 #define SP_HEAD_FG      LCD_RGBPACK(0x00, 0x00, 0x00)
@@ -178,7 +179,7 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
     static const signed char cut6[] = { 3, 2, 1, 1, 0, 0 };
     static const signed char cut3[] = { 2, 1, 0 };
     const struct ui_theme *t = ui_theme;
-    const int seg_x = (LCD_WIDTH - n * SP_SEG_W) / 2;
+    int seg_w = SP_SEG_W, seg_x;
     int i, w, h;
 
     lcd_set_viewport(NULL);
@@ -195,15 +196,23 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
                    sp_bg_list);
     }
     lcd_setfont(t->font_title);
+    /* all as wide as the longest label needs, as far as the shelf goes */
     for (i = 0; i < n; i++)
     {
-        int x = seg_x + i * SP_SEG_W;
+        lcd_getstringsize((const unsigned char *)str(lang[i]), &w, &h);
+        seg_w = MAX(seg_w, w + 2 * SP_SEG_PAD);
+    }
+    seg_w = MIN(seg_w, (SP_SHELF_W - 2 * SP_SEG_PAD) / n);
+    seg_x = (LCD_WIDTH - n * seg_w) / 2;
+    for (i = 0; i < n; i++)
+    {
+        int x = seg_x + i * seg_w;
         const char *lbl = str(lang[i]);
 
         if (i == sel)           /* the selection blue: the kit's sky gel */
-            ui_paint_selection(x, SP_SEG_Y, SP_SEG_W, SP_SEG_H);
+            ui_paint_selection(x, SP_SEG_Y, seg_w, SP_SEG_H);
         else
-            ui_paint_gloss(x, SP_SEG_Y, SP_SEG_W, SP_SEG_H, &sp_seg_gloss);
+            ui_paint_gloss(x, SP_SEG_Y, seg_w, SP_SEG_H, &sp_seg_gloss);
         if (i > 0)
         {
             lcd_set_foreground(SP_SEG_DIV);
@@ -212,11 +221,13 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
         lcd_getstringsize((const unsigned char *)lbl, &w, &h);
         lcd_set_drawmode(DRMODE_FG);
         lcd_set_foreground(LCD_WHITE);
-        lcd_putsxy(x + (SP_SEG_W - w) / 2, SP_SEG_Y + (SP_SEG_H - h) / 2,
+        if (w > seg_w)
+            UI_FIT_TRACE("seg", lbl, w, seg_w);
+        lcd_putsxy(x + (seg_w - w) / 2, SP_SEG_Y + (SP_SEG_H - h) / 2,
                    (const unsigned char *)lbl);
         lcd_set_drawmode(DRMODE_SOLID);
     }
-    sp_corners(seg_x, SP_SEG_Y, n * SP_SEG_W, SP_SEG_H,
+    sp_corners(seg_x, SP_SEG_Y, n * seg_w, SP_SEG_H,
                cut3, 3, sp_bg_shelf);
     lcd_setfont(FONT_UI);
 }

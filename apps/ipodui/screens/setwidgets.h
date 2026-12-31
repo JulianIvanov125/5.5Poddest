@@ -35,7 +35,7 @@
  * (docs/phase11-brief.md section 4.8): the Audiobooks prompt is
  * pixel-identical. Geometry from the photo (~, +-2 px). */
 
-#define UI_SEG_W        70      /* one segment */
+#define UI_SEG_W        70      /* one segment, at least */
 #define UI_SEG_H        24
 #define UI_SEG_SHELF_Y  180     /* the light shelf around the control */
 #define UI_SEG_SHELF_H  52
