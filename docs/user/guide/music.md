@@ -18,7 +18,7 @@ Turn the wheel to move, press **Select** to open something, and **Menu** to go b
 ![Music menu](../images/music-music-menu.png)
 <!-- screenshot: scripts/docs_shots.sh; generator in tests/ui/docs/images.tsv -->
 
-**Search:** pick **Search**, then use the wheel to choose letters. Results appear as you type.
+**Search:** pick **Search**, then use the wheel to choose letters: Latin, Cyrillic and digits. Only the letters that lead to something in your library are shown, so there are fewer of them with every letter you type. Results appear as you type. **Next** adds a space and **Previous** deletes. Press **Play** or **Menu** to hide the letters and see the results.
 
 **Shuffle Songs** is on the main menu. Choose it to play your whole library in random order.
 
@@ -36,7 +36,7 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
   1. **Scrubber.** Turn the wheel to slide to another point in the song. It jumps there when you stop turning.
   2. **Rating.** Turn the wheel clockwise to give 1 to 5 stars, or counter-clockwise to remove them.
   3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
-  4. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, the line being sung is black and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
+  4. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
   5. **Visualiser** (see below).
   6. Back to normal.
 

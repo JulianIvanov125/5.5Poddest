@@ -101,6 +101,8 @@ struct ui_theme {
     int font_title;             /* header, Now Playing secondary: Bold 12
                                  * (cap 9) */
     int font_small;             /* small text: Regular 12 */
+    int font_lyrics;            /* the lyrics that follow the song: Bold,
+                                 * 37 px high (cached glyphs) */
 };
 
 extern const struct ui_theme *ui_theme;

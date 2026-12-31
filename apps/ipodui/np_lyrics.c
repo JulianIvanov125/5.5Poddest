@@ -323,3 +323,35 @@ int np_lyrics_para_end(const char *text, const uint16_t *starts, int n,
         ;
     return i < n ? i : n;
 }
+
+static bool line_empty(const char *text, int len, const uint16_t *starts,
+                       int n, int i)
+{
+    int b, e;
+
+    np_lyrics_line(text, len, starts, n, i, &b, &e);
+    return e <= b;
+}
+
+int np_lyrics_follow_top(const char *text, int len, const uint16_t *starts,
+                         int n, int line, bool *sung)
+{
+    int i = line < 0 ? 0 : line;
+
+    while (i < n && line_empty(text, len, starts, n, i))
+        i++;
+    *sung = line >= 0 && i == line;
+    return i < n ? i : line < 0 ? 0 : line;
+}
+
+int np_lyrics_y(const char *text, int len, const uint16_t *starts, int n,
+                int i, int lh, int gap)
+{
+    int k, y = 0;
+
+    for (k = 0; k < i && k < n; k++)
+        if (!line_empty(text, len, starts, n, k))
+            y += lh + (np_lyrics_para_end(text, starts, n, k) == k + 1
+                       ? gap : 0);
+    return y;
+}

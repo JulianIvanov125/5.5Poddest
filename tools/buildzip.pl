@@ -407,6 +407,8 @@ sub buildzip {
         copy("$ROOT/apps/ipodui/fonts/GUST-FONT-LICENSE.txt",
              "$temp_dir/fonts/GUST-FONT-LICENSE.txt");
         # the text fonts come from Source Sans 3 (OFL: notice with each copy)
+        copy("$ROOT/apps/ipodui/fonts/OFL-INTER.txt",
+             "$temp_dir/fonts/OFL-INTER.txt");
         copy("$ROOT/apps/ipodui/fonts/OFL-SHELLSANS.txt",
              "$temp_dir/fonts/OFL-SHELLSANS.txt");
         # ProkBox 0.9.0 (#235, #266): the ShellCJK companions (Japanese

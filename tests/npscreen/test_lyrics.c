@@ -137,6 +137,23 @@ int main(void)
         CHECK_EQ(np_lyrics_at(b, len, st, n, 70000, &next), 4); /* again */
         CHECK_EQ(next, -1);
 
+        /* the page: the line sung, the next one in a pause, and before
+         * the first; a pause takes no room, a song line's end a gap */
+        {
+            bool sung;
+
+            CHECK_EQ(np_lyrics_follow_top(b, len, st, n, -1, &sung), 0);
+            CHECK(!sung);
+            CHECK_EQ(np_lyrics_follow_top(b, len, st, n, 1, &sung), 1);
+            CHECK(sung);
+            CHECK_EQ(np_lyrics_follow_top(b, len, st, n, 2, &sung), 3);
+            CHECK(!sung);
+            CHECK_EQ(np_lyrics_y(b, len, st, n, 0, 37, 16), 0);
+            CHECK_EQ(np_lyrics_y(b, len, st, n, 3, 37, 16), 106);
+            n = lines(b, 28, st, 64);           /* one | two | three.. */
+            CHECK_EQ(np_lyrics_y(b, len, st, n, 2, 37, 16), 90);
+        }
+
         /* text without times, or with one alone, is left as it is */
         strcpy(b, "[Verse: x]\n[00:01]a\n<00:01>b\n");
         n = (int)strlen(b);
@@ -156,8 +173,5 @@ int main(void)
             free(h);
         }
     }
-    CHECK_EQ(np_lyrics_follow_top(-1, 9), 0);
-    CHECK_EQ(np_lyrics_follow_top(6, 9), 4);
-    CHECK_EQ(np_lyrics_follow_top(20, 9), 9);
     CHECK_DONE("test_lyrics");
 }

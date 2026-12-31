@@ -122,6 +122,7 @@ static struct ui_theme theme = {
     .font_ui          = FONT_UI,
     .font_title       = FONT_UI,
     .font_small       = FONT_UI,
+    .font_lyrics      = FONT_UI,
 };
 
 const struct ui_theme *ui_theme = &theme;
@@ -131,7 +132,8 @@ const struct ui_theme *ui_theme = &theme;
  * keeps the whole file (up to MAX_FONT_SIZE, 60000 B) in one movable
  * buflib allocation: no glyph cache, no .gc file and no disk access while
  * drawing. RAM = the file sizes, 102,114 B for the three (2026-11-06). */
-static int load_font(const char *name, int cur)
+#define LYRICS_GLYPHS   96      /* ~75 KB */
+static int load_font(const char *name, int cur, int glyphs)
 {
     char path[64];
     int id;
@@ -139,7 +141,7 @@ static int load_font(const char *name, int cur)
     if (cur != FONT_UI)
         return cur;     /* already loaded by an earlier ui_theme_init() */
     snprintf(path, sizeof(path), FONT_DIR "/%s.fnt", name);
-    id = font_load_ex(path, 0, 0);
+    id = font_load_ex(path, 0, glyphs);
 #ifdef HAVE_UI_THREAD_SPLIT
     /* P19 S3: pinned for the shell's life (loaded once, before playback):
      * the COP draws from it while a compaction on the CPU could move it */
@@ -444,9 +446,12 @@ void ui_theme_cjk_poll(void)
 
 void ui_theme_init(void)
 {
-    theme.font_ui    = load_font("15-ShellSans-Bold", theme.font_ui);
-    theme.font_title = load_font("12-ShellSans-Bold", theme.font_title);
-    theme.font_small = load_font("12-ShellSans", theme.font_small);
+    theme.font_ui    = load_font("15-ShellSans-Bold", theme.font_ui, 0);
+    theme.font_title = load_font("12-ShellSans-Bold", theme.font_title, 0);
+    theme.font_small = load_font("12-ShellSans", theme.font_small, 0);
+    /* a song's letters, 50 to 90 of them, are read as its lyrics are wrapped */
+    theme.font_lyrics = load_font("37-ShellLyrics-Bold", theme.font_lyrics,
+                                  LYRICS_GLYPHS);
     ui_theme_cjk_for_lang();
     ui_theme = &theme;
     ui_settings_init();             /* localised Settings labels (#38) */

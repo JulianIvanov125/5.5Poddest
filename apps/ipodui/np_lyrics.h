@@ -83,15 +83,15 @@ int np_lyrics_at(const char *text, int len, const uint16_t *starts, int n,
 int np_lyrics_para_end(const char *text, const uint16_t *starts, int n,
                        int i);
 
-/* The first line to show for the line sung: two lines above it, within
- * 0..max_top */
-static inline int np_lyrics_follow_top(int line, int max_top)
-{
-    int top = line - 2;
+/* The line the page shows first at the line sung, 'line' (-1: none yet):
+ * itself, or the next one with words when it is a pause. *sung: whether it
+ * is the line sung. */
+int np_lyrics_follow_top(const char *text, int len, const uint16_t *starts,
+                         int n, int line, bool *sung);
 
-    if (top > max_top)
-        top = max_top;
-    return top > 0 ? top : 0;
-}
+/* The height of the lines before line i, when a line takes lh px, a
+ * paragraph's last one gap px more, and an empty line nothing */
+int np_lyrics_y(const char *text, int len, const uint16_t *starts, int n,
+                int i, int lh, int gap);
 
 #endif /* _IPODUI_NP_LYRICS_H_ */

@@ -25,6 +25,17 @@ Fonts
   GUST Font License (LPPL-based, free); the quick-scroll letters
   (35-ShellSans-Letters, licence text GUST-FONT-LICENSE.txt) and the drawn
   search and calendar characters.
+  Inter, (c) The Inter Project Authors, under the SIL Open Font License
+  1.1; the large lyrics (37-ShellLyrics-Bold, licence text OFL-INTER.txt),
+  cut from the lyrics font of RockWheel.
+  PT Sans, (c) ParaType, under the SIL Open Font License 1.1, as RockWheel
+  Sans; the Cyrillic letters of Search (apps/ipodui/srchcyr.h, licence
+  text apps/ipodui/art/OFL-ROCKWHEEL-SANS.txt).
+
+RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
+  Sergei Sarkisian's fork of Rockbox: the look of the large lyrics and the
+  letters Search leaves out are after it, and the two fonts above come
+  from its files.
 
 Other third-party components
   The codec libraries and helpers under lib/ (for example the libraries in

@@ -2607,3 +2607,6 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/playback.{c,h}` (+9 -1) | the shell's reserve is 96 KB (was 64 KB); `audio_shell_reserve()` | a queue changed under the song needs no stop | `HAVE_IPOD_UI` | Yes |
 | `apps/lang/ukrainian.lang` | the shell's strings (`ipodui:` targets); Latin "i" in core words the shell shows is now Cyrillic; two-letter weekdays; Shuffle and Settings reworded to fit | Ukrainian in Settings > Language | none for the core words | No (translation) |
 | `tools/buildzip.pl` (+1 -1) | keeps `ukrainian.lng` in the shell's package | as above | `HAVE_IPOD_UI` | Yes |
+| `firmware/font.c` (+3 -1) | the font buffer is 4-byte aligned | the long offsets of a cached font were read 2 bytes off, its glyphs drawn scrambled (the shell's own fields before the buffer had moved it) | none | No (shell) |
+| `tools/buildzip.pl` (+2) | ships `OFL-INTER.txt` | the large lyrics font is cut from Inter | `HAVE_IPOD_UI` | Yes |
+| `uisimulator/common/sim_cmd_p11.c` | `type` takes UTF-8 letters and counts only those the strip shows | Cyrillic in Search | simulator only | n/a |

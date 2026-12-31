@@ -175,7 +175,10 @@ NP_STATIC_ASSERT(sizeof(fb_data) == sizeof(np_px));
 #define LYR_PITCH       18              /* ~17-18 px, 10 lines visible */
 #define LYR_SB_X        316             /* the lists' scrollbar column */
 #define LYR_SB_W        4
-#define LYR_PITCH_SYNC  24              /* synchronised: Bold 15, 7 lines */
+/* synchronised (as RockWheel's Large Lyrics): the line sung at the top */
+#define LYR_BIG_X       16
+#define LYR_BIG_Y       12              /* from the body's top */
+#define LYR_BIG_GAP     16              /* between two lines of the song */
 #define LYR_HOLD        (4 * HZ)        /* after the wheel, then it follows */
 /* timing */
 #define SLIDE_TICKS     ((HZ * 19 + 99) / 100)  /* 190 ms (9.4) */
@@ -301,6 +304,7 @@ struct np_scr {
     /* synchronised lyrics: the page follows the song */
     bool lyr_sync;
     int  lyr_cur;               /* the first line of the one sung, or -1 */
+    bool lyr_sung;              /* ... and it has words (no pause) */
     int  lyr_px;                /* the page's scroll now, in pixels */
     int  lyr_top_set;           /* the top set here: another is the wheel's */
     long lyr_offset;            /* the file's own, ms */
@@ -1841,16 +1845,17 @@ static bool row_time(struct np_mem *m, bool force)
 
 /* ---- lyrics ------------------------------------------------------------- */
 
-static int lyr_font(const struct np_scr *sc)
+/* Screen y of the first lyric line's cell (cap top LYR_CAP0) */
+static int lyr_top(void)
 {
-    return sc->lyr_sync ? ui_theme->font_ui : ui_theme->font_small;
+    return cell_y(ui_theme->font_small, LYR_CAP0, CAP_SMALL);
 }
 
-/* Screen y of the first lyric line's cell (cap top LYR_CAP0) */
-static int lyr_top(const struct np_scr *sc)
+/* The large font, or the lists' if it isn't there */
+static int lyr_big_font(void)
 {
-    return cell_y(lyr_font(sc), LYR_CAP0,
-                  sc->lyr_sync ? CAP_UI : CAP_SMALL);
+    return ui_theme->font_lyrics != FONT_UI ? ui_theme->font_lyrics
+                                            : ui_theme->font_ui;
 }
 
 /* The song's time for the lyrics */
@@ -1869,6 +1874,7 @@ static bool lyrics_load(struct np_mem *m)
 {
     struct np_scr *sc = m->sc;
     struct np_lyr_font lf;
+    int top = 0;
     long next;
     bool kept, trunc = false;
     char *strip = ui_strip_claim(UI_STRIP_OWNER_NP, &kept);
@@ -1882,7 +1888,7 @@ static bool lyrics_load(struct np_mem *m)
     sc->lyr_cur = -1;
     sc->lyr_hold = current_tick;
     sc->lyr_lh = LYR_PITCH;
-    sc->lyr_vis = (LCD_HEIGHT - lyr_top(sc)) / sc->lyr_lh;
+    sc->lyr_vis = (LCD_HEIGHT - lyr_top()) / sc->lyr_lh;
     if (!strip)
         return false;
     len = np_pb_read_lyrics(m->t->seq, strip + NP_STRIP_LYRICS_OFF,
@@ -1895,12 +1901,13 @@ static bool lyrics_load(struct np_mem *m)
                                 &sc->lyr_sync, &sc->lyr_offset);
         if (sc->lyr_sync)
         {
-            sc->lyr_lh = LYR_PITCH_SYNC;
-            sc->lyr_vis = (LCD_HEIGHT - lyr_top(sc)) / sc->lyr_lh;
+            sc->lyr_lh = font_get(lyr_big_font())->height;
+            sc->lyr_vis = 1;        /* the last line may go to the top */
         }
         lf.advance = lyr_advance;
-        lf.ctx = font_get(lyr_font(sc));
-        lf.width = LCD_WIDTH - 2 * LYR_X;
+        lf.ctx = font_get(sc->lyr_sync ? lyr_big_font()
+                                       : ui_theme->font_small);
+        lf.width = LCD_WIDTH - 2 * (sc->lyr_sync ? LYR_BIG_X : LYR_X);
         boost(true);
         sc->lyr_lines = np_lyrics_wrap(strip + NP_STRIP_LYRICS_OFF, len, &lf,
                             (uint16_t *)(strip + NP_STRIP_LINES_OFF),
@@ -1909,18 +1916,25 @@ static bool lyrics_load(struct np_mem *m)
         sc->lyr_len = len;
         sc->lyr_ok = true;
         if (sc->lyr_sync)
-            sc->lyr_cur = np_lyrics_at(strip + NP_STRIP_LYRICS_OFF, len,
-                                (uint16_t *)(strip + NP_STRIP_LINES_OFF),
-                                sc->lyr_lines, lyr_ms(sc), &next);
+        {
+            const char *text = strip + NP_STRIP_LYRICS_OFF;
+            const uint16_t *starts = (uint16_t *)(strip
+                                                  + NP_STRIP_LINES_OFF);
+
+            sc->lyr_cur = np_lyrics_at(text, len, starts, sc->lyr_lines,
+                                       lyr_ms(sc), &next);
+            top = np_lyrics_follow_top(text, len, starts, sc->lyr_lines,
+                                       sc->lyr_cur, &sc->lyr_sung);
+            sc->lyr_px = np_lyrics_y(text, len, starts, sc->lyr_lines, top,
+                                     sc->lyr_lh, LYR_BIG_GAP);
+        }
     }
     ui_strip_put();
     np_set_lyrics(m->st, len < 0 ? -1
                   : np_lyrics_max_top(sc->lyr_lines, sc->lyr_vis));
     if (sc->lyr_sync)
-        m->st->lyrics_top = np_lyrics_follow_top(sc->lyr_cur,
-                                                 m->st->lyrics_max);
+        m->st->lyrics_top = MIN(top, m->st->lyrics_max);
     sc->lyr_top_set = m->st->lyrics_top;
-    sc->lyr_px = m->st->lyrics_top * sc->lyr_lh;
     return len >= 0;
 }
 
@@ -1942,9 +1956,9 @@ static void lyrics_lines(struct np_mem *m, struct frame_buffer_t *fb,
     struct viewport vp;
     bool kept;
     char *strip;
-    int i, top = lyr_top(sc) - BODY_Y, from = m->st->lyrics_top, end = 0;
+    int i, top = lyr_top() - BODY_Y;
 
-    lyr_vp(&vp, lyr_font(sc), C_LYRICS, fb);
+    lyr_vp(&vp, ui_theme->font_small, C_LYRICS, fb);
     vp.width = LYR_SB_X - 1;
     lcd_set_viewport(&vp);
     lcd_set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
@@ -1962,29 +1976,11 @@ static void lyrics_lines(struct np_mem *m, struct frame_buffer_t *fb,
         const char *text = strip + NP_STRIP_LYRICS_OFF;
         const uint16_t *starts = (const uint16_t *)(strip
                                                     + NP_STRIP_LINES_OFF);
-        if (sc->lyr_sync)
-        {
-            /* the page between two lines while it glides: every line it
-             * touches, clipped to the lines' part of the screen */
-            from = sc->lyr_px / sc->lyr_lh;
-            vp.y += top;
-            vp.height = sc->lyr_vis * sc->lyr_lh;
-            lcd_set_viewport(&vp);
-            top = from * sc->lyr_lh - sc->lyr_px;
-            first = 0;
-            last = sc->lyr_vis + 1;
-            if (sc->lyr_cur >= 0)
-                end = np_lyrics_para_end(text, starts, sc->lyr_lines,
-                                         sc->lyr_cur);
-        }
         for (i = first; i < last; i++)
         {
             char buf[160];
-            int b, e, li = from + i;
+            int b, e, li = m->st->lyrics_top + i;
 
-            if (sc->lyr_sync)
-                lcd_set_foreground(li >= sc->lyr_cur && li < end
-                                   ? C_TITLE : C_LYR_DIM);
             np_lyrics_line(text, sc->lyr_len, starts, sc->lyr_lines, li,
                            &b, &e);
             if (e - b > (int)sizeof(buf) - 1)
@@ -2001,6 +1997,61 @@ static void lyrics_lines(struct np_mem *m, struct frame_buffer_t *fb,
     lcd_set_viewport(NULL);
 }
 
+/* Synchronised lyrics, large: the body from lyr_px on, the line sung in
+ * black and the others grey. False: another screen used the strip. */
+static bool lyrics_big(struct np_mem *m, struct frame_buffer_t *fb)
+{
+    struct np_scr *sc = m->sc;
+    struct viewport vp;
+    bool kept = false;
+    char *strip = sc->lyr_ok ? ui_strip_claim(UI_STRIP_OWNER_NP, &kept)
+                             : NULL;
+
+    lyr_vp(&vp, lyr_big_font(), C_TITLE, fb);
+    lcd_set_viewport(&vp);
+    lcd_set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
+    lcd_fillrect(0, 0, LCD_WIDTH, BODY_H);
+    lcd_set_drawmode(DRMODE_FG);
+    if (strip && kept)
+    {
+        const char *text = strip + NP_STRIP_LYRICS_OFF;
+        const uint16_t *starts = (const uint16_t *)(strip
+                                                    + NP_STRIP_LINES_OFF);
+        int i, y = LYR_BIG_Y - sc->lyr_px, n = sc->lyr_lines;
+        int end = sc->lyr_sung ? np_lyrics_para_end(text, starts, n,
+                                                    sc->lyr_cur) : 0;
+
+        for (i = 0; i < n && y < BODY_H; i++)
+        {
+            char buf[160];
+            int b, e;
+
+            np_lyrics_line(text, sc->lyr_len, starts, n, i, &b, &e);
+            if (e <= b)
+                continue;           /* a pause takes no room */
+            if (y + sc->lyr_lh > 0)
+            {
+                if (e - b > (int)sizeof(buf) - 1)
+                    e = b + sizeof(buf) - 1;
+                memcpy(buf, text + b, e - b);
+                buf[e - b] = '\0';
+                lcd_set_foreground(i >= sc->lyr_cur && i < end
+                                   ? C_TITLE : C_LYR_DIM);
+                lcd_putsxy(LYR_BIG_X, y, (const unsigned char *)buf);
+            }
+            y += sc->lyr_lh;
+            if (np_lyrics_para_end(text, starts, n, i) == i + 1)
+                y += LYR_BIG_GAP;
+        }
+    }
+    if (strip)
+        ui_strip_put();
+    lcd_set_viewport(NULL);
+    if (strip && !kept)
+        sc->lyr_ok = sc->mq_ok = false;
+    return strip && kept;
+}
+
 /* The scrollbar on the right edge, in the lists' style (list.c: a 1 px
  * edged track with rounded ends, the glossy grey thumb of
  * ui_theme->sbar_gloss): thumb = visible lines over all lines. */
@@ -2011,7 +2062,7 @@ static void lyrics_sbar(struct np_mem *m, struct frame_buffer_t *fb)
     struct np_scr *sc = m->sc;
     const struct ui_gloss *g = ui_theme->sbar_gloss;
     struct viewport vp;
-    int x = LYR_SB_X, y = lyr_top(sc) - BODY_Y, w = LYR_SB_W;
+    int x = LYR_SB_X, y = lyr_top() - BODY_Y, w = LYR_SB_W;
     int h = sc->lyr_vis * sc->lyr_lh, th, ty, i, max;
 
     lyr_vp(&vp, ui_theme->font_small, C_LYRICS, fb);
@@ -2050,6 +2101,11 @@ static void lyrics_render(struct np_mem *m, struct frame_buffer_t *fb)
     struct viewport vp;
     int font = font_bold12(), tw = 0;
 
+    if (m->sc->lyr_sync)
+    {
+        lyrics_big(m, fb);
+        return;
+    }
     lyr_vp(&vp, font, C_TITLE, fb);
     lcd_set_viewport(&vp);
     lcd_set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
@@ -2083,7 +2139,7 @@ static void lyrics_scroll(struct np_mem *m)
     struct np_scr *sc = m->sc;
     int d = m->st->lyrics_top - sc->lyr_drawn;
     int lh = sc->lyr_lh, n = sc->lyr_vis, y;
-    int top = lyr_top(sc), bot = top + n * lh;
+    int top = lyr_top(), bot = top + n * lh;
 
     if (d == 0)
         return;
@@ -2118,22 +2174,33 @@ static int min_wait(int a, int b)
     return MIN(a, b);
 }
 
-/* Synchronised lyrics: the line sung stands out and the page glides so that
- * it stays the third from the top. The wheel's lines stay for LYR_HOLD, then
- * the page follows the song again. *drew: the page changed. Returns the wait
- * to the next change. */
+/* Synchronised lyrics: the page glides to the line sung. The wheel's place
+ * stays for LYR_HOLD, then the page follows the song again. *drew: the page
+ * changed. Returns the wait to the next change. */
 static int lyrics_follow(struct np_mem *m, bool *drew)
 {
     struct np_scr *sc = m->sc;
-    bool kept, playing;
+    bool kept, sung = false;
     char *strip = ui_strip_claim(UI_STRIP_OWNER_NP, &kept);
-    int cur = -1, d, wait = TIMEOUT_BLOCK;
-    long ms = lyr_ms(sc), next = -1;
+    int cur, to, d, wait = TIMEOUT_BLOCK;
+    long ms = lyr_ms(sc), next;
 
     if (strip && kept)
-        cur = np_lyrics_at(strip + NP_STRIP_LYRICS_OFF, sc->lyr_len,
-                           (uint16_t *)(strip + NP_STRIP_LINES_OFF),
-                           sc->lyr_lines, ms, &next);
+    {
+        const char *text = strip + NP_STRIP_LYRICS_OFF;
+        const uint16_t *starts = (uint16_t *)(strip + NP_STRIP_LINES_OFF);
+        int n = sc->lyr_lines, top;
+
+        cur = np_lyrics_at(text, sc->lyr_len, starts, n, ms, &next);
+        top = np_lyrics_follow_top(text, sc->lyr_len, starts, n, cur, &sung);
+        if (m->st->lyrics_top != sc->lyr_top_set)
+            sc->lyr_hold = current_tick + LYR_HOLD;
+        else if (!TIME_BEFORE(current_tick, sc->lyr_hold))
+            m->st->lyrics_top = MIN(top, m->st->lyrics_max);
+        sc->lyr_top_set = m->st->lyrics_top;
+        to = np_lyrics_y(text, sc->lyr_len, starts, n, m->st->lyrics_top,
+                         sc->lyr_lh, LYR_BIG_GAP);
+    }
     if (strip)
         ui_strip_put();
     if (!strip || !kept)
@@ -2144,33 +2211,27 @@ static int lyrics_follow(struct np_mem *m, bool *drew)
         sc->dirty |= NPD_BODY;
         return 1;
     }
-    if (m->st->lyrics_top != sc->lyr_top_set)
-        sc->lyr_hold = current_tick + LYR_HOLD;
-    else if (!TIME_BEFORE(current_tick, sc->lyr_hold))
-        m->st->lyrics_top = np_lyrics_follow_top(cur, m->st->lyrics_max);
-    sc->lyr_top_set = m->st->lyrics_top;
 
-    d = m->st->lyrics_top * sc->lyr_lh - sc->lyr_px;
+    d = to - sc->lyr_px;
     if (d || cur != sc->lyr_cur)
     {
         /* a third of the way each frame; a far jump (a seek) at once */
         if (d > LCD_HEIGHT || d < -LCD_HEIGHT)
-            sc->lyr_px += d;
+            sc->lyr_px = to;
         else if (d)
             sc->lyr_px += d > 0 ? (d + 2) / 3 : (d - 2) / 3;
         sc->lyr_cur = cur;
+        sc->lyr_sung = sung;
         boost(true);
-        lyrics_lines(m, NULL, 0, sc->lyr_vis);
-        lyrics_sbar(m, NULL);
+        lyrics_big(m, NULL);
         boost(false);
         sc->lyr_drawn = m->st->lyrics_top;
         *drew = true;
-        if (sc->lyr_px != m->st->lyrics_top * sc->lyr_lh)
+        if (sc->lyr_px != to)
             return UI_TICK_ANIM;
     }
-    playing = (audio_status() & (AUDIO_STATUS_PLAY | AUDIO_STATUS_PAUSE))
-              == AUDIO_STATUS_PLAY;
-    if (playing && next >= 0)
+    if ((audio_status() & (AUDIO_STATUS_PLAY | AUDIO_STATUS_PAUSE))
+        == AUDIO_STATUS_PLAY && next >= 0)
         wait = MAX((next - ms) * HZ / 1000, 1);
     if (TIME_BEFORE(current_tick, sc->lyr_hold))
         wait = min_wait(wait, sc->lyr_hold - current_tick);
