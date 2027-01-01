@@ -396,13 +396,14 @@ static void stall_service(void)
 #if defined(HAVE_ATA_DMA) && !defined(SIMULATOR)
     static unsigned said;
 
-    if (ata_stalls.n == said)
+    if (ata_stalls.n + ata_stalls.cycles == said)
         return;
-    said = ata_stalls.n;
+    said = ata_stalls.n + ata_stalls.cycles;
     ui_log("ata", "stall n=%u lost=%u sector=%lu count=%d write=%d woken=%d "
-           "reset=%u",
-           said, ata_stalls.lost, ata_stalls.sector, ata_stalls.count,
-           ata_stalls.write, ata_stalls.woken, ata_stalls.reset_ms);
+           "reset=%u cut=%u",
+           ata_stalls.n, ata_stalls.lost, ata_stalls.sector, ata_stalls.count,
+           ata_stalls.write, ata_stalls.woken, ata_stalls.reset_ms,
+           ata_stalls.cycles);
 #endif
 }
 
