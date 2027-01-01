@@ -187,6 +187,7 @@ ipodui/screens/photos.c
 ipodui/photodb_core.c
 ipodui/cflow_draw.c
 ipodui/screens/playlists.c
+ipodui/screens/plname.c
 ipodui/artkey.c
 ipodui/artfmt.c
 ipodui/dbgen.c

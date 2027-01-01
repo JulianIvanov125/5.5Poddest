@@ -411,6 +411,9 @@ int  lib_child_count(int view, int idx);
  * lib_progress()); a show's is computed at lib_open() with its progress
  * and refreshed by lib_progress_refresh(). false for other views. */
 bool lib_unplayed(int view, int idx);
+/* A film or an episode (of a show or a podcast) left part-way: past its
+ * first minute, short of its last twentieth. As lib_unplayed(). */
+bool lib_part_way(int view, int idx);
 /* Album, compilation, book and show rows: the art cache key
  * (artcache_key() over the strings the row groups by; a show by its
  * album only; an untagged album by its first track's folder), from the

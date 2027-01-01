@@ -1,0 +1,39 @@
+# The card's power is cut in the dark; the wheel lights the screen and goes
+# on through the main menu. The card comes up in the background (a power-up
+# of 1.5 s here, 0.6 to 0.7 on a real adapter) and nothing of the menu waits
+# for it: no file call of the UI thread until it is up.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-wake-menu.script
+# needs: library
+# golden: skip
+# drift: live
+# timeout: 120
+# log: sim stor on by=soon
+# log: stor_watch_ui on
+
+wait 3000
+wait_db 30000
+art_wait 120000
+battery 100
+charger off
+stor_tune 2000 1000     # the power goes after 2 s
+stor_pwrup 1500
+wait 1500
+backlight_expire
+wait 5000
+stor_watch_ui on
+wheel +1 100            # lights up
+wait 250
+wheel +1 100
+wait 250
+wheel -1 100
+wait 300
+wheel -1 100
+wait 200
+stor_watch_ui off
+shot a_waking
+wait 3000
+shot b_up
+wheel +1 200
+wait 1500
+shot c_next
+quit

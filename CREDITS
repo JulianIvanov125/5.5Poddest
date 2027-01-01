@@ -34,9 +34,9 @@ Fonts
 
 RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   Sergei Sarkisian's fork of Rockbox: the look of the large lyrics and the
-  letters Search leaves out are after it, and the two fonts above come
-  from its files. The USB DAC (firmware/usbstack/usb_dac.c) is after its
-  usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
+  letters Search leaves out, and changing playlists on the player, are
+  after it, and the two fonts above come from its files. The USB
+  DAC (firmware/usbstack/usb_dac.c) is after its usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
   and on work by Anthony Fletcher (PodBox) and John Harvey. Smart Mixes,
   Album Flow, the themes, the ten-band equaliser, the Effects page, Night
   Mode, the Quick Menu, Continue Watching, Sort By on album lists, the
@@ -46,7 +46,8 @@ RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   by words, the battery percentage, the wheel's sensitivity, Start Mix, the
   pages of Smart Mixes, Shuffle Albums, Wake Screen, USB Mode, the Highlights,
   the Song Speed and Notes pages, the page of a playlist and Add to Playlist,
-  Sepia, Amber and Black, and Photos follow
+  Sepia, Amber and Black, Photos, a playlist's length and covers in the
+  list, and the half dot of an episode or film left part way follow
   features of its. The Surround and Analog Sound effects
   (lib/rbcodec/dsp/wide.c, tape.c and tape_arm.S) are its code. The H.264
   decoder (bcmfw/h264, bcmfw/video/disp.c) began here, was made faster there, and came back with its work.

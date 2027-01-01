@@ -35,7 +35,9 @@
  *   composer, book or show row
  *   a song inside On-The-Go     Remove from On-The-Go, Browse Album,
  *                               Browse Artist, Cancel
- *   a playlist                  Album Flow, Sort By, Cancel
+ *   a playlist                  Album Flow, Sort By, Cancel; one of
+ *                               /Playlists also Rename and Delete Playlist,
+ *                               its songs Remove from Playlist
  *   Music (main menu)           Rebuild Cache, Build Artwork, Cancel
  * While music plays, a song or a group of them also has Play Next and
  * Play Last (not for Shuffle Songs, whose queue has no end), and Now
@@ -114,18 +116,21 @@ static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_CANCEL_0, LANG_IPODUI_SORT_BY, LANG_IPODUI_PLAY_NEXT,
     LANG_IPODUI_PLAY_LAST, LANG_IPODUI_UP_NEXT, LANG_IPODUI_COVER_FLOW,
     LANG_IPODUI_START_MIX, LANG_IPODUI_SPEED, LANG_IPODUI_ADD_TO_PL,
+    LANG_IPODUI_REMOVE_FROM_PL, LANG_IPODUI_RENAME_PL, LANG_IPODUI_DELETE_PL,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
     "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
     "next", "last", "upnext", "flow", "mix", "speed",
-    "playlist",
+    "playlist", "plremove", "plrename", "pldelete",
 };
 /* the rows, top to bottom */
 static const unsigned char item_order[UI_HOLD_ITEMS] = {
     UI_HOLD_SPEED, UI_HOLD_UP_NEXT, UI_HOLD_NEXT, UI_HOLD_LAST,
     UI_HOLD_ADD_OTG, UI_HOLD_ADD_PL, UI_HOLD_REMOVE_OTG,
+    UI_HOLD_REMOVE_PL,
     UI_HOLD_BROWSE_ALBUM, UI_HOLD_BROWSE_ARTIST, UI_HOLD_MIX, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
-    UI_HOLD_FLOW, UI_HOLD_SORT, UI_HOLD_CANCEL,
+    UI_HOLD_FLOW, UI_HOLD_SORT, UI_HOLD_RENAME_PL, UI_HOLD_DELETE_PL,
+    UI_HOLD_CANCEL,
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
                                         "music", "playlist" };
@@ -175,7 +180,8 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
         case UI_HOLD_SONG:
             m |= BIT(UI_HOLD_ADD_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
                  | BIT(UI_HOLD_BROWSE_ARTIST)
-                 | (a->sort ? BIT(UI_HOLD_SORT) : 0);
+                 | (a->sort ? BIT(UI_HOLD_SORT) : 0)
+                 | (a->own_pl ? BIT(UI_HOLD_REMOVE_PL) : 0);
             break;
         case UI_HOLD_GROUP:
             m |= BIT(UI_HOLD_ADD_OTG) | (a->sort ? BIT(UI_HOLD_SORT) : 0);
@@ -188,7 +194,9 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
             m |= BIT(UI_HOLD_REBUILD) | BIT(UI_HOLD_BUILD_ART);
             break;
         case UI_HOLD_PLAYLIST:
-            m |= BIT(UI_HOLD_SORT) | (a->idx >= 0 ? BIT(UI_HOLD_FLOW) : 0);
+            m |= BIT(UI_HOLD_SORT) | (a->idx >= 0 ? BIT(UI_HOLD_FLOW) : 0)
+                 | (a->own_pl ? BIT(UI_HOLD_RENAME_PL) | BIT(UI_HOLD_DELETE_PL)
+                              : 0);
             break;
     }
     if (a->spoken || a->tc_idx <= 0)
@@ -350,6 +358,8 @@ static int hold_enter(struct ui_screen *s, const void *arg)
 #endif
         )
         m |= BIT(UI_HOLD_SPEED);
+    if (a.own_pl && a.ctx == UI_HOLD_SONG && !seeks)
+        m &= ~BIT(UI_HOLD_ADD_OTG);     /* not in the library: just Remove */
     h->podcast = (flag & TAGCACHE_UI_PODCAST) != 0;
 #ifdef HAVE_BCMFW_VIDEO
     /* a video never joins On-The-Go (the audio queue skips it) */
@@ -622,6 +632,15 @@ static enum ui_result hold_act(struct hold *h)
             ui_pl_add_open(view, idx, tc, np ? gen : ui_hold_db_gen());
             return UI_HANDLED;
         }
+        case UI_HOLD_REMOVE_PL:
+            rc = ui_pl_song_remove(h->idx);
+            break;
+        case UI_HOLD_RENAME_PL:
+        case UI_HOLD_DELETE_PL:
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();                   /* h is gone: the list is on top */
+            ui_pl_edit_open(it == UI_HOLD_DELETE_PL);
+            return UI_HANDLED;
         case UI_HOLD_NEXT:
         case UI_HOLD_LAST:
             rc = ui_queue_add(h->view, h->idx, it == UI_HOLD_NEXT);

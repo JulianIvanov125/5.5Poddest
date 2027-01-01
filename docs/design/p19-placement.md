@@ -354,7 +354,7 @@ Power model [estimate]:
 3. **BCM job passes on the UI thread** (drift, stepped PAN marquee, `art_bcm_service()`, the owner passes). They are format-independent, so they don't explain the MP3/FLAC gap. The BCM-resident panel (in progress) moves the panel's decode and read-back off the UI thread.
 4. **19-1a's quiet pollers: not a cause.** Input is posted to the button queue by the wheel's interrupt and wakes the UI at once. No poller sits between the wheel and the UI.
 
-**Stopgap (branch `np-lag`; forward-compatible, no placement rollback).** A lit input boosts the PP while the codec decodes on the UI thread's core and something plays (`clockpol_note_input()`, decision `cp_input_boost()`, host-tested).
+**Stopgap (branch `np-lag`; forward-compatible, no placement rollback).** A lit input boosts the PP while the codec decodes on the UI thread's core and something plays (`clockpol_note_input()`, decision `cp_input_boost()`, host-tested). Since 0.9.0-cyr62 a lit input boosts with nothing playing too: a menu row's first frame was drawn at 30 MHz.
 - The boost is held 1 s after the last event and released on the main loop's next pass (`clockpol_input_wait()` bounds its sleep). It is dropped at once before a system event's handler (USB, sleep, power-off).
 - **Why it works.** At 80 MHz the MP3 decode is 18–25 % of the core. Its burst ends ~2.7× sooner, and the codec then sleeps on its full buffer (D). The UI gets the core instead of aged turns.
 - **Dark:** never. No extra wake in dark playback (19-1a): a hold is only taken lit, and its one release wake falls inside the backlight's on time.

@@ -39,6 +39,7 @@ enum ui_hold_item { UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
                     UI_HOLD_NEXT, UI_HOLD_LAST, UI_HOLD_UP_NEXT,
                     UI_HOLD_FLOW, UI_HOLD_MIX, UI_HOLD_SPEED,
                     UI_HOLD_ADD_PL,
+                    UI_HOLD_REMOVE_PL, UI_HOLD_RENAME_PL, UI_HOLD_DELETE_PL,
                     UI_HOLD_ITEMS };
 enum ui_hold_ctx  { UI_HOLD_NP, UI_HOLD_SONG, UI_HOLD_GROUP, UI_HOLD_IN_OTG,
                     UI_HOLD_MUSIC, UI_HOLD_PLAYLIST };
@@ -51,6 +52,8 @@ struct ui_hold_arg {                     /* copied by enter() */
     int  view, idx;                      /* the row held (lists) */
     enum ui_hold_sort sort;              /* the list has a Sort By */
     int  otg_pos;                        /* UI_HOLD_IN_OTG */
+    bool own_pl;                         /* a playlist of /Playlists, or a
+                                            song on its page (row idx) */
     bool to_sort;                        /* Sort By chosen (SELECT and PLAY) */
     bool spoken;                         /* a book or podcast episode (track class
                                             or held view): no Browse Album/Artist */
@@ -58,7 +61,8 @@ struct ui_hold_arg {                     /* copied by enter() */
 /* Pure bitmask of (1u << enum ui_hold_item) (⚠️ H1): songs and Now
  * Playing get Add + Browse Album + Browse Artist + Cancel; group rows Add
  * + Cancel; rows inside On-The-Go Remove + Browse Album + Browse Artist +
- * Cancel; a playlist's row Album Flow + Sort By + Cancel. enter() adds
+ * Cancel; a playlist's row Album Flow + Sort By + Cancel, and one of
+ * /Playlists Rename + Delete, its songs Remove. enter() adds
  * Start Mix to a song, Album Flow in Now Playing, and Play Next, Play Last and Up Next while music
  * plays; Speed in Now Playing for a book or an episode. Drops BROWSE_* when spoken (Rev 1 L-6) or tc_idx is 0. */
 unsigned ui_hold_items(const struct ui_hold_arg *a);

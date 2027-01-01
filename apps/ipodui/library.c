@@ -2983,6 +2983,20 @@ int lib_minutes_left(int view, int idx)
     return (int)((length - stat_of(t, tag_lastelapsed) + 59999) / 60000);
 }
 
+bool lib_part_way(int view, int idx)
+{
+    struct view *v = get_view(view);
+    const int32_t *s;
+
+    if (!v || idx < 0 || idx >= v->count || !view_fresh(v)
+        || v->group != G_NONE || (v->cls != C_MOVIE && v->cls != C_TV
+                                  && v->cls != C_PODCAST))
+        return false;
+    s = tagcache_ui_seeks(v->rows[idx], NULL);
+    return s && s[tag_length] > 0
+           && left_part_way(v->rows[idx], s[tag_length]);
+}
+
 static bool row_is_tv(int idx)
 {
     int32_t flag;

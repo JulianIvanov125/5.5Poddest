@@ -56,7 +56,7 @@ echo "int main(void){return 0;}" > "$TMP/flag.c"
 # shellcheck disable=SC2086
 if ! "$HOSTCC" -std=gnu99 -O1 -g -Wall -Wextra -Werror $INIT ${EXTRA_CFLAGS:-} \
         -I$T/stub -Itests/search/stub -Itests/ipodui/libstub -Itests/ipodui \
-        -DARTFMT_HOST -DLIB_P11_HOST -DSAFEFILE_HOST -DOTG_PL_DIR='"pl"' -Iapps \
+        -DARTFMT_HOST -DLIB_P11_HOST -DSAFEFILE_HOST -DSAFEFILE_HOST_RELATIVE -DOTG_PL_DIR='"pl"' -Iapps \
         -Iapps/ipodui -o "$TMP/test_otg" "$T/test_otg.c" \
         tests/ipodui/fake_tagcache.c $SRC 2>"$TMP/cc.log"; then
     echo "FAIL: compiling otg.c on the host ($HOSTCC)"

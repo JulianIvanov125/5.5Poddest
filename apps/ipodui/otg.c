@@ -70,6 +70,7 @@
 #include "ipodui/lib_shuffle.h"
 #include "ipodui/otg.h"
 #include "ipodui/safefile.h"
+#include "ipodui/sortkey.h"
 #include "rbunicode.h"
 
 #define OTG_LIST_PATH   OTG_DIR "/" OTG_LIST
@@ -684,6 +685,189 @@ int otg_add_to(const char *name, int view, int idx, long tc_idx)
     return ok ? added : -1;
 }
 
+/* -- changing a playlist file ---------------------------------------------- */
+
+/* Where entry 'pos' stands in the file, as lr_next() counts entries: from
+ * its #EXTINF line, if any, to the next line. Returns the entries there
+ * are, or -1. */
+static int entry_span(int fd, char *buf, int pos, long *from, long *to)
+{
+    char head[12];
+    long at = 0, line = 0, info = -1;
+    int col = 0, solid = 0, n = 0, got, k;
+
+    for (;;)
+    {
+        got = read(fd, buf, OTG_RBUF);
+        if (got < 0)
+            return -1;
+        if (got == 0)                   /* a last line may have no end */
+        {
+            if (col == 0)
+                return n;
+            buf[0] = '\n';
+        }
+        for (k = 0; k < MAX(got, 1); k++)
+        {
+            char c = buf[k];
+
+            at += got > 0;
+            if (c != '\n')
+            {
+                if (col < (int)sizeof(head))
+                    head[col] = c;
+                col++;
+                solid += c != '\r';
+                if (at == 3 && !memcmp(head, "\xef\xbb\xbf", 3))
+                {
+                    line = 3;           /* the file's mark stays */
+                    col = solid = 0;
+                }
+                continue;
+            }
+            if (solid && head[0] != '#')
+            {
+                if (n++ == pos)
+                {
+                    *from = info >= 0 ? info : line;
+                    *to = at;
+                }
+                info = -1;
+            }
+            else if (solid >= 7 && info < 0 && !memcmp(head, "#EXTINF", 7))
+                info = line;
+            line = at;
+            col = solid = 0;
+        }
+    }
+}
+
+static bool pl_path(char *path, size_t len, const char *name)
+{
+    return snprintf(path, len, OTG_PL_DIR "/%s", name) < (int)len - 5;
+}
+
+/* path's "<name without the extension>.bmp" */
+static void pl_picture(char *path)
+{
+    strcpy(strrchr(path, '.'), ".bmp");
+}
+
+/* 'from', whole and closed, becomes playlist 'path' by way of its
+ * "<path>_temp": a cut on the way is finished at the next start
+ * (safefile_intent_recover()). 'tmp' has room for that name. */
+static bool pl_into_place(const char *from, const char *path, char *tmp,
+                          size_t len, long size)
+{
+    snprintf(tmp, len, "%s_temp", path);
+    if (!safefile_intent_set(SAFEFILE_PL_INTENT, path, size))
+        return false;
+    if ((strcmp(from, tmp) && rename(from, tmp) < 0)
+        || (file_exists(path) && remove(path) < 0)
+        || rename(tmp, path) < 0)
+        return false;                   /* the mark stays, for the start */
+    remove(SAFEFILE_PL_INTENT);
+    return true;
+}
+
+int otg_file_remove(const char *name, int pos, int n)
+{
+    char path[MAX_PATH], tmp[MAX_PATH], *sb;
+    long from = -1, to = -1, at = 0, size = 0;
+    int in = -1, out = -1, count, got = 0;
+    bool ok;
+
+    if (!pl_path(path, sizeof(path), name) || !(sb = strip_take()))
+        return -1;
+    snprintf(tmp, sizeof(tmp), "%s_temp", path);
+    in = open(path, O_RDONLY);
+    count = in >= 0 ? entry_span(in, sb, pos, &from, &to) : -1;
+    ok = from >= 0 && MIN(count, OTG_MAX) == n
+         && lseek(in, 0, SEEK_SET) == 0 && safefile_remove(tmp, path);
+    if (ok)
+        out = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    ok = out >= 0;
+    while (ok && (got = read(in, sb, OTG_RBUF)) > 0)
+    {
+        /* what of this piece is before the entry, and what behind it */
+        int a = MIN(MAX(from - at, 0), got), b = MIN(MAX(to - at, 0), got);
+
+        ok = (a == 0 || write(out, sb, a) == a)
+             && (b == got || write(out, sb + b, got - b) == got - b);
+        size += a + got - b;
+        at += got;
+    }
+    ok = ok && got == 0;
+    if (in >= 0)
+        close(in);
+    if (out >= 0)
+        ok = close(out) == 0 && ok;
+    ok = ok && playlist_leave_file_ipodui(path, sb, OTG_STRIP_NEED) >= 0;
+    if (!ok && out >= 0)
+        safefile_remove(tmp, path);
+    ok = ok && pl_into_place(tmp, path, tmp, sizeof(tmp), size);
+    ui_strip_put();
+    UPDATE_TRACE("playlist remove pos=%d n=%d ok=%d", pos, count, ok);
+    return ok ? 0 : -1;
+}
+
+int otg_file_rename(const char *from, const char *to)
+{
+    char path[MAX_PATH], dest[MAX_PATH], tmp[MAX_PATH], *sb;
+    bool same = ui_casefold_cmp(from, to) == 0, ok;
+    long size = -1;
+    int fd;
+
+    if (!strcmp(from, to))
+        return 0;
+    if (!pl_path(path, sizeof(path), from) || !pl_path(dest, sizeof(dest), to))
+        return -1;
+    if (!same && file_exists(dest))
+        return 1;
+    fd = open(path, O_RDONLY);
+    if (fd >= 0)
+    {
+        size = lseek(fd, 0, SEEK_END);
+        close(fd);
+    }
+    if (size < 0 || !(sb = strip_take()))
+        return -1;
+    ok = playlist_leave_file_ipodui(path, sb, OTG_STRIP_NEED) >= 0;
+    ui_strip_put();
+    /* the disk takes two names that differ in case for one: in two steps */
+    ok = ok && (same ? pl_into_place(path, dest, tmp, sizeof(tmp), size)
+                     : rename(path, dest) == 0);
+    if (ok && !same)
+    {
+        pl_picture(path);
+        pl_picture(dest);
+        if (file_exists(path) && !file_exists(dest))
+            rename(path, dest);
+    }
+    UPDATE_TRACE("playlist rename to=%s ok=%d", to, ok);
+    return ok ? 0 : -1;
+}
+
+int otg_file_delete(const char *name)
+{
+    char path[MAX_PATH], *sb;
+    bool ok;
+
+    if (!pl_path(path, sizeof(path), name) || !(sb = strip_take()))
+        return -1;
+    ok = playlist_leave_file_ipodui(path, sb, OTG_STRIP_NEED) >= 0;
+    ui_strip_put();
+    ok = ok && remove(path) == 0;
+    if (ok)
+    {
+        pl_picture(path);               /* or the next one of that name */
+        if (file_exists(path))          /* would have it */
+            remove(path);
+    }
+    UPDATE_TRACE("playlist delete name=%s ok=%d", name, ok);
+    return ok ? 0 : -1;
+}
+
 /* -- clearing, removing, saving ------------------------------------------ */
 
 static bool clear_files(struct io *io)
@@ -1190,25 +1374,21 @@ static void names_fill(const char *list, char *sb, int view, struct io *io)
     close(fd);
 }
 
-int otg_open_file(const char *dir, const char *name)
+/* The songs of playlist file dir/name as records in the strip sb; its path
+ * to 'list'. Their number, or -1: unreadable. */
+static int file_recs(const char *dir, const char *name, char *list,
+                     size_t size, char *sb, struct io *io)
 {
-    struct io io = { 0, 0 };
-    char list[MAX_PATH], *sb = strip_take();
     struct otg_rec *recs;
     struct lr r;
-    int fd, len, n = 0, i, v, unres = 0;
+    int fd, len, n = 0, i;
     long bytes = 0;
 
-    if (!sb)
-        return -1;
-    snprintf(list, sizeof(list), "%s/%s", dir, name);
+    snprintf(list, size, "%s/%s", dir, name);
     fd = open(list, O_RDONLY);
     if (fd < 0)
-    {
-        ui_strip_put();
         return -1;
-    }
-    lr_init(&r, fd, sb, &io);
+    lr_init(&r, fd, sb, io);
     r.whole = true;
     while (n < OTG_MAX && lr_next(&r, &len))
         n++;
@@ -1218,10 +1398,65 @@ int otg_open_file(const char *dir, const char *name)
         recs[i].idx = -1;
     cpu_boost(true);
     if (n && tagcache_ui_count() >= 0
-        && resolve(list, dir, sb, n, &io, &bytes) < 0)
+        && resolve(list, dir, sb, n, io, &bytes) < 0)
         for (i = 0; i < n; i++)
             recs[i].idx = -1;
     cpu_boost(false);
+    return n;
+}
+
+int otg_file_sum(const char *dir, const char *name, uint32_t *secs,
+                 uint64_t *key, int max)
+{
+    struct io io = { 0, 0 };
+    char list[MAX_PATH], *sb = strip_take();
+    unsigned long t0 UNUSED_ATTR = current_tick;
+    struct otg_rec *recs;
+    int n, i, k, have = 0;
+
+    *secs = 0;
+    memset(key, 0, max * sizeof(*key));
+    if (!sb)
+        return -1;
+    n = file_recs(dir, name, list, sizeof(list), sb, &io);
+    recs = idx_recs(sb);
+    for (i = 0; i < n; i++)
+    {
+        const int32_t *s = recs[i].idx >= 0
+                           ? tagcache_ui_seeks(recs[i].idx, NULL) : NULL;
+        uint64_t a = s && have < max ? lib_track_art_key(recs[i].idx) : 0;
+
+        if (s)
+            *secs += s[tag_length] / 1000;
+        for (k = 0; a && k < have; k++)
+            if (key[k] == a)
+                a = 0;
+        if (a)
+            key[have++] = a;
+    }
+    ui_strip_put();
+    UPDATE_TRACE("playlist sum n=%d secs=%lu albums=%d reads=%d ms=%ld", n,
+                 (unsigned long)*secs, have, io.reads,
+                 (long)((current_tick - t0) * (1000 / HZ)));
+    return n;
+}
+
+int otg_open_file(const char *dir, const char *name)
+{
+    struct io io = { 0, 0 };
+    char list[MAX_PATH], *sb = strip_take();
+    struct otg_rec *recs;
+    int n, i, v, unres = 0;
+
+    if (!sb)
+        return -1;
+    n = file_recs(dir, name, list, sizeof(list), sb, &io);
+    if (n < 0)
+    {
+        ui_strip_put();
+        return -1;
+    }
+    recs = idx_recs(sb);
     for (i = 0; i < n; i++)
         unres += recs[i].idx < 0;
     v = lib_otg_view_new(n, unres ? (size_t)unres * 32 + 8 : 0);

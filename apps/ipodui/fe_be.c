@@ -106,6 +106,7 @@ extern int __real_core_alloc_maximum(size_t *size,
 /* ---- state: who runs where ---------------------------------------------
  * mode and the thread ids are written once by the main thread before the
  * ui thread starts, read by both: uncached */
+static long input_at;       /* the latest input: be_svc's, or the one thread's */
 static uint32_t fe_mode_now XCORE_BSS;      /* enum fe_mode, this boot */
 static uint32_t fe_mode_req;                /* the next boot's (be_svc and
                                              * main only) */
@@ -396,13 +397,14 @@ static void stall_service(void)
 #if defined(HAVE_ATA_DMA) && !defined(SIMULATOR)
     static unsigned said;
 
-    if (ata_stalls.n == said)
+    if (ata_stalls.n + ata_stalls.cycles == said)
         return;
-    said = ata_stalls.n;
+    said = ata_stalls.n + ata_stalls.cycles;
     ui_log("ata", "stall n=%u lost=%u sector=%lu count=%d write=%d woken=%d "
-           "reset=%u",
-           said, ata_stalls.lost, ata_stalls.sector, ata_stalls.count,
-           ata_stalls.write, ata_stalls.woken, ata_stalls.reset_ms);
+           "reset=%u cut=%u",
+           ata_stalls.n, ata_stalls.lost, ata_stalls.sector, ata_stalls.count,
+           ata_stalls.write, ata_stalls.woken, ata_stalls.reset_ms,
+           ata_stalls.cycles);
 #endif
 }
 
@@ -435,7 +437,8 @@ static intptr_t be_dispatch(uint32_t kind, uint32_t *args, unsigned n)
          * their old order; the ui thread waits, as it did */
         ui_log_service();           /* a due log rotation, disk spinning */
         powerlog_service();         /* #10, devmode: rotation, overflow */
-        history_service();          /* the songs heard, disk up */
+        if (fe_input_rests(2 * HZ))
+            history_service();      /* the songs heard, disk up */
         stall_service();            /* a card that did not answer */
         battlog_service();          /* P19 PW4: the battery session line */
         batcal_service();           /* #70: a run's fit, writes, disk up */
@@ -468,6 +471,7 @@ static intptr_t be_dispatch(uint32_t kind, uint32_t *args, unsigned n)
         /* taken first: a note the ui thread latches from here on posts
          * again (fe_note_input()) */
         note_taken++;
+        input_at = current_tick;
         artcache_note_input();      /* the art builder keeps off for 2 s */
         clockpol_note_input(note_comp != 0);
         return 0;
@@ -900,6 +904,11 @@ void fe_be_stats_get(struct fe_be_stats *st)
 #endif
 }
 
+bool fe_input_rests(long ticks)
+{
+    return !input_at || !TIME_BEFORE(current_tick, input_at + ticks);
+}
+
 void fe_note_input(bool ui_competes)
 {
 #ifdef HAVE_UI_THREAD_SPLIT
@@ -915,6 +924,7 @@ void fe_note_input(bool ui_competes)
         return;
     }
 #endif
+    input_at = current_tick;
     artcache_note_input();          /* the art builder keeps off for 2 s */
     clockpol_note_input(ui_competes);
 }

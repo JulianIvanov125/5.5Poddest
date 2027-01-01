@@ -193,6 +193,8 @@ static void test_continue(void)
           && lib_minutes_left(h, 2) == 50, "minutes %d %d %d",
           lib_minutes_left(h, 0), lib_minutes_left(h, 1),
           lib_minutes_left(h, 2));
+    CHECK(lib_part_way(h, 0) && lib_part_way(h, 2) && !lib_part_way(h, 9),
+          "part-way");
     lib_close(h);
 }
 

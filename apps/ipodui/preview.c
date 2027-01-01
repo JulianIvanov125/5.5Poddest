@@ -56,7 +56,11 @@
 #include "audio.h"
 #include "storage.h"
 #include "ata.h"                    /* ata_disk_isssd() */
+#ifdef HAVE_STORAGE_POWEROFF
+#include "stor_pwr.h"
+#endif
 #include "backlight.h"
+#include "button.h"
 #include "core_alloc.h"
 #include "logf.h"
 #include "panic.h"
@@ -72,6 +76,7 @@
 #include "ipodui/libfile.h"
 #include "ipodui/drift_pick.h"
 #include "ipodui/screens/panels.h"
+#include "ipodui/screens/screens.h"
 #include "ipodui/uilog.h"
 #include "ipodui/material.h"
 #include "ipodui/np_playback.h"
@@ -205,6 +210,11 @@ static struct {
     signed char df_k;               /* drift fade: steps done, 0 idle */
     long df_start;                  /* tick the drift fade began */
     long prefetch_failed;           /* cycle whose prefetch failed */
+    size_t part_done;               /* a prefetch in parts: read so far */
+    uint64_t part_key;              /* ... its cover */
+    signed char part_set;           /* ... and set */
+    unsigned char part_tries;       /* ... begun so often this cycle */
+    long part_cycle;
     uint32_t np_track;              /* np_pb_track() the Now Playing
                                        row's cover was drawn for */
     uint64_t np_woke;               /* its key, read with storage asleep */
@@ -215,6 +225,8 @@ static struct {
     bool fresh;                     /* its slideshow owes another cover */
     long fresh_at;                  /* ... once the wheel rested till then */
     bool fresh_read;                /* ... and drift_tick() may read it */
+    bool fade_owed;                 /* a new cover in the slot: its fade
+                                       (the upload) begins next pass */
     bool np_sharp_wait;             /* np-sharp: the stand-in is up, its
                                        panel queued (artcache_npcover_queue()) */
     int np_sharp_seq;               /* artcache_npcover_seq() then */
@@ -294,11 +306,54 @@ static bool storage_ok(void)
     return !audio_status() || disk_awake();
 }
 
+/* A card that sleeps, or whose power was cut in the dark (a power-up is
+ * 0.6 s and more), is brought up by the storage thread: the covers in RAM
+ * go on till then. Dark, nothing is smooth or not: as before. */
+const char *ui_panel_did = "-";
+
+static bool card_asked;                 /* look again soon */
+
+static bool card_ready(void)
+{
+#ifdef HAVE_STORAGE_POWEROFF
+    if (!ata_disk_isssd() || storage_ready() || !is_backlight_on(true))
+        return true;
+    storage_wake_soon();
+    card_asked = true;
+    return false;
+#else
+    return true;
+#endif
+}
+
+/* The next row's panel, due now, may want a read: with no power on the card
+ * the one shown stays for the moment the power-up takes, and the list goes
+ * on. Not for ever: a card that does not come up is the read's affair. */
+static bool panel_waits(long now)
+{
+#ifdef HAVE_STORAGE_POWEROFF
+    static long since;
+    static bool waiting;
+
+    if (storage_powered() || card_ready())
+        waiting = false;
+    else if (!waiting)
+    {
+        waiting = true;
+        since = now;
+    }
+    return waiting && TIME_BEFORE(now, since + 5 * HZ);
+#else
+    (void)now;
+    return false;
+#endif
+}
+
 /* The library is being checked: every read waits behind it, so the covers
  * in RAM go on and the next ones come after it */
 static bool covers_wait(void)
 {
-    return tagcache_scan_active();
+    return tagcache_scan_active() || !card_ready();
 }
 
 /* The Now Playing row's rule: solid storage has no platters to spare, so
@@ -306,7 +361,8 @@ static bool covers_wait(void)
  * drive waits for its next wake */
 static bool np_storage_ok(void)
 {
-    return storage_ok() || (ata_disk_isssd() && is_backlight_on(false));
+    return (storage_ok() || (ata_disk_isssd() && is_backlight_on(false)))
+        && card_ready();
 }
 
 static void push_panel(const char *kind)
@@ -594,6 +650,7 @@ static bool slot_read(int set, int i)
     uint64_t key = 0;
     int r;
 
+    ui_panel_did = "whole";
     ui_anim_idle();                 /* never boosted across I/O */
     pv.seq = artcache_panel_seq();  /* before: a change meanwhile shows */
     pv.lent = false;
@@ -1373,10 +1430,12 @@ static bool fresh_draw(int set)
         return false;
     if (!bank_rotate(set))
     {
-        if (TIME_BEFORE(current_tick, pv.fresh_at) || covers_wait())
+        if (TIME_BEFORE(current_tick, pv.fresh_at) || covers_wait()
+            || (ata_disk_isssd() && !phase_frozen()))
         {
             /* the wheel may go on: the cover in RAM now, the other one
-             * by ui_panel_tick()'s fade once it rested */
+             * by ui_panel_tick()'s fade once it rested (solid storage:
+             * always, that one is read a part a pass) */
             pv.fresh = true;
             return false;
         }
@@ -1402,6 +1461,7 @@ static int drift_draw_set(const struct ui_panel *p, long phase, int set)
     int x, y;
 
     lcd_set_viewport(p->vp);
+    pv.fade_owed = false;           /* drawn here, no fade */
     if (pv.fresh && fresh_draw(set))
         phase = pv.phase.ticks;
 #ifdef HAVE_BCMFW_VIDEO
@@ -2234,6 +2294,147 @@ static void prefetch(int set, int nxt, long cycle)
     ui_strip_put();
 }
 
+/* The same a part a call on solid storage: whole, it holds the screen for
+ * 70 ms and more. True while there is more to read */
+static bool prefetch_part(int set, const uint64_t *keys, int n, int nxt,
+                          long cycle)
+{
+    fb_data *strip;
+    bool kept;
+    int cw = 0, at;
+
+    if (!ata_disk_isssd())
+    {
+        prefetch(set, nxt, cycle);
+        return false;
+    }
+    strip = claim(UI_STRIP_OWNER_DRIFT, &kept);
+    at = pv.part_done ? key_index(keys, n, pv.part_key) : -1;
+    if (!kept || at < 0 || pv.part_set != set
+        || pv.next_seq != artcache_panel_seq())
+    {
+        SET_TRACE(set, "read-prefetch");
+        if (pv.part_cycle != cycle)
+            pv.part_tries = 0;
+        pv.part_cycle = cycle;
+        pv.part_tries++;
+        pv.part_done = 0;
+        pv.part_set = set;
+        pv.next_seq = artcache_panel_seq();
+        pv.next = -1;
+        at = nxt;
+    }
+    /* (the strip taken away, or the set rewritten, again and again: not in
+     * this cycle) */
+    if (!strip || pv.part_tries > 3
+        || artcache_panel_part(set, at, strip, UI_STRIP_SIZE,
+                                      &pv.part_done, &pv.part_key, &cw)
+                  != ARTCACHE_OK || pv.part_key == pv.cover_key)
+    {
+        pv.next = -1;
+        pv.prefetch_failed = cycle;
+        pv.part_done = 0;
+    }
+    else if (pv.part_done >= ARTCACHE_PANEL_BYTES)
+    {
+        pv.next = at;
+        pv.next_set = set;
+        pv.next_key = pv.part_key;
+#ifdef HAVE_BCMFW_VIDEO
+        pv.next_cw = cw;
+#endif
+        pv.part_done = 0;
+    }
+    ui_strip_put();
+    return pv.part_done != 0;
+}
+
+/* The prefetched cover into the slot; its index in the set: the caller's */
+static void strip_to_slot(const fb_data *strip)
+{
+    cpu_boost(true);                /* 180,000 B of memory, no I/O */
+    core_pin(pv.slot);
+    memcpy(core_get_data(pv.slot), strip, SLOT_SIZE);
+    core_unpin(pv.slot);
+    cpu_boost(false);
+    pv.seq = pv.next_seq;           /* as of the prefetch's read */
+    pv.set = pv.next_set;
+    pv.lent = false;
+    pv.cover = -1;
+    pv.cover_key = pv.next_key;
+#ifdef HAVE_BCMFW_VIDEO
+    pv.cw = pv.next_cw;
+#endif
+}
+
+/* The row whose panel is due shows a set none of whose covers is in RAM
+ * (Videos after Music): on solid storage its first one comes a part a pass,
+ * the panel on screen standing still, and then the arrival. True while
+ * there is more to read; false too when it can't be done so (load_first()
+ * reads it whole, as on a hard drive) */
+static bool panel_reads(void)
+{
+    uint64_t keys[LIBFILE_PANELS_MAX];
+    const void *ops = pv.sched.want.ops;
+    const long cycle = pv.phase.ticks / NAV_DRIFT_CYCLE;
+    fb_data *strip;
+    bool kept;
+    int set, n, i;
+
+    if (pv.want_leaf)
+        return false;
+    if (ops == &ui_preview_photos)
+        return ata_disk_isssd() && storage_ok() && ui_photos_pane_part();
+    if (ops == &ui_preview_drift)
+        set = ARTCACHE_PSET_MUSIC;
+    else if (ops == &ui_preview_drift_books)
+        set = ARTCACHE_PSET_BOOKS;
+#ifdef HAVE_BCMFW_VIDEO
+    else if (ops == &ui_preview_videos)
+        set = ARTCACHE_PSET_VIDEOS;
+#endif
+    else
+        return false;
+    if (pv.slot <= 0 || !pv.cover_key || (pv.set == set && pv.cover >= 0)
+        || !ata_disk_isssd() || phase_frozen() || covers_wait()
+        || !storage_ok() || slot2_valid(set))
+        return false;
+    n = artcache_panel_keys(set, keys, LIBFILE_PANELS_MAX);
+    if (n <= 0)
+        return false;
+    i = first_index(n);
+    if (keys[i] == pv.cover_key)
+        i = drift_pick_next(keys, n, i, pv.cover_key);
+    if (i < 0 || (pv.part_cycle == cycle && pv.prefetch_failed == cycle))
+        return false;
+    ui_panel_did = "part";
+    if (pv.next < 0 || pv.next_set != set
+        || !ui_strip_owned_by(UI_STRIP_OWNER_DRIFT))
+    {
+        if (prefetch_part(set, keys, n, i, cycle))
+            return true;
+        if (pv.next < 0)
+            return false;
+    }
+    drift_settle();                 /* it reads the slot */
+    strip = claim(UI_STRIP_OWNER_DRIFT, &kept);
+    if (strip && kept)
+    {
+        if (pv.slot2 > 0 && pv.set >= 0 && pv.cover >= 0)
+            slot_park_swap();
+        strip_to_slot(strip);
+        pv.count = n;
+        pv.cover = MAX(key_index(keys, n, pv.cover_key), 0);
+        pv.woke_set = set;
+        pv.fresh = false;
+        cover_shown("part");
+        hold_begin_first(set, false);
+    }
+    pv.next = -1;
+    ui_strip_put();
+    return false;
+}
+
 /* p19-battery: the last drift step the CPU drew and pushed itself (not
  * the BCM's jobs, not the still cover): the lit clock's stream signal */
 static long cpu_drift_tick;
@@ -2284,6 +2485,11 @@ static int drift_tick(long phase, long now)
     }
     if (pv.df_k)
         return drift_fade_step(now);
+    if (pv.fade_owed)
+    {
+        pv.fade_owed = false;
+        return drift_begin_fade(&pos, now, "strip");
+    }
 
     in.cycle = pos.cycle;
     in.shown_cycle = pv.shown_cycle;
@@ -2291,8 +2497,8 @@ static int drift_tick(long phase, long now)
     in.shown_pan = pv.shown_pan;
     in.t = pos.t;
     in.at_rest = true;              /* called only at rest (ui_main.c) */
-    in.storage_ok = !covers_wait()
-                    && (storage_ok() || (pv.fresh_read && np_storage_ok()));
+    in.storage_ok = (storage_ok() || (pv.fresh_read && np_storage_ok()))
+                    && !covers_wait();
     pv.fresh_read = false;
     in.playing = audio_status() != 0;
     in.next_kept = pv.next >= 0 && pv.next_set == set
@@ -2323,11 +2529,9 @@ static int drift_tick(long phase, long now)
     switch (act)
     {
         case NAV_DRIFT_PREFETCH:
-            if (pv.prefetch_failed != pos.cycle && nxt >= 0)
-            {
-                prefetch(set, nxt, pos.cycle);
+            if (pv.prefetch_failed != pos.cycle && nxt >= 0
+                && !prefetch_part(set, keys, n, nxt, pos.cycle))
                 break;
-            }
             /* tried this dwell already: just pan */
             if (NAV_DRIFT_SUB(&pos) == pv.shown_pan)
                 break;
@@ -2343,23 +2547,15 @@ static int drift_tick(long phase, long now)
             {
                 /* the old cover stays on the LCD: the fade blends from
                  * there, so the slot can take the new one first */
-                core_pin(pv.slot);
-                memcpy(core_get_data(pv.slot), strip, SLOT_SIZE);
-                core_unpin(pv.slot);
-                pv.seq = pv.next_seq;   /* as of the prefetch's read */
-                pv.set = pv.next_set;
-                pv.lent = false;
-                pv.cover = -1;      /* its index in this set: unknown */
-                pv.cover_key = pv.next_key;
-#ifdef HAVE_BCMFW_VIDEO
-                pv.cw = pv.next_cw;
-#endif
+                strip_to_slot(strip);
+                ui_panel_did = "next";
                 if (n > 0)
                     pv.cover = key_index(keys, n, pv.cover_key);
                 if (pv.cover < 0)
                     pv.cover = 0;   /* only a starting point for the pick */
                 ui_strip_put();
-                return drift_begin_fade(&pos, now, "strip");
+                pv.fade_owed = true;    /* the copy was enough for now */
+                return 1;
             }
             ui_strip_put();
             hold_begin(&pos);       /* lost after all: hold this cycle */
@@ -2367,6 +2563,14 @@ static int drift_tick(long phase, long now)
             break;
 
         case NAV_DRIFT_FADE_DIRECT:
+            /* solid storage: into the strip first, a part a pass; the
+             * cover on screen stands still for that long */
+            if (nxt >= 0 && ata_disk_isssd() && !phase_frozen()
+                && pv.prefetch_failed != pos.cycle)
+            {
+                prefetch_part(set, keys, n, nxt, pos.cycle);
+                return 1;
+            }
             pv.next = -1;
             if (nxt >= 0)
                 SET_TRACE(set, "read-direct");
@@ -2412,6 +2616,8 @@ static int drift_hold_tick(long now)
         long cycle = pv.phase.ticks / NAV_DRIFT_CYCLE;
         int n, nxt;
 
+        if (covers_wait())
+            return HZ / 5;          /* (HOLD_CAP ends the hold) */
         pv.hold_prep = false;
         if (pv.cover >= 0 && pv.set == set && storage_ok()
             && !(pv.next >= 0 && pv.next_set == set
@@ -2420,8 +2626,12 @@ static int drift_hold_tick(long now)
         {
             n = set_keys(set, keys);
             nxt = drift_pick_next(keys, n, pv.cover, pv.cover_key);
-            if (nxt >= 0 && pv.prefetch_failed != cycle)
-                prefetch(set, nxt, cycle);
+            if (nxt >= 0 && pv.prefetch_failed != cycle
+                && prefetch_part(set, keys, n, nxt, cycle))
+            {
+                pv.hold_prep = true;
+                return 1;
+            }
         }
         now = current_tick;         /* the read took its time */
     }
@@ -2658,6 +2868,8 @@ static int hl_start(void)
     bool kept;
     int ret;
 
+    ui_panel_did = "row";
+
     UPDATE_TRACE("panel arrive owner=%s wait=%ld",
                  pv.want_leaf
                  ? ((const struct ui_screen *)pv.sched.want.arg)->ops->name
@@ -2700,7 +2912,7 @@ static int hl_start(void)
          * it arrives by the same fade */
         pv.anim_due = current_tick + NAV_PANEL_XFADE_TICKS;
     }
-    return hl_step();
+    return 1;                       /* the first frame: the next pass */
 }
 
 /* -- the scheduler API -------------------------------------------------- */
@@ -2978,7 +3190,22 @@ void ui_panel_sync(int y)
     pv.lcd_stale = false;
 }
 
+static int panel_tick(void);
+
 int ui_panel_tick(void)
+{
+    int wake;
+
+    /* the list first: with the wheel's next step in the queue a cover's
+     * part, its upload or a fade's frame can wait for the pass after */
+    if (button_queue_count() > 0)
+        return 1;
+    card_asked = false;
+    wake = panel_tick();
+    return card_asked && (wake < 0 || wake > HZ / 10) ? HZ / 10 : wake;
+}
+
+static int panel_tick(void)
 {
     long now = current_tick;
     bool lit = is_backlight_on(true);
@@ -2989,7 +3216,19 @@ int ui_panel_tick(void)
     if (!pv.visible || !pv.fb_valid)
         return TIMEOUT_BLOCK;
     due = nav_sched_due(&pv.sched, now);
+    if (due == 0 && panel_waits(now))
+        return HZ / 20;
+    if (due == 0 && !pv.hl_k && panel_reads())
+        return 1;
+    if (due == 0)
+        ui_anim_begin();            /* the settle, the picture, the fade */
 #ifdef HAVE_DRIFT_JOBS
+    if (due == 0 && !pv.hl_k && dj_owned())
+    {
+        drift_settle();             /* a pass of its own: the whole panel */
+        if (!dj_owned())
+            return 1;
+    }
     /* (an arrival on the BCM reads nothing of the framebuffer) */
     if ((pv.hl_k && !pv.np_arrive) || due == 0)
 #else

@@ -478,6 +478,13 @@ bool artpanel_hdr_ok(const struct artpanel_hdr *h, unsigned w, unsigned h_);
  * rewrites any slot (the entry goes to state 0 first), so *seq still
  * equal to seq0 (the value the header was read under) after the read
  * means the pixels are the ones the tag was written with (H1). */
+/* ... and in parts, one call each: 'len' bytes from byte 'from' of the n.
+ * The tag is read with the last part, so only that one's true says that the
+ * pixels are this cover's (the parts under one seq0) */
+bool artpanel_read_part(const char *path, uint32_t slot_bytes,
+                        const struct artpanel_ent *e, void *pix, size_t n,
+                        size_t from, size_t len, const volatile int *seq,
+                        int seq0);
 bool artpanel_read(const char *path, uint32_t slot_bytes,
                    const struct artpanel_ent *e, void *pix, size_t n,
                    const volatile int *seq, int seq0);

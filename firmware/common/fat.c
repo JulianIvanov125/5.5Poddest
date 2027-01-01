@@ -1389,6 +1389,120 @@ int fat_warm_free(IF_MV(int volume,) unsigned long *pos, unsigned long *from)
     dc_unlock_cache();
     return rc;
 }
+/* ProkBox: where a long file's clusters are.  A seek follows the chain from
+ * the file's start, and in a file written in many pieces nearly every step
+ * is in another FAT sector: one command each, more sectors than the disk
+ * cache holds, so the next seek read them all again (about 260 commands,
+ * 0.2 s, for each cover of the main menu on a 512 GB unit).  Every
+ * 'stride'th cluster of the last few long files is kept here, and a seek
+ * starts from the nearest one; a table that fills up keeps every other
+ * entry.  Clusters are only ever added at a chain's end, or the chain is cut
+ * (fat_truncate()) or freed (free_cluster_chain()): those two drop the
+ * file's table.  The disk cache's lock guards it. */
+#define CHAIN_FILES   3
+#define CHAIN_MARKS   512
+#define CHAIN_STRIDE  4
+#define CHAIN_MIN     32                /* clusters: shorter seeks just walk */
+
+static struct chain_map
+{
+    long first;                         /* the file's first cluster; 0: free */
+    unsigned int n, stride, age;
+#ifdef HAVE_MULTIVOLUME
+    int volume;
+#endif
+    uint32_t at[CHAIN_MARKS];           /* [k]: cluster (k + 1) * stride */
+} chain_map[CHAIN_FILES];
+static unsigned int chain_age;
+
+static void chain_drop_all(void)
+{
+    for (int i = 0; i < CHAIN_FILES; i++)
+        chain_map[i].first = 0;
+}
+
+static void chain_drop(struct bpb *fat_bpb, long first)
+{
+    IF_MV((void)fat_bpb;)
+    dc_lock_cache();
+    for (int i = 0; i < CHAIN_FILES; i++)
+        if (chain_map[i].first == first
+            IF_MV(&& chain_map[i].volume == fat_bpb->volume))
+            chain_map[i].first = 0;
+    dc_unlock_cache();
+}
+
+/* the cluster 'num' steps after 'first'; *pos, *cluster: a place already
+ * known (0, first at least), moved on as far as the chain goes.  False at
+ * the chain's end or a read error, as get_next_cluster() says it (0) */
+static bool chain_walk(struct bpb *fat_bpb, long first, long num,
+                       long *pos, long *cluster)
+{
+    struct chain_map *m = NULL, *old = &chain_map[0];
+
+    dc_lock_cache();
+    for (int i = 0; i < CHAIN_FILES && !m; i++)
+    {
+        struct chain_map *c = &chain_map[i];
+        if (c->first == first IF_MV(&& c->volume == fat_bpb->volume))
+            m = c;
+        else if (old->first && (!c->first || c->age < old->age))
+            old = c;
+    }
+    if (!m)
+    {
+        m = old;
+        m->first = first;
+        m->n = 0;
+        m->stride = CHAIN_STRIDE;
+#ifdef HAVE_MULTIVOLUME
+        m->volume = fat_bpb->volume;
+#endif
+    }
+    m->age = ++chain_age;
+
+    unsigned long k = MIN((unsigned long)num / m->stride, m->n);
+    if (k && (long)(k * m->stride) > *pos)
+    {
+        *pos = k * m->stride;
+        *cluster = m->at[k - 1];
+    }
+    while (*pos < num)
+    {
+        /* (the lock is recursive; let go now and then, as the plain walk
+         * does at every step) */
+        if (!(*pos & 63))
+        {
+            dc_unlock_cache();
+            dc_lock_cache();
+        }
+        long next = get_next_cluster32(fat_bpb, *cluster);
+        if (next <= 0)
+        {
+            dc_unlock_cache();
+            *cluster = next;
+            return false;
+        }
+        *cluster = next;
+        ++*pos;
+        if (m->first == first && !(*pos % m->stride)
+            IF_MV(&& m->volume == fat_bpb->volume)
+            && (unsigned long)*pos / m->stride == m->n + 1)
+        {
+            if (m->n == CHAIN_MARKS)
+            {
+                for (unsigned int j = 0; j < CHAIN_MARKS / 2; j++)
+                    m->at[j] = m->at[2 * j + 1];
+                m->n = CHAIN_MARKS / 2;
+                m->stride *= 2;
+            }
+            if ((unsigned long)*pos == (m->n + 1) * (unsigned long)m->stride)
+                m->at[m->n++] = next;
+        }
+    }
+    dc_unlock_cache();
+    return true;
+}
 #endif /* FAT_RUN_SEARCH */
 
 static long find_free_cluster32(struct bpb *fat_bpb, long startcluster)
@@ -2538,6 +2652,9 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
 
 static int free_cluster_chain(struct bpb *fat_bpb, long startcluster)
 {
+#ifdef FAT_RUN_SEARCH
+    chain_drop(fat_bpb, startcluster);
+#endif
     for (long last = startcluster, next; last; last = next)
     {
         next = get_next_cluster(fat_bpb, last);
@@ -3475,6 +3592,27 @@ int fat_seek(struct fat_filestr *filestr, unsigned long seeksector)
             numclusters -= filestr->clusternum;
         }
 
+#ifdef FAT_RUN_SEARCH
+        if (numclusters >= CHAIN_MIN && file->firstcluster > 0
+#ifdef HAVE_FAT16SUPPORT
+            && !fat_bpb->is_fat16
+#endif
+           )
+        {
+            long pos = clusternum - numclusters;
+
+            if (!chain_walk(fat_bpb, file->firstcluster, clusternum, &pos,
+                            &cluster))
+            {
+                if (cluster)
+                    FAT_ERROR(-1);
+                DEBUGF("Seeking beyond the end of the file! "
+                       "(sector %lu, cluster %ld)\n", seeksector, pos);
+                FAT_ERROR(FAT_SEEK_EOF);
+            }
+            numclusters = 0;
+        }
+#endif
         for (long i = 0; i < numclusters; i++)
         {
             cluster = get_next_cluster(fat_bpb, cluster);
@@ -3516,6 +3654,9 @@ int fat_truncate(const struct fat_filestr *filestr)
     long last = filestr->lastcluster;
     long next = 0;
 
+#ifdef FAT_RUN_SEARCH
+    chain_drop(fat_bpb, filestr->fatfilep->firstcluster);
+#endif
     /* truncate trailing clusters after the current position */
     if (last)
     {
@@ -3717,6 +3858,9 @@ int fat_mount(IF_MV(int volume,) IF_MD(int drive,) unsigned long startsector)
     dir_burst_init();
     dc_lock_cache();
     dir_burst_drop_all();
+#ifdef FAT_RUN_SEARCH
+    chain_drop_all();
+#endif
     dc_unlock_cache();
 #endif
 
@@ -3754,6 +3898,9 @@ int fat_unmount(IF_MV_NONVOID(int volume))
 #ifdef FAT_DIR_BURST
     dc_lock_cache();
     dir_burst_drop_all();
+#ifdef FAT_RUN_SEARCH
+    chain_drop_all();
+#endif
     dc_unlock_cache();
 #endif
     fat_bpb->mounted = false;
@@ -4027,6 +4174,9 @@ void fat_cache_drop(IF_MV_NONVOID(int volume))
 #ifdef FAT_DIR_BURST
     dc_lock_cache();
     dir_burst_drop_all();
+#ifdef FAT_RUN_SEARCH
+    chain_drop_all();
+#endif
     dc_unlock_cache();
 #endif
 }
@@ -4107,6 +4257,9 @@ void fat_init(void)
 
 #ifdef FAT_DIR_BURST
     dir_burst_drop_all();
+#ifdef FAT_RUN_SEARCH
+    chain_drop_all();
+#endif
 #endif
     dc_unlock_cache();
 }

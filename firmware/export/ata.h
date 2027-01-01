@@ -182,7 +182,7 @@ int ata_spinup_time(void); /* ticks */
 /* Transfers the drive never ended, since the boot; the last one's place,
  * whether the drive had just been woken, and how many were lost for good */
 struct ata_stalls { unsigned n, lost; unsigned long sector; short count;
-                    bool write, woken; unsigned short reset_ms; };
+                    bool write, woken; unsigned short reset_ms, cycles; };
 extern struct ata_stalls ata_stalls;
 #ifdef HAVE_HANG_RECORD
 bool ata_spinning_up(void); /* ProkBox: the hang watcher's grace */

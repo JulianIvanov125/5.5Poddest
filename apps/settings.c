@@ -145,6 +145,7 @@ static char *debug_get_flags(uint32_t flags);
  * settings file on the device: an O_TRUNC'd .new cut before its close
  * is 0 bytes, and the next boot renamed it over config.cfg */
 #include "ipodui/cfgsafe.h"
+#include "ipodui/fe_be.h"
 #include "ipodui/safefile.h"
 #include "ipodui/uilog.h"
 #include "ipodui/modclass.h"   /* a due save is no module's reads */
@@ -162,6 +163,7 @@ static void debug_available_settings(void);
 /* the storage thread's idle flush and a due save on the back end's
  * service thread may run the same callback: one writer at a time */
 static struct mutex cfg_write_mutex XCORE_BSS;  /* kernel object (S0) */
+static int save_waits;
 static long save_due XCORE_BSS;         /* 0: none (read by the UI's wait) */
 static long save_first;
 
@@ -918,6 +920,15 @@ void settings_save_service(void)
 
     if (!due || TIME_BEFORE(current_tick, due))
         return;
+    /* some 400 ms the screen waits for: once the wheel rests, or after a
+     * quarter of a minute of turning */
+    if (!fe_input_rests(2 * HZ) && save_waits < 15)
+    {
+        save_waits++;
+        save_due = current_tick + HZ;
+        return;
+    }
+    save_waits = 0;
     save_due = 0;
     /* every pending idle write in the same burst (the resume file, the
      * logs, the stores), as fe_idle_flush() does; on the UI thread

@@ -89,6 +89,29 @@ void test_trace(const char *fmt, ...)
         puts(line);
 }
 
+/* the queue's part (playlist.c): which file it was told of */
+static char left_file[256];
+static int leave_rc;
+
+int playlist_leave_file_ipodui(const char *path, char *buf, size_t size)
+{
+    CHECK(strip_held == 1 && buf == strip && size > 0, "leave: no buffer");
+    snprintf(left_file, sizeof(left_file), "%s", path);
+    return leave_rc;
+}
+
+static bool file_is(const char *path, const char *want)
+{
+    char b[512];
+    FILE *f = fopen(path, "rb");
+    size_t n = f ? fread(b, 1, sizeof(b) - 1, f) : 0;
+
+    if (f)
+        fclose(f);
+    b[n] = '\0';
+    return f && !strcmp(b, want);
+}
+
 void *ui_strip_claim(int owner, bool *kept)
 {
     (void)owner;
@@ -384,6 +407,20 @@ static void test_store(const char *dir)
           && lib_id(v, 3) == 3, "playlist file: %d rows", lib_count(v));
     lib_close(v);
 
+    {
+        uint32_t secs = 9;
+        uint64_t key[4] = { 9, 9, 9, 9 };
+
+        /* three that are there, 100 s each, of two albums */
+        CHECK(otg_file_sum(OTG_PL_DIR, "Mine.m3u8", &secs, key, 4) == 4
+              && secs == 300, "its length: %u", (unsigned)secs);
+        CHECK(key[0] == lib_track_art_key(3) && key[1] == lib_track_art_key(1)
+              && key[0] && key[1] && key[0] != key[1] && !key[2] && !key[3],
+              "its albums");
+        CHECK(otg_file_sum(OTG_PL_DIR, "None.m3u8", &secs, key, 4) < 0
+              && !secs && !key[0] && strip_held == 0, "no such playlist");
+    }
+
     append_raw(OTG_PL_DIR "/Old.m3u", "./caf\xe9.mp3\n../e2/Music/x.mp3\n");
     v = otg_open_file(OTG_PL_DIR, "Old.m3u");
     CHECK(lib_count(v) == 2 && lib_id(v, 1) == 2, "an .m3u");
@@ -401,6 +438,67 @@ static void test_store(const char *dir)
     CHECK(n == 1 && file_lines(OTG_PL_DIR "/New Playlist 3.m3u8") == 1,
           "a new playlist");
     CHECK(otg_count() == 0 && strip_held == 0, "the store is as it was");
+
+    /* a song out of a playlist: the mark, its heading and other songs'
+     * comments stay, its own #EXTINF goes; the last one has no end */
+#define EDIT OTG_PL_DIR "/Edit.m3u8"
+#define EDIT_HEAD "\xef\xbb\xbf#EXTM3U\r\n"
+    append_raw(EDIT, EDIT_HEAD "#EXTINF:1,a\r\n/a.mp3\r\n\r\n"
+               "#EXTINF:2,b\n/b.mp3\n#note\n/c.mp3\n/d.mp3");
+    CHECK(otg_file_remove("Edit.m3u8", 1, 3) < 0
+          && otg_file_remove("Edit.m3u8", 4, 4) < 0
+          && otg_file_remove("None.m3u8", 0, 1) < 0, "not that file");
+    left_file[0] = '\0';
+    CHECK(otg_file_remove("Edit.m3u8", 1, 4) == 0 && file_is(EDIT, EDIT_HEAD
+          "#EXTINF:1,a\r\n/a.mp3\r\n\r\n#note\n/c.mp3\n/d.mp3"), "middle");
+    CHECK(!strcmp(left_file, EDIT), "the queue was not told: %s", left_file);
+    CHECK(otg_file_remove("Edit.m3u8", 2, 3) == 0 && file_is(EDIT, EDIT_HEAD
+          "#EXTINF:1,a\r\n/a.mp3\r\n\r\n#note\n/c.mp3\n"), "the last");
+    leave_rc = -1;                      /* the queue can't leave it */
+    CHECK(otg_file_remove("Edit.m3u8", 0, 2) < 0
+          && otg_file_rename("Edit.m3u8", "New.m3u8") < 0
+          && otg_file_delete("Edit.m3u8") < 0
+          && file_lines(EDIT) == 6, "kept: %d", file_lines(EDIT));
+    leave_rc = 0;
+    CHECK(otg_file_remove("Edit.m3u8", 0, 2) == 0
+          && file_is(EDIT, EDIT_HEAD "\r\n#note\n/c.mp3\n"), "the first");
+    CHECK(otg_file_remove("Edit.m3u8", 0, 1) == 0
+          && file_is(EDIT, EDIT_HEAD "\r\n#note\n"), "the only");
+    append_raw(OTG_PL_DIR "/Bare.m3u8", "/a\n/b\n");
+    CHECK(otg_file_remove("Bare.m3u8", 0, 2) == 0
+          && file_is(OTG_PL_DIR "/Bare.m3u8", "/b\n"), "no mark");
+    {   /* across the pieces it is read in */
+        FILE *f = fopen(OTG_PL_DIR "/Long.m3u8", "wb");
+
+        for (n = 0; n < 1999; n++)
+            fprintf(f, "/Music/Artist/Album/a rather long name %04d.mp3\n", n);
+        fclose(f);
+        CHECK(otg_file_remove("Long.m3u8", 1500, 1999) == 0
+              && file_lines(OTG_PL_DIR "/Long.m3u8") == 1998, "a long one");
+        f = fopen(OTG_PL_DIR "/Long.m3u8", "rb");
+        for (n = 0; fgets(name, sizeof(name), f); n++)
+            if (atoi(strstr(name, "name ") + 5) != n + (n >= 1500))
+                break;
+        fclose(f);
+        CHECK(n == 1998, "a long one differs at %d", n);
+    }
+
+    /* another name, its picture along; one that is taken; the case only */
+    append_raw(OTG_PL_DIR "/Bare.bmp", "pic");
+    CHECK(otg_file_rename("Bare.m3u8", "Edit.m3u8") == 1
+          && file_is(OTG_PL_DIR "/Bare.m3u8", "/b\n"), "taken");
+    CHECK(otg_file_rename("Bare.m3u8", "Road.m3u8") == 0
+          && file_is(OTG_PL_DIR "/Road.m3u8", "/b\n")
+          && file_is(OTG_PL_DIR "/Road.bmp", "pic")
+          && access(OTG_PL_DIR "/Bare.m3u8", F_OK), "renamed");
+    CHECK(otg_file_rename("Road.m3u8", "ROAD.m3u8") == 0
+          && file_is(OTG_PL_DIR "/ROAD.m3u8", "/b\n"), "its case");
+    CHECK(otg_file_rename("None.m3u8", "Some.m3u8") < 0, "no such file");
+    CHECK(otg_file_rename("ROAD.m3u8", "Road.m3u8") == 0
+          && otg_file_delete("Road.m3u8") == 0
+          && access(OTG_PL_DIR "/Road.m3u8", F_OK)
+          && access(OTG_PL_DIR "/Road.bmp", F_OK), "deleted");
+    CHECK(otg_file_delete("Road.m3u8") < 0 && strip_held == 0, "gone");
 
     /* no database: names only, no resolve */
     CHECK(otg_add_track(1) == 1, "add");

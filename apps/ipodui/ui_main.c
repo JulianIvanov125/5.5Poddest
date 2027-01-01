@@ -1743,20 +1743,22 @@ void ipodui_main(void)
 /* -- what a slow pass of the loop below spent its time on (the log) ------ */
 
 enum { PM_INPUT, PM_SERVICE, PM_SCREEN, PM_PANEL, PM_N };
-#define PASS_SLOW   (HZ * 8 / 100)  /* seen as a hitch */
-#define PASS_LINES  60              /* a boot: the log is small */
+#define PASS_SLOW   (HZ * 5 / 100)  /* seen as a hitch */
+#define PASS_LINES  90              /* a boot: the log is small */
 
 static long pass_at, pass_ticks[PM_N];
-static unsigned long pass_reads;
+static unsigned long pass_reads, pass_pio;
 
-static unsigned long pass_io(void)
+static unsigned long pass_io(unsigned long *pio)
 {
 #if defined(HAVE_ATA_XFER_STATS) && !defined(SIMULATOR)
     struct ata_xfer_stats x;
 
     ata_get_xfer_stats(&x);
-    return x.dma_rd + x.pio_rd;
+    *pio = x.pio_rd;
+    return x.dma_rd;
 #else
+    *pio = 0;
     return 0;
 #endif
 }
@@ -1765,7 +1767,8 @@ static void pass_drop(void)
 {
     memset(pass_ticks, 0, sizeof(pass_ticks));
     pass_at = current_tick;
-    pass_reads = pass_io();
+    pass_reads = pass_io(&pass_pio);
+    ui_panel_did = "-";
 }
 
 static void pass_mark(int what)
@@ -1777,6 +1780,7 @@ static void pass_mark(int what)
 static void pass_end(const struct ui_screen *s)
 {
     static int lines;
+    unsigned long rd, pio;
     long all = 0;
     int i;
 
@@ -1786,12 +1790,13 @@ static void pass_end(const struct ui_screen *s)
     if (all < PASS_SLOW || lines >= PASS_LINES)
         return;
     lines++;
-    ui_log("ui", "slow ms=%ld in=%ld sv=%ld sc=%ld pn=%ld rd=%lu %s",
+    rd = pass_io(&pio);
+    ui_log("ui", "slow ms=%ld in=%ld sv=%ld sc=%ld pn=%ld rd=%lu+%lu %s %s",
            all * (1000 / HZ), pass_ticks[PM_INPUT] * (1000 / HZ),
            pass_ticks[PM_SERVICE] * (1000 / HZ),
            pass_ticks[PM_SCREEN] * (1000 / HZ),
-           pass_ticks[PM_PANEL] * (1000 / HZ), pass_io() - pass_reads,
-           s->ops->name);
+           pass_ticks[PM_PANEL] * (1000 / HZ), rd - pass_reads,
+           pio - pass_pio, s->ops->name, ui_panel_did);
 }
 
 static void shell_main(void)

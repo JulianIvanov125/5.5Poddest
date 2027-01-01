@@ -112,6 +112,12 @@
 #define STOR_PWR_RELAX_S        120
 #define STOR_PWR_PWRUP_BUDGET_S 2
 #define STOR_PWR_READY_S        3
+/* LIT_AWAKE: while the screen is lit a solid drive goes to standby only
+ *   this long after its last access (its idle notices still come after the
+ *   idle hold): leaving standby is a reset, which a list or a cover read
+ *   by the shell waited for after every second of rest. The panel's light
+ *   costs far more [hypothesis: an idle card and adapter, a few mA]. */
+#define STOR_PWR_LIT_AWAKE_S    30
 /* AW-1 (apple-power-catalog.md; docs/storage-choices.md): Apple 1.3
  * releases the drive 250 ms after a song-buffer read. A fill that reached
  * its target (buffering.c's storage_sleep()) arms a linger of LINGER_MS
@@ -132,6 +138,14 @@ bool ata_power_warm(void);
 void ata_set_poweroff(bool allow);
 bool ata_poweroff_allowed(void);
 const struct stor_pwr *ata_power_state(void);
+/* A solid drive that sleeps, or has no power, is brought up by the storage
+ * thread and the caller goes on; called as the screen lights up, and by a
+ * shell that has something to read but need not have it at once.
+ * storage_ready(): a read now waits for no power-up and no reset. */
+void ata_wake_soon(void);
+bool ata_ready(void);
+#define storage_wake_soon       ata_wake_soon
+#define storage_ready           ata_ready
 #define storage_power_down      ata_power_down
 #define storage_power_release   ata_power_release
 #define storage_power_up        ata_power_up
@@ -147,6 +161,8 @@ void storage_power_release(void);
 int  storage_power_up(int reason);
 bool storage_powered(void);
 bool storage_power_warm(void);
+void storage_wake_soon(void);
+bool storage_ready(void);
 void storage_set_poweroff(bool allow);
 bool storage_poweroff_allowed(void);
 const struct stor_pwr *storage_power_state(void);

@@ -371,7 +371,11 @@ bool safefile_intent_set(const char *marker, const char *dest, long size)
     int fd, n = snprintf(b, sizeof(b), "%s\n%ld\n", dest, size);
     bool ok;
 
-    if (dest[0] != '/' || size < 0 || n <= 0 || n >= (int)sizeof(b)
+    if (
+#ifndef SAFEFILE_HOST_RELATIVE          /* tests/otg works in its folder */
+        dest[0] != '/' ||
+#endif
+        size < 0 || n <= 0 || n >= (int)sizeof(b)
         || strlen(dest) >= MAX_PATH || !safefile_remove(marker, NULL))
         return false;
     fd = open(marker, O_CREAT | O_WRONLY | O_TRUNC, 0666);

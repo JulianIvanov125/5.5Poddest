@@ -322,9 +322,14 @@ static void browse_extra(int row, void *data, int w, int h, bool sel)
 
     if (i < 0)
         return;
-    if (b->dot && lib_unplayed(b->view, i))
-        ui_rowart_dot(b->list.style.text_x - t->dot_gutter,
-                      (h - UI_ROWART_DOT_D) / 2, h, sel);
+    if (b->dot)
+    {
+        bool half = b->cat != LIB_VCONTINUE && lib_part_way(b->view, i);
+
+        if (half || lib_unplayed(b->view, i))
+            ui_rowart_dot(b->list.style.text_x - t->dot_gutter,
+                          (h - UI_ROWART_DOT_D) / 2, h, sel, half);
+    }
 #ifdef HAVE_BCMFW_VIDEO
     if (b->vmark && lib_is_video(b->view, i))
         draw_vmark(w - VMARK_RIGHT - VSCREEN_W, (h - VSCREEN_H) / 2, h, sel);

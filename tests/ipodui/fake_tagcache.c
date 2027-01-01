@@ -521,6 +521,14 @@ void playlist_insert_context_release(struct playlist_insert_context *c)
         fake_pl_splashes++;
 }
 
+/* (tests/otg has its own) */
+__attribute__((weak))
+int playlist_leave_file_ipodui(const char *path, char *buf, size_t size)
+{
+    (void)path; (void)buf; (void)size;
+    return 0;
+}
+
 int playlist_shuffle(int seed, int start_index)
 {
     (void)seed;

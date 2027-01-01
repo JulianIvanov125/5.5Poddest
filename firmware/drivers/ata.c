@@ -258,9 +258,16 @@ static inline void ata_gov_unlock(struct mutex *m)
 #include "ata-common.c"
 
 #ifndef ATA_TARGET_POLLING
+/* ProkBox: upstream's 30 s are for a disk turning up. A card that is busy
+ * for 10 s does not come back by waiting, and everybody waits behind it */
+#ifdef HAVE_STORAGE_POWEROFF
+#define BSY_WAIT    (spw_solid ? HZ*10 : HZ*30)
+#else
+#define BSY_WAIT    (HZ*30)
+#endif
 static ICODE_ATTR int wait_for_bsy(void)
 {
-    long timeout = current_tick + HZ*30;
+    long timeout = current_tick + BSY_WAIT;
 
     do
     {
@@ -297,6 +304,31 @@ static ICODE_ATTR int wait_for_rdy(void)
 #define wait_for_rdy    ata_wait_for_rdy
 #endif
 
+/* ProkBox: after a command that failed or never ended. The soft reset, and
+ * a card that is not back by then has its power cut and given again, the
+ * only thing that brings it back short of restarting the player. 0, or < 0
+ * with the drive off (the next access tries afresh) or not usable */
+static int ata_recover(void)
+{
+    int rc = perform_soft_reset();
+#ifdef HAVE_STORAGE_POWEROFF
+    if (rc && spw_solid) {
+        bool give_up = false;
+
+        ata_stalls.cycles++;
+        spw_hw_off(NULL);
+        stor_pwr_note_off(&spw, current_tick, STOR_PWR_R_ACCESS, 1000 / HZ);
+        rc = stor_pwr_power_on(&spw, &spw_tune, &spw_ops, STOR_PWR_R_ACCESS,
+                               1000 / HZ, &give_up);
+        if (give_up)
+            spw_allow = false;
+        if (rc)
+            ata_state = ATA_OFF;
+    }
+#endif
+    return rc;
+}
+
 static int ata_perform_wakeup(int state)
 {
     logf("ata WAKE %ld", current_tick);
@@ -304,7 +336,7 @@ static int ata_perform_wakeup(int state)
     spw_clean = false;      /* writes may follow: flushed again first */
 #endif
     if (state > ATA_OFF) {
-        if (perform_soft_reset()) {
+        if (ata_recover()) {
             return -1;
         }
     }
@@ -658,7 +690,11 @@ static int ata_transfer_sectors(uint64_t start,
     timeout = current_tick + READWRITE_TIMEOUT;
 
     ATA_OUT8(ATA_SELECT, ata_device);
-    if (!wait_for_rdy())
+    if (!wait_for_rdy()
+#ifdef HAVE_STORAGE_POWEROFF
+        && (!spw_solid || ata_recover() || !wait_for_rdy())
+#endif
+       )
     {
         ret = -3;
         goto error;
@@ -773,11 +809,13 @@ static int ata_transfer_sectors(uint64_t start,
             if (ret != 0) {
                 long t0 = current_tick;
 
-                perform_soft_reset();
+                int down = ata_recover();
                 ata_stalls.reset_ms = MIN((current_tick - t0) * (1000 / HZ),
                                           0xffff);
                 /* the reset can outlast the time for retries (7 s seen on
                  * a card): one try more in any case */
+                if (down && ata_state == ATA_OFF)
+                    goto error;
                 if (!again) {
                     again = true;
                     timeout = current_tick + READWRITE_TIMEOUT;
@@ -1098,7 +1136,8 @@ int ata_power_up(int reason)
         /* #114 H1: a failed power-up was cut again and stays OFF (the
          * next access tries afresh); a failed soft reset from standby
          * leaves it ON, as a failed transfer does */
-        ata_state = (rc && state == ATA_OFF) ? ATA_OFF : ATA_ON;
+        ata_state = (rc && (state == ATA_OFF || ata_state == ATA_OFF))
+                    ? ATA_OFF : ATA_ON;
         keep_ata_active();
         if (ata_state == ATA_ON)
             ata_awake_notify(); /* P19 19-1a */
@@ -1134,6 +1173,43 @@ bool ata_poweroff_allowed(void)
 const struct stor_pwr *ata_power_state(void)
 {
     return &spw;
+}
+
+#ifdef HAVE_STORAGE_JOBS
+static volatile bool spw_waking;
+
+static void spw_wake_job(void)
+{
+    ata_power_up(STOR_PWR_R_API);
+    spw_waking = false;
+}
+
+void ata_wake_soon(void)
+{
+    if (!spw_solid || spw_waking || ata_state >= ATA_SPINUP
+        || ata_state == ATA_BOOT)
+        return;
+    spw_waking = true;
+    if (!storage_post_job(spw_wake_job))
+        spw_waking = false;
+}
+#else
+void ata_wake_soon(void) { }
+#endif
+
+bool ata_ready(void)
+{
+    return ata_state == ATA_ON;
+}
+
+/* Kept out of standby while the screen is lit (STOR_PWR_LIT_AWAKE_S) */
+static long spw_noted;                  /* last_disk_activity at the idle
+                                           notices it had while kept */
+static bool spw_keep_lit(void)
+{
+    return spw_solid && is_backlight_on(true)
+        && !TIME_AFTER(current_tick,
+                       last_disk_activity + STOR_PWR_LIT_AWAKE_S * HZ);
 }
 
 /* the storage thread's tick: time to cut the power of a drive in standby?
@@ -1178,6 +1254,13 @@ long ata_tick_wait(bool ticked)
     else
         in.state = QW_ST_OFF;
 #ifdef HAVE_STORAGE_POWEROFF
+    if (in.state == QW_ST_ON && spw_noted == last_disk_activity
+        && spw_keep_lit()) {
+        /* had its notices: the end of the hold, or the screen dark */
+        w = qw_until(current_tick,
+                     last_disk_activity + STOR_PWR_LIT_AWAKE_S * HZ);
+        return MAX(1, MIN(w, 2 * HZ));
+    }
     if (spw_allow && !spw_usb && spw_clean) {
         if (spw_solid) {
             in.lit = is_backlight_on(true);
@@ -1329,7 +1412,12 @@ static int perform_soft_reset(void)
     sleep(1); /* >2ms */
 
     /* This little sucker can take up to 30 seconds */
+#ifdef HAVE_STORAGE_POWEROFF
+    /* (a card: not nine times over, ata_recover() goes on) */
+    retry_count = spw_solid ? 0 : 8;
+#else
     retry_count = 8;
+#endif
     do
     {
         ret = wait_for_rdy();
@@ -1857,7 +1945,11 @@ int ata_event(long id, intptr_t data)
        the first case is frequently hit anyway. */
     if (LIKELY(id == Q_STORAGE_TICK)) {
         /* won't see ATA_BOOT in here */
-        if (ata_state != ATA_ON || !ata_sleep_timed_out()) {
+        if (ata_state != ATA_ON || !ata_sleep_timed_out()
+#ifdef HAVE_STORAGE_POWEROFF
+            || (spw_noted == last_disk_activity && spw_keep_lit())
+#endif
+           ) {
 #ifdef HAVE_STORAGE_POWEROFF
             /* #114: re-checked under the mutex, so a transfer that woke
              * the drive meanwhile is never followed by a cut */
@@ -1894,6 +1986,14 @@ int ata_event(long id, intptr_t data)
         }
     }
     else if (id == Q_STORAGE_SLEEPNOW) {
+#ifdef HAVE_STORAGE_POWEROFF
+        /* (after the idle notices, which may have read or written) */
+        if (spw_keep_lit()) {
+            ata_flush();
+            spw_noted = last_disk_activity;
+            return 0;
+        }
+#endif
         ata_sleepnow();
     }
     else if (id == Q_STORAGE_SLEEP) {

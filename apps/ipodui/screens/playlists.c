@@ -31,7 +31,10 @@
  * the extension>.bmp" in /Playlists (pl_pictures()), or else the cover of
  * its first song; its second line is the number of songs. Songs and cover
  * come from the playlist file, read once per playlist, at rest, for the
- * rows in view (pl_look()).
+ * rows in view (pl_look()). Once the wheel rests, the same rows get their
+ * length in all and a picture of their first four albums (struct pl_sum):
+ * those need the library's whole list of file names, so they are kept in
+ * PL_SUMS until the playlist or the library changes.
  *
  * State: the screen arena (P11, screen_stack.h).
  *
@@ -96,6 +99,31 @@ struct playlists {
 };
 static struct playlists *shown; /* the open list (pl_picture_path()) */
 
+/* What a playlist's songs come to (otg_file_sum()), kept on the disk */
+#define PL_SUMS       OTG_DIR "/plsums"
+#define PL_SUMS_MAGIC 0x31534c50        /* "PLS1" */
+#define PL_COVERS     4
+struct pl_sum {
+    uint32_t sig;               /* the file's (ui_pl_read_dir()), 0: free */
+    uint32_t set;               /* its picture's (ROWART_SET_KEY()), or 0:
+                                   fewer than two albums */
+    uint32_t secs;
+    int32_t  songs;             /* -1: not to be read (till the next start) */
+    uint64_t key[PL_COVERS];
+};
+static struct {
+    struct {
+        uint32_t magic;
+        int32_t  commitid;      /* of the library */
+        uint32_t next, crc;     /* the one to give up next; over rec[] */
+    } h;
+    struct pl_sum rec[PL_MAX];
+    uint32_t sig[PL_MAX];       /* the open list's files */
+    bool loaded, dirty;
+    int  sel;                   /* the row chosen ... */
+    long at;                    /* ... and when it may be looked at */
+} sums;
+
 /* P11 screen arena bound (screen_stack.h) */
 _Static_assert(sizeof(struct playlists) <= UI_ARENA_B_PLAYLISTS, "playlists: arena bound");
 
@@ -103,7 +131,10 @@ static bool pl_stale;           /* ui_pl_changed(): re-read on the next
                                    full draw */
 
 static bool page_stale;                 /* ui_pl_changed(), for the page */
-static char page_name[MAX_PATH];        /* the file the page is of */
+static char page_name[MAX_PATH];        /* the file the page is of, or
+                                           Rename or Delete (plname.c) */
+static char go_to[MAX_PATH];            /* ui_pl_renamed(), or "" */
+static int  page_songs;                 /* the open page's (-1: no page) */
 static const struct ui_screen_ops ui_plsongs_screen;
 
 static struct playlists *state(struct ui_screen *s)
@@ -136,8 +167,8 @@ void ui_pl_label(const char *file, char *buf, size_t len)
         *dot = '\0';
 }
 
-int ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
-                   int bytes)
+int ui_pl_read_dir(short *off, char *names, uint32_t *when, uint32_t *sig,
+                   int max, int bytes)
 {
     static const char * const from[] = { UI_PL_DIR, UI_PL_ITDIR };
     static bool recovered;
@@ -175,6 +206,13 @@ int ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
             memcpy(names + used, e->d_name, len);
             if (when)
                 when[n] = info.mtime;
+            if (sig)
+            {
+                uint32_t is[2] = { info.mtime, info.size };
+
+                sig[n] = crc_32(is, sizeof(is),
+                                crc_32(e->d_name, len, k)) | 1;
+            }
             off[n++] = used;
             used += len;
         }
@@ -186,7 +224,7 @@ int ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
     for (i = 1; i < n; i++)
     {
         short x = off[i];
-        uint32_t t = when ? when[i] : 0;
+        uint32_t t = when ? when[i] : 0, g = sig ? sig[i] : 0;
 
         for (j = i - 1; j >= 0; j--)
         {
@@ -196,10 +234,14 @@ int ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
             off[j + 1] = off[j];
             if (when)
                 when[j + 1] = when[j];
+            if (sig)
+                sig[j + 1] = sig[j];
         }
         off[j + 1] = x;
         if (when)
             when[j + 1] = t;
+        if (sig)
+            sig[j + 1] = g;
     }
     return n;
 }
@@ -247,6 +289,114 @@ static bool pl_chevron(int row, void *data)
 {
     (void)row; (void)data;
     return true;
+}
+
+/* -- what the songs come to -- */
+
+static void sums_load(void)
+{
+    int fd;
+
+    if (sums.loaded && sums.h.commitid == tagcache_ui_commitid())
+        return;
+    if (!sums.loaded && (fd = open(PL_SUMS, O_RDONLY)) >= 0)
+    {
+        if (read(fd, &sums.h, sizeof(sums.h)) != sizeof(sums.h)
+            || read(fd, sums.rec, sizeof(sums.rec)) != sizeof(sums.rec)
+            || sums.h.crc != crc_32(sums.rec, sizeof(sums.rec), 0))
+            sums.h.magic = 0;
+        close(fd);
+    }
+    sums.loaded = true;
+    if (sums.h.magic != PL_SUMS_MAGIC
+        || sums.h.commitid != tagcache_ui_commitid())
+    {
+        memset(&sums.h, 0, sizeof(sums.h));
+        memset(sums.rec, 0, sizeof(sums.rec));
+        sums.h.magic = PL_SUMS_MAGIC;
+        sums.h.commitid = tagcache_ui_commitid();
+    }
+    for (fd = 0; fd < PL_MAX; fd++)
+        if (sums.rec[fd].songs < 0)
+            sums.rec[fd].sig = 0;       /* tried again */
+}
+
+/* (a file cut short is not read back: its crc) */
+static void sums_save(void)
+{
+    int fd;
+
+    if (!sums.dirty)
+        return;
+    sums.dirty = false;
+    fd = open(PL_SUMS, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0)
+        return;
+    sums.h.crc = crc_32(sums.rec, sizeof(sums.rec), 0);
+    write(fd, &sums.h, sizeof(sums.h));
+    write(fd, sums.rec, sizeof(sums.rec));
+    close(fd);
+}
+
+/* Playlist i's, or NULL: not known yet */
+static const struct pl_sum *sum_of(int i)
+{
+    int k;
+
+    for (k = 0; sums.sig[i] && k < PL_MAX; k++)
+        if (sums.rec[k].sig == sums.sig[i])
+            return sums.rec[k].songs >= 0 ? &sums.rec[k] : NULL;
+    return NULL;
+}
+
+static bool sum_wanted(int i)
+{
+    int k;
+
+    for (k = 0; k < PL_MAX; k++)
+        if (sums.rec[k].sig == sums.sig[i])
+            return false;
+    return true;
+}
+
+static void sum_make(struct playlists *p, int i)
+{
+    const char *name = p->names + p->off[i];
+    struct pl_sum s;
+    int k;
+
+    memset(&s, 0, sizeof(s));
+    s.sig = sums.sig[i];
+    s.songs = otg_file_sum(is_synced(name) ? UI_PL_ITDIR : UI_PL_DIR, name,
+                           &s.secs, s.key, PL_COVERS);
+    if (lib_state() != LIB_READY || sums.h.commitid != tagcache_ui_commitid())
+        return;                         /* it changed meanwhile */
+    if (s.songs == OTG_MAX)
+        s.secs = 0;                     /* there may be more of them */
+    if (s.key[1])
+        s.set = crc_32(s.key, sizeof(s.key), 0) | 1;
+    /* a free place, or one of a file that is gone, or any */
+    for (k = 0; k < PL_MAX && sums.rec[k].sig; k++)
+        ;
+    if (k == PL_MAX)
+        k = sums.h.next++ % PL_MAX;
+    sums.rec[k] = s;
+    sums.dirty = sums.dirty || s.songs >= 0;
+}
+
+/* The covers of a picture (rowart.h) */
+static bool pl_covers(uint64_t key, uint64_t cover[PL_COVERS])
+{
+    int k;
+
+    for (k = 0; k < PL_MAX; k++)
+        if (sums.rec[k].sig && sums.rec[k].set
+            && ROWART_SET_KEY(sums.rec[k].set) == key)
+        {
+            memcpy(cover, sums.rec[k].key, sizeof(sums.rec[k].key));
+            return true;
+        }
+    return false;
 }
 
 /* Counts the songs of playlist file 'name' and copies the first one's full
@@ -334,11 +484,18 @@ static bool pl_picture_path(uint64_t key, char *buf, size_t len)
 static bool look_at(struct playlists *p, int i)
 {
     struct pl_look *l = &p->look[i];
+    const struct pl_sum *s = sum_of(i);
     struct tagcache_search tcs;
     char first[MAX_PATH];
 
     if (l->songs >= 0)
         return false;
+    if (s && s->songs < OTG_MAX)
+    {
+        l->songs = s->songs;
+        l->key = l->pic ? ROWART_FILE_KEY(l->pic) : s->key[0];
+        return true;
+    }
     l->key = 0;
     l->songs = MAX(pl_scan(p->names + p->off[i], first, sizeof(first)), 0);
     if (l->pic)
@@ -352,7 +509,8 @@ static bool look_at(struct playlists *p, int i)
 }
 
 /* Reads one playlist in view that was not read yet (a small file, and the
- * song's place in the library). Returns true while there may be more. */
+ * song's place in the library), then, when the wheel has been still for a
+ * moment, what one's songs come to. Returns true while there may be more. */
 static bool pl_look(struct playlists *p)
 {
     int i, y, h, end = p->list.top + ui_theme->list_rows_art;
@@ -366,6 +524,12 @@ static bool pl_look(struct playlists *p)
         for (i = 0; i < p->n; i++)
             p->look[i].songs = -1;
     }
+    sums_load();                        /* (or forgets another library's) */
+    if (sums.sel != p->list.selected)
+    {
+        sums.sel = p->list.selected;
+        sums.at = current_tick + HZ / 2;
+    }
     for (i = MAX(p->list.top, 1); i <= end && i <= p->n; i++)
         if (look_at(p, i - 1))
         {
@@ -373,28 +537,74 @@ static bool pl_look(struct playlists *p)
                 ui_invalidate_band(y, h);
             return true;
         }
+    if (TIME_BEFORE(current_tick, sums.at))
+        return false;
+    for (i = MAX(p->list.top, 1); i <= end && i <= p->n; i++)
+        if (sum_wanted(i - 1))
+        {
+            sum_make(p, i - 1);
+            if (ui_list_row_band(&p->list, i, &y, &h))
+                ui_invalidate_band(y, h);
+            sums.at = current_tick + HZ / 10;   /* the keys first */
+            return false;
+        }
     return false;
+}
+
+/* "12 Songs", and how long they last if that is known */
+static const char *songs_label(int n, uint32_t secs, char *buf, size_t len)
+{
+    char c[32], t[24];
+
+    if (n == 1)
+        strlcpy(c, str(LANG_IPODUI_ONE_SONG), sizeof(c));
+    else
+        snprintf(c, sizeof(c), str(LANG_IPODUI_N_SONGS), n);
+    if (secs >= 3600)
+        snprintf(t, sizeof(t), str(LANG_IPODUI_HOURS_MIN),
+                 (int)(secs / 3600), (int)(secs / 60 % 60));
+    else
+        snprintf(t, sizeof(t), str(LANG_IPODUI_MINUTES),
+                 (int)((secs + 59) / 60));
+    snprintf(buf, len, secs ? "%s \xc2\xb7 %s" : "%s", c, t);
+    return buf;
 }
 
 static const char *pl_sublabel(int row, void *data, char *buf, size_t len)
 {
     struct playlists *p = data;
     int n = row == 0 ? otg_count() : p->look[row - 1].songs;
+    const struct pl_sum *s = row == 0 ? NULL : sum_of(row - 1);
 
-    if (n < 0)
-        return NULL;
-    if (n == 1)
-        return str(LANG_IPODUI_ONE_SONG);
-    snprintf(buf, len, str(LANG_IPODUI_N_SONGS), n);
-    return buf;
+    return n < 0 ? NULL : songs_label(n, s ? s->secs : 0, buf, len);
+}
+
+/* Playlist i's box: its own picture, its albums', or its first song's */
+static bool pl_box(struct playlists *p, int i, int size, bool fetch)
+{
+    const struct pl_sum *s = sum_of(i);
+    uint64_t set;
+    bool known;
+
+    if (s && s->set && !p->look[i].pic)
+    {
+        set = ROWART_SET_KEY(s->set);
+        known = fetch ? ui_rowart_prefetch(set) : ui_rowart_known(set) >= 0;
+        if (ui_rowart_known(set) == 1)
+            return ui_rowart_draw(set, UI_GLYPH_NOTE, 0, 0, size, false);
+        /* (not all of them are made yet) */
+        return ui_rowart_draw(p->look[i].key, UI_GLYPH_NOTE, 0, 0, size,
+                              fetch) && known;
+    }
+    return ui_rowart_draw(p->look[i].key, UI_GLYPH_NOTE, 0, 0, size, fetch);
 }
 
 static bool pl_thumb(int row, void *data, int size, bool fetch)
 {
     struct playlists *p = data;
 
-    return ui_rowart_draw(row ? p->look[row - 1].key : 0, UI_GLYPH_NOTE,
-                          0, 0, size, fetch);
+    return row ? pl_box(p, row - 1, size, fetch)
+               : ui_rowart_draw(0, UI_GLYPH_NOTE, 0, 0, size, fetch);
 }
 
 /* -- for Album Flow over this list (coverflow.c) -- */
@@ -442,7 +652,7 @@ static void pl_read(struct playlists *p)
 
     p->n = ui_pl_read_dir(p->off, p->names,
                           global_settings.ipodui_pl_order == UI_PL_BY_NEWEST
-                          ? when : NULL, PL_MAX, PL_BYTES);
+                          ? when : NULL, sums.sig, PL_MAX, PL_BYTES);
     for (i = 0; i < PL_MAX; i++)
     {
         p->look[i].key = 0;
@@ -450,6 +660,12 @@ static void pl_read(struct playlists *p)
         p->look[i].pic = 0;
     }
     pl_pictures(p);
+    if (lib_state() != LIB_READY)
+        return;
+    sums_load();
+    for (i = 0; i < p->n; i++)          /* what is known, from RAM */
+        if (sum_of(i))
+            look_at(p, i);
 }
 
 /* The files again: a list was saved, or the order changed. The row chosen
@@ -461,8 +677,11 @@ static void pl_again(struct playlists *p)
 
     pl_stale = false;
     name[0] = '\0';
-    if (sel > 0 && sel <= p->n)
+    if (go_to[0])
+        strlcpy(name, go_to, sizeof(name));
+    else if (sel > 0 && sel <= p->n)
         strlcpy(name, p->names + p->off[sel - 1], sizeof(name));
+    go_to[0] = '\0';
     pl_read(p);
     for (i = 0; name[0] && i < p->n; i++)
         if (!strcmp(name, p->names + p->off[i]))
@@ -481,6 +700,33 @@ void ui_pl_flow_open(void)
                 (void *)(intptr_t)(shown->list.selected - 1));
 }
 
+void ui_pl_edit_open(bool del)
+{
+    int i = shown ? shown->list.selected - 1 : -1;
+
+    if (i < 0 || i >= shown->n)
+        return;
+    strlcpy(page_name, shown->names + shown->off[i], sizeof(page_name));
+    if (!is_synced(page_name))
+        ui_push(del ? &ui_pldel_screen : &ui_plname_screen, page_name);
+}
+
+void ui_pl_renamed(const char *name)
+{
+    strlcpy(go_to, name, sizeof(go_to));
+    ui_pl_changed();
+}
+
+int ui_pl_song_remove(int pos)
+{
+    int rc = -1;
+
+    if (page_songs > 0 && !is_synced(page_name))
+        rc = otg_file_remove(page_name, pos, page_songs);
+    ui_pl_changed();                    /* or else it is another file now */
+    return rc;
+}
+
 static int pl_enter(struct ui_screen *s, const void *arg)
 {
     const struct ui_theme *t = ui_theme;
@@ -495,10 +741,13 @@ static int pl_enter(struct ui_screen *s, const void *arg)
     }
     s->title = arg;
     pl_stale = false;
+    go_to[0] = '\0';
     pl_read(p);
     p->gen = lib_generation();
     shown = p;
     ui_rowart_set_files(pl_picture_path);
+    ui_rowart_set_sets(pl_covers);
+    sums.sel = -1;
 
     memset(&vp, 0, sizeof(vp));
     vp.y = t->header_h;
@@ -520,6 +769,8 @@ static int pl_enter(struct ui_screen *s, const void *arg)
 static void pl_leave(struct ui_screen *s)
 {
     ui_rowart_set_files(NULL);
+    ui_rowart_set_sets(NULL);
+    sums_save();
     shown = NULL;
     ui_screen_free(s);
 }
@@ -589,6 +840,8 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
                 a.idx = p->list.selected - 1;
                 a.sort = UI_SORT_PLAYLISTS;
                 a.to_sort = in->key == UI_KEY_GO;
+                a.own_pl = a.idx >= 0
+                           && !is_synced(p->names + p->off[a.idx]);
                 ui_hold_push(&a);
             }
             if (!in->release || in->long_press)
@@ -626,7 +879,7 @@ struct plsongs {
     struct ui_list list;
     int  view, n, gen;          /* LIB_OTG view, its songs, of which library */
     long secs;
-    uint64_t key;               /* its picture */
+    int at;                     /* its place in the list below, or -1 */
     char title[64];
     struct ui_npmark_now np;
     long next_art_poll;
@@ -645,7 +898,6 @@ static const char *ps_label(int row, void *data, char *buf, size_t len)
 static const char *ps_sublabel(int row, void *data, char *buf, size_t len)
 {
     const struct plsongs *p = data;
-    char n[32], t[24];
     const char *s;
 
     if (row > 0)
@@ -654,26 +906,16 @@ static const char *ps_sublabel(int row, void *data, char *buf, size_t len)
         return !s ? NULL : s[0] ? s
                          : (const char *)str(LANG_IPODUI_UNKNOWN_ARTIST);
     }
-    if (p->n == 1)
-        strlcpy(n, str(LANG_IPODUI_ONE_SONG), sizeof(n));
-    else
-        snprintf(n, sizeof(n), str(LANG_IPODUI_N_SONGS), p->n);
-    if (p->secs >= 3600)
-        snprintf(t, sizeof(t), str(LANG_IPODUI_HOURS_MIN),
-                 (int)(p->secs / 3600), (int)(p->secs / 60 % 60));
-    else
-        snprintf(t, sizeof(t), str(LANG_IPODUI_MINUTES),
-                 (int)((p->secs + 59) / 60));
-    snprintf(buf, len, p->secs ? "%s \xc2\xb7 %s" : "%s", n, t);
-    return buf;
+    return songs_label(p->n, p->secs, buf, len);
 }
 
 static bool ps_thumb(int row, void *data, int size, bool fetch)
 {
     const struct plsongs *p = data;
 
-    return ui_rowart_draw(row == 0 ? p->key
-                          : lib_track_art_key(lib_id(p->view, row - 1)),
+    if (row == 0 && shown && p->at >= 0 && p->at < shown->n)
+        return pl_box(shown, p->at, size, fetch);
+    return ui_rowart_draw(row == 0 ? 0 : lib_track_art_key(lib_id(p->view, row - 1)),
                           UI_GLYPH_NOTE, 0, 0, size, fetch);
 }
 
@@ -702,8 +944,9 @@ static void ps_open(struct plsongs *p)
     p->view = otg_open_file(is_synced(page_name) ? UI_PL_ITDIR : UI_PL_DIR,
                             page_name);
     p->n = p->view > 0 ? MAX(lib_count(p->view), 0) : 0;
+    page_songs = p->n;
     p->secs = 0;
-    p->key = 0;
+    p->at = -1;
     for (i = 0; i < p->n; i++)
     {
         int id = lib_id(p->view, i);
@@ -716,7 +959,7 @@ static void ps_open(struct plsongs *p)
         if (!strcmp(shown->names + shown->off[i], page_name))
         {
             look_at(shown, i);
-            p->key = shown->look[i].key;
+            p->at = i;
         }
     ui_list_set_count(&p->list, p->n + 1);
 }
@@ -837,16 +1080,18 @@ static enum ui_result ps_input(struct ui_screen *s, const struct ui_input *in)
         i = p->list.selected - 1;
         if (in->release && !in->long_press)
             ps_select(p);
-        else if (in->long_press && !in->release && i >= 0
-                 && (id = lib_id(p->view, i)) >= 0
+        else if (in->long_press && !in->release && i >= 0 && i < p->n
+                 && ((id = lib_id(p->view, i)) >= 0
+                     || !is_synced(page_name))
                  && p->gen == lib_generation())
         {
             memset(&a, 0, sizeof(a));
             a.ctx = UI_HOLD_SONG;
             a.view = p->view;
             a.idx = i;
-            a.tc_idx = id + 1;
+            a.tc_idx = MAX(id, -1) + 1; /* 0: gone, it can be removed */
             a.db_gen = ui_hold_db_gen();
+            a.own_pl = !is_synced(page_name);
             ui_hold_push(&a);
         }
         return UI_HANDLED;
@@ -905,7 +1150,7 @@ static int pa_enter(struct ui_screen *s, const void *arg)
     if (!l)
         return -1;
     s->title = str(LANG_IPODUI_ADD_TO_PL);
-    n = ui_pl_read_dir(add.off, add.names, NULL, PL_MAX, PL_BYTES);
+    n = ui_pl_read_dir(add.off, add.names, NULL, NULL, PL_MAX, PL_BYTES);
     for (i = add.n = 0; i < n; i++)
     {
         const char *name = add.names + add.off[i];

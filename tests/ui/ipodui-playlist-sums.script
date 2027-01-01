@@ -1,0 +1,36 @@
+# Playlists: each one's length in all and a picture of its albums' covers
+# come once the wheel rests, and after a restart from the disk, with no
+# playlist read again (screens/playlists.c, struct pl_sum)
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-playlist-sums.script
+# needs: library
+# needs: itunes
+# golden: skip
+# timeout: 120
+# log: playlist sum n=7 secs=18 albums=4
+# logbetween: a_made b_kept no playlist sum
+
+wait 1000
+bcm_drift off
+wait_db 30000
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+key SELECT          # Playlists
+wait 4000
+shot a_made
+ab_mark a_made
+key MENU            # (leaving the list writes them)
+wait 800
+reboot
+wait 3000
+wait_db 30000
+battery 100
+wait 1000
+key SELECT
+wait 800
+key SELECT
+wait 3000
+shot b_kept
+ab_mark b_kept
+quit

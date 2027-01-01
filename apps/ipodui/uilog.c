@@ -79,6 +79,7 @@
 #endif
 #if (CONFIG_STORAGE & STORAGE_ATA) && !defined(SIMULATOR)
 #include "ata.h"
+#include "backlight.h"              /* is_backlight_on() */
 #include "fat.h"                    /* fat_slot_fault */
 #endif
 #ifdef HAVE_PANIC_RECORD
@@ -755,6 +756,21 @@ void ui_log_service(void)
         rotate();
         flushing = false;
     }
+#if (CONFIG_STORAGE & STORAGE_ATA) && !defined(SIMULATOR)
+    /* the screen went dark: what is pending now (nobody waits for it), so a
+     * player that stops in the dark leaves its last lines in the file */
+    {
+        static bool was_lit = true;
+        bool lit = is_backlight_on(true);
+        if (lit != was_lit && !flushing && !held)
+        {
+            was_lit = lit;
+            ui_log("screen", "%s", lit ? "lit" : "dark");
+            if (!lit && ata_disk_isssd())
+                flush(true);
+        }
+    }
+#endif
     /* a FAULT line: now, whatever the disk and audio (rare: each cause
      * logs once a boot), so a hang after it still leaves it in the file */
     if (fault_due && !flushing && !held)

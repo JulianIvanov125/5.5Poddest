@@ -26,7 +26,8 @@
  * leaves in FSInfo).  Counts the storage commands, and checks that the
  * cluster found is free in the disk cache's view and not only on the disk:
  * a cluster freed or taken in the cache but not written yet, a full disk, a
- * failing run read, and random tables against a plain search.  fat.c is
+ * failing run read, and random tables against a plain search.  Then seeks in
+ * long files in many pieces: few reads, and always the right place.  fat.c is
  * included, so its own functions are called.  "freescan: PASS" / "FAIL";
  * built with FAT_NO_RUN_SEARCH it must fail (run.sh's control).
  */
@@ -41,6 +42,7 @@
 static uint32_t *fat;                   /* the disk's copy */
 static long cmds, fail_big;
 static int bad;
+#define CHAIN_MIN_READS 32              /* a walk fat_seek() does plainly */
 
 int storage_flush(void) { return 0; }
 int storage_read_sectors(unsigned long start, int count, void *buf)
@@ -119,6 +121,100 @@ static unsigned long find(unsigned long from)
     unsigned long c = find_free_cluster32(b, from);
     dc_unlock_cache();
     return c;
+}
+
+/* Seeks in files written in many pieces: every step of the chain is in
+ * another FAT sector.  The place found is checked against the chain as it
+ * was made, and the storage commands are counted. */
+#define PIECES 3000
+static long at[2][PIECES + 2];
+
+static long seek_to(struct fat_filestr *fs, unsigned long num)
+{
+    return fat_seek(fs, num * b->bpb_secperclus + 1) == 0 ? fs->lastcluster
+                                                          : -1;
+}
+
+static void chain_make(int f, long n)
+{
+    for (long i = 0; i < n; i++)
+        fat[at[f][i]] = i + 1 < n ? (uint32_t)at[f][i + 1] : 0x0fffffff;
+}
+
+static void chain_seeks(void)
+{
+    struct fat_file file[2];
+    struct fat_filestr fs[2];
+    long most = 0, wrong = 0;
+
+    setup(2, 2);
+    memset(file, 0, sizeof(file));
+    for (int f = 0; f < 2; f++)
+    {
+        for (long i = 0; i < PIECES + 2; i++)
+            at[f][i] = 200 + f * 7 + ((i * 1009) % 7000) * 128;
+        chain_make(f, PIECES);
+        file[f].firstcluster = at[f][0];
+        memset(&fs[f], 0, sizeof(fs[f]));
+        fs[f].fatfilep = &file[f];
+    }
+    cmds = 0;
+    bool ok = seek_to(&fs[0], PIECES - 1) == at[0][PIECES - 1]
+              && seek_to(&fs[1], PIECES - 1) == at[1][PIECES - 1];
+    printf("first seeks: %ld reads\n", cmds);
+    for (int t = 0; t < 4000; t++)
+    {
+        int f = rand() & 1;
+        long n = rand() % PIECES;
+
+        if (rand() & 1)
+            fs[f].clusternum = 0, fs[f].lastcluster = 0;    /* an open */
+        cmds = 0;
+        wrong += seek_to(&fs[f], n) != at[f][n];
+        most = MAX(most, cmds);
+    }
+    ok = ok && !wrong && most <= 2 * CHAIN_MIN_READS;
+    printf("seeks: %ld wrong, %ld reads at most %s\n", wrong, most,
+           ok ? "ok" : "FAIL");
+    bad += !ok;
+
+    /* past the end, then the file grows by two pieces */
+    ok = fat_seek(&fs[0], PIECES * 8 + 1) == FAT_SEEK_EOF;
+    update_fat_entry32(b, at[0][PIECES], 0x0fffffff);
+    update_fat_entry32(b, at[0][PIECES - 1], at[0][PIECES]);
+    ok = ok && seek_to(&fs[0], PIECES) == at[0][PIECES];
+
+    /* cut in the middle, then other pieces added: the old ones are gone */
+    ok = ok && seek_to(&fs[0], 999) == at[0][999]
+         && fat_truncate(&fs[0]) > 0
+         && fat_seek(&fs[0], 1000 * 8 + 1) == FAT_SEEK_EOF;
+    for (long i = 1000; i < 1100; i++)
+    {
+        long c = 200 + 31 + i * 128;
+
+        update_fat_entry32(b, c, 0x0fffffff);
+        update_fat_entry32(b, at[0][i - 1], c);
+        at[0][i] = c;
+    }
+    for (long i = 1099; i > 900; i--)
+    {
+        memset(&fs[0], 0, sizeof(fs[0]));
+        fs[0].fatfilep = &file[0];
+        ok = ok && seek_to(&fs[0], i) == at[0][i];
+    }
+    ok = ok && seek_to(&fs[1], 2500) == at[1][2500];
+
+    /* removed, and another file on the same first cluster */
+    free_cluster_chain(b, at[0][0]);
+    for (long i = 1; i < 500; i++)
+        at[0][i] = 200 + 57 + i * 128;
+    for (long i = 0; i < 500; i++)
+        update_fat_entry32(b, at[0][i], i < 499 ? at[0][i + 1] : 0x0fffffff);
+    memset(&fs[0], 0, sizeof(fs[0]));
+    fs[0].fatfilep = &file[0];
+    ok = ok && seek_to(&fs[0], 480) == at[0][480];
+    printf("grown, cut, removed: %s\n", ok ? "ok" : "FAIL");
+    bad += !ok;
 }
 
 int main(void)
@@ -225,6 +321,7 @@ int main(void)
             bad++, printf("random %d: %lu is free, not found FAIL\n", t,
                           want);
     }
+    chain_seeks();
     printf("freescan: %s\n", bad ? "FAIL" : "PASS");
     return bad ? 1 : 0;
 }
