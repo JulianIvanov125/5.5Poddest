@@ -109,6 +109,16 @@ static int smart(struct lib_smart m, int from, int to, int line)
 
     if (n != to - from)
         bad++, printf("FAIL %d: %d songs, want %d\n", line, n, to - from);
+    int h = lib_smart_open(&m);
+
+    if ((h > 0 ? lib_count(h) : 0) != n)
+    {
+        printf("FAIL %d: opened %d songs, want %d\n", line,
+               h > 0 ? lib_count(h) : h, n);
+        bad++;
+    }
+    if (h > 0)
+        lib_close(h);
     if (n > 0 && lib_smart_play(&m) != 0)
         bad++, printf("FAIL %d: not played\n", line);
     for (i = 0; n > 0 && i < fake_pl_n; i++)

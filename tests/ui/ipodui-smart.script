@@ -2,6 +2,7 @@
 #   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-smart.script
 # needs: library
 # log: smart saved n=1 ok=1
+# log: lib smart open n=35
 # log: lib smart n=35 rc=0
 # log: smart saved n=0 ok=1
 wait 4000
@@ -31,6 +32,11 @@ wait 1000
 wheel -40 20
 wait 1200
 shot listed
+hold SELECT 1000    # its songs
+wait 1200
+shot songs
+key MENU
+wait 1000
 key SELECT
 wait 1000
 wheel -40 20

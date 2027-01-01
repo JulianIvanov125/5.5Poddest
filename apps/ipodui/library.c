@@ -8410,6 +8410,39 @@ static int smart_play_held(const struct lib_smart *m)
     return rc;
 }
 
+static int smart_open_held(const struct lib_smart *m)
+{
+    int gen = tagcache_ui_generation(), n, h;
+
+    if (lib_state() != LIB_READY || tagcache_ui_count() <= 0)
+        return -1;
+    n = smart_rows(tagcache_context_active(), m, NULL, INT_MAX);
+    h = n > 0 ? track_view(n, LIB_SONGS, C_MUSIC, X_SUB) : -1;
+    if (h <= 0)
+        return -1;
+    if (gen != tagcache_ui_generation()     /* the pool may have yielded */
+        || smart_rows(tagcache_context_active(), m, get_view(h)->rows, n)
+           != n)
+    {
+        slot_free(h);
+        return -1;
+    }
+    get_view(h)->sub = SUB_TRACK_ARTIST;
+    if (m->limit == 0)                      /* the library's order */
+        rows_sort(h, G_ARTIST, NULL);
+    UPDATE_TRACE("lib smart open n=%d", n);
+    return h;
+}
+
+int lib_smart_open(const struct lib_smart *m)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    int h = smart_open_held(m);
+
+    tagcache_context_release(held);
+    return h;
+}
+
 int lib_smart_play(const struct lib_smart *m)
 {
     struct tagcache_context *held = tagcache_context_acquire();
