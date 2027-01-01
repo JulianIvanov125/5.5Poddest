@@ -20,7 +20,7 @@ wheel +2 300
 wait 400
 hold SELECT 1000
 wait 700
-wheel +3 300        # Start Mix
+wheel +4 300        # Start Mix
 wait 400
 shot a_hold
 key SELECT
@@ -36,7 +36,7 @@ key MENU
 wait 800
 hold SELECT 1000
 wait 700
-wheel +4 300        # Start Mix from Now Playing
+wheel +5 300        # Start Mix from Now Playing
 wait 400
 shot e_np_mix
 key SELECT

@@ -113,17 +113,18 @@ static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK,
     LANG_CANCEL_0, LANG_IPODUI_SORT_BY, LANG_IPODUI_PLAY_NEXT,
     LANG_IPODUI_PLAY_LAST, LANG_IPODUI_UP_NEXT, LANG_IPODUI_COVER_FLOW,
-    LANG_IPODUI_START_MIX, LANG_IPODUI_SPEED,
+    LANG_IPODUI_START_MIX, LANG_IPODUI_SPEED, LANG_IPODUI_ADD_TO_PL,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
     "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
     "next", "last", "upnext", "flow", "mix", "speed",
+    "playlist",
 };
 /* the rows, top to bottom */
 static const unsigned char item_order[UI_HOLD_ITEMS] = {
     UI_HOLD_SPEED, UI_HOLD_UP_NEXT, UI_HOLD_NEXT, UI_HOLD_LAST,
-    UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
-    UI_HOLD_BROWSE_ARTIST, UI_HOLD_MIX, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
+    UI_HOLD_ADD_OTG, UI_HOLD_ADD_PL, UI_HOLD_REMOVE_OTG,
+    UI_HOLD_BROWSE_ALBUM, UI_HOLD_BROWSE_ARTIST, UI_HOLD_MIX, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
     UI_HOLD_FLOW, UI_HOLD_SORT, UI_HOLD_CANCEL,
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
@@ -370,6 +371,8 @@ static int hold_enter(struct ui_screen *s, const void *arg)
             m |= BIT(UI_HOLD_NEXT)
                  | (ui_queue_has_end() ? BIT(UI_HOLD_LAST) : 0);
     }
+    if (m & BIT(UI_HOLD_ADD_OTG))       /* what one list takes, all do */
+        m |= BIT(UI_HOLD_ADD_PL);
     for (i = 0; i < UI_HOLD_ITEMS; i++)
         if (m & BIT(item_order[i]))
             h->item[n++] = item_order[i];       /* Cancel: always, last */
@@ -608,6 +611,17 @@ static enum ui_result hold_act(struct hold *h)
                 rc = otg_add_row(h->view, h->idx);
             ui_otg_changed();
             break;
+        case UI_HOLD_ADD_PL:
+        {
+            bool np = h->ctx == UI_HOLD_NP;
+            int view = np ? 0 : h->view, idx = h->idx, gen = h->db_gen;
+            long tc = h->tc_idx;
+
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();                   /* h is gone */
+            ui_pl_add_open(view, idx, tc, np ? gen : ui_hold_db_gen());
+            return UI_HANDLED;
+        }
         case UI_HOLD_NEXT:
         case UI_HOLD_LAST:
             rc = ui_queue_add(h->view, h->idx, it == UI_HOLD_NEXT);

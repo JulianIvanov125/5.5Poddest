@@ -175,6 +175,9 @@ bool  ui_pl_play(const char *name);
 /* /Playlists changed (On-The-Go Save): the Playlists screen re-reads it
  * when it next draws in full. No I/O here. */
 void  ui_pl_changed(void);
+/* "Add to Playlist": asks which for a row's songs (view <= 0: track tc_idx of
+ * the database gen) */
+void  ui_pl_add_open(int view, int idx, long tc_idx, int gen);
 
 /* control.c: the Control Center, SELECT and MENU together (ui_quick_open()),
  * and the rows of the Quick Menu it shows (settings.c, in quick_rows[]'s

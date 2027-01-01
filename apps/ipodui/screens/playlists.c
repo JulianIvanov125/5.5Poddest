@@ -21,7 +21,8 @@
  * a file, ui_pl_changed()), into the screen's state (names packed, at
  * most PL_MAX files / PL_BYTES of names), never while scrolling.
  * Selecting a playlist replaces the current playlist with it and plays it
- * from the top; selecting On-The-Go opens its list (otglist.c).
+ * from the top; selecting On-The-Go opens its list (otglist.c), any other
+ * its page: Shuffle, then its songs (ui_plsongs_screen, below).
  *
  * On-The-Go is its own store since P11 (otg.h): adding to it never
  * touches what plays (⚠️ H3).
@@ -75,6 +76,7 @@
 #include "tagcache.h"
 #include "crc32.h"
 #include "ipodui/lib_shuffle.h"
+#include "ipodui/npmark.h"
 
 #define PL_MAX      64          /* files listed */
 #define PL_BYTES    2048        /* their names */
@@ -99,6 +101,10 @@ _Static_assert(sizeof(struct playlists) <= UI_ARENA_B_PLAYLISTS, "playlists: are
 
 static bool pl_stale;           /* ui_pl_changed(): re-read on the next
                                    full draw */
+
+static bool page_stale;                 /* ui_pl_changed(), for the page */
+static char page_name[MAX_PATH];        /* the file the page is of */
+static const struct ui_screen_ops ui_plsongs_screen;
 
 static struct playlists *state(struct ui_screen *s)
 {
@@ -201,24 +207,30 @@ int ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
 void ui_pl_changed(void)
 {
     pl_stale = true;
+    page_stale = true;
 }
 
-bool ui_pl_play(const char *name)
+/* From song 'from' (-1, shuffled: from any), in 'mode' */
+static bool pl_start(const char *name, int from, enum np_shuffle mode)
 {
-    enum np_shuffle mode;
-
     if (playlist_create(is_synced(name) ? UI_PL_ITDIR : UI_PL_DIR, name) < 0 || playlist_amount() <= 0)
     {
         logf("ipodui: playlists: %s empty or unreadable", name);
         return false;
     }
-    mode = lib_shuffle_lists(false);
     if (mode == NP_SHUFFLE_SONGS)
-        playlist_shuffle(current_tick, -1);
-    playlist_start(0, 0, 0);
+        from = playlist_shuffle(current_tick, from);
+    playlist_start(MAX(from, 0), 0, 0);
     lib_shuffle_started(mode, mode == NP_SHUFFLE_SONGS);
     ui_show_wps();
     return true;
+}
+
+bool ui_pl_play(const char *name)
+{
+    enum np_shuffle mode = lib_shuffle_lists(false);
+
+    return pl_start(name, mode == NP_SHUFFLE_SONGS ? -1 : 0, mode);
 }
 
 static const char *pl_label(int row, void *data, char *buf, size_t len)
@@ -233,8 +245,8 @@ static const char *pl_label(int row, void *data, char *buf, size_t len)
 
 static bool pl_chevron(int row, void *data)
 {
-    (void)data;
-    return row == 0;            /* On-The-Go opens its list */
+    (void)row; (void)data;
+    return true;
 }
 
 /* Counts the songs of playlist file 'name' and copies the first one's full
@@ -585,10 +597,11 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
                 ui_push(&ui_otg_screen, str(LANG_IPODUI_ON_THE_GO));
             else
             {
-                /* copy out: playing allocates and yields */
+                /* copy out: opening it allocates and yields */
                 strlcpy(name, p->names + p->off[p->list.selected - 1],
                         sizeof(name));
-                ui_pl_play(name);
+                strlcpy(page_name, name, sizeof(page_name));
+                ui_push(&ui_plsongs_screen, NULL);
             }
             return UI_HANDLED;
 
@@ -605,4 +618,365 @@ const struct ui_screen_ops ui_playlists_screen = {
     .input   = pl_input,
     .timeout = NULL,
     .tick    = pl_tick,
+};
+
+/* -- a playlist's page: Shuffle, with its picture and length, and its songs */
+
+struct plsongs {
+    struct ui_list list;
+    int  view, n, gen;          /* LIB_OTG view, its songs, of which library */
+    long secs;
+    uint64_t key;               /* its picture */
+    char title[64];
+    struct ui_npmark_now np;
+    long next_art_poll;
+};
+_Static_assert(sizeof(struct plsongs) <= UI_ARENA_B_PLSONGS,
+               "playlist songs: arena bound");
+
+static const char *ps_label(int row, void *data, char *buf, size_t len)
+{
+    const struct plsongs *p = data;
+
+    return row == 0 ? (const char *)str(LANG_SHUFFLE)
+                    : lib_label(p->view, row - 1, buf, len);
+}
+
+static const char *ps_sublabel(int row, void *data, char *buf, size_t len)
+{
+    const struct plsongs *p = data;
+    char n[32], t[24];
+    const char *s;
+
+    if (row > 0)
+    {
+        s = lib_sublabel(p->view, row - 1, buf, len);
+        return !s ? NULL : s[0] ? s
+                         : (const char *)str(LANG_IPODUI_UNKNOWN_ARTIST);
+    }
+    if (p->n == 1)
+        strlcpy(n, str(LANG_IPODUI_ONE_SONG), sizeof(n));
+    else
+        snprintf(n, sizeof(n), str(LANG_IPODUI_N_SONGS), p->n);
+    if (p->secs >= 3600)
+        snprintf(t, sizeof(t), str(LANG_IPODUI_HOURS_MIN),
+                 (int)(p->secs / 3600), (int)(p->secs / 60 % 60));
+    else
+        snprintf(t, sizeof(t), str(LANG_IPODUI_MINUTES),
+                 (int)((p->secs + 59) / 60));
+    snprintf(buf, len, p->secs ? "%s \xc2\xb7 %s" : "%s", n, t);
+    return buf;
+}
+
+static bool ps_thumb(int row, void *data, int size, bool fetch)
+{
+    const struct plsongs *p = data;
+
+    return ui_rowart_draw(row == 0 ? p->key
+                          : lib_track_art_key(lib_id(p->view, row - 1)),
+                          UI_GLYPH_NOTE, 0, 0, size, fetch);
+}
+
+static bool ps_mark(int row, void *data)
+{
+    const struct plsongs *p = data;
+
+    return row > 0 && p->np.tc > 0 && lib_id(p->view, row - 1) == p->np.tc - 1;
+}
+
+static int ps_unplayable(int row, void *data)
+{
+    const struct plsongs *p = data;
+
+    return row > 0 ? lib_row_unplayable(p->view, row - 1) : 0;
+}
+
+static void ps_open(struct plsongs *p)
+{
+    int i;
+
+    if (p->view > 0)
+        lib_close(p->view);
+    page_stale = false;
+    p->gen = lib_generation();
+    p->view = otg_open_file(is_synced(page_name) ? UI_PL_ITDIR : UI_PL_DIR,
+                            page_name);
+    p->n = p->view > 0 ? MAX(lib_count(p->view), 0) : 0;
+    p->secs = 0;
+    p->key = 0;
+    for (i = 0; i < p->n; i++)
+    {
+        int id = lib_id(p->view, i);
+        const int32_t *s = id >= 0 ? tagcache_ui_seeks(id, NULL) : NULL;
+
+        if (s)
+            p->secs += s[tag_length] / 1000;
+    }
+    for (i = 0; shown && i < shown->n; i++)
+        if (!strcmp(shown->names + shown->off[i], page_name))
+        {
+            look_at(shown, i);
+            p->key = shown->look[i].key;
+        }
+    ui_list_set_count(&p->list, p->n + 1);
+}
+
+static int ps_enter(struct ui_screen *s, const void *arg)
+{
+    const struct ui_theme *t = ui_theme;
+    struct plsongs *p = ui_screen_alloc(s, sizeof(struct plsongs));
+    struct ui_row_style st;
+    struct viewport vp;
+
+    (void)arg;
+    if (!p)
+        return -1;
+    ui_pl_label(page_name, p->title, sizeof(p->title));
+    s->title = p->title;
+    memset(&vp, 0, sizeof(vp));
+    vp.y = t->header_h;
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT - t->header_h;
+    ui_list_init(&p->list, &vp, 1, ps_label, p);
+    memset(&st, 0, sizeof(st));
+    st.rows = t->list_rows_art;
+    st.thumb = t->art_box;
+    st.text_x = t->art_text_x;
+    st.flags = UI_ROW_TWO_LINE | UI_ROW_SEP;
+    ui_list_set_style(&p->list, &st);
+    p->list.get_sublabel = ps_sublabel;
+    p->list.draw_thumb = ps_thumb;
+    p->list.has_mark = ps_mark;
+    p->list.unplayable = ps_unplayable;
+    ui_npmark_get(&p->np, UI_NPMARK_TC);
+    ps_open(p);
+    return 0;
+}
+
+static void ps_leave(struct ui_screen *s)
+{
+    struct plsongs *p = s->priv;
+
+    if (p->view > 0)
+        lib_close(p->view);
+    ui_screen_free(s);
+}
+
+static void ps_draw(struct ui_screen *s, unsigned dirty)
+{
+    struct plsongs *p = s->priv;
+    int y[UI_BANDS_MAX], h[UI_BANDS_MAX], i, n;
+
+    if (dirty & UI_DIRTY_BODY)
+        ui_list_draw(&p->list, p->list.vp.y, p->list.vp.height);
+    else if (dirty & UI_DIRTY_BAND)
+        for (i = 0, n = ui_dirty_bands(y, h); i < n; i++)
+            ui_list_draw(&p->list, y[i], h[i]);
+    lib_trace_frame();
+}
+
+static int ps_tick(struct ui_screen *s)
+{
+    struct plsongs *p = s->priv;
+    int wait = ui_list_tick(&p->list);
+
+    if (wait == UI_TICK_ANIM)
+        return wait;
+    if ((page_stale || p->gen != lib_generation())
+        && lib_state() == LIB_READY)
+    {
+        ps_open(p);                     /* another library, or songs added */
+        ui_invalidate(UI_DIRTY_BODY);
+        return 1;
+    }
+    ui_npmark_sync(&p->list, &p->np, UI_NPMARK_TC);
+    if (!TIME_BEFORE(current_tick, p->next_art_poll))
+    {
+        p->next_art_poll = current_tick + HZ;
+        if (ui_rowart_poll())
+            ui_invalidate_band(p->list.vp.y, p->list.vp.height);
+    }
+    return wait;
+}
+
+static void ps_select(struct plsongs *p)
+{
+    uint32_t key = ui_npmark_key(page_name, strlen(page_name));
+    int row = p->list.selected;
+
+    if (p->n == 0)
+        return;
+    if (row == 0)
+    {
+        if (pl_start(page_name, -1, NP_SHUFFLE_SONGS))
+            ui_npmark_origin(key);
+        return;
+    }
+    if (ui_noplay_row(p->view, row - 1)
+        || ui_npmark_continue(&p->list, &p->np, UI_NPMARK_TC, key, -1))
+        return;
+    if (pl_start(page_name, row - 1, lib_shuffle_lists(false)))
+        ui_npmark_origin(key);
+}
+
+static enum ui_result ps_input(struct ui_screen *s, const struct ui_input *in)
+{
+    struct plsongs *p = s->priv;
+    struct ui_hold_arg a;
+    int y[2], h[2], i, n, id;
+
+    switch (in->key)
+    {
+    case UI_KEY_WHEEL:
+        n = ui_list_move(&p->list, in->wheel_steps, y, h);
+        for (i = 0; i < n; i++)
+            ui_invalidate_band(y[i], h[i]);
+        return UI_HANDLED;
+
+    case UI_KEY_SELECT:
+        i = p->list.selected - 1;
+        if (in->release && !in->long_press)
+            ps_select(p);
+        else if (in->long_press && !in->release && i >= 0
+                 && (id = lib_id(p->view, i)) >= 0
+                 && p->gen == lib_generation())
+        {
+            memset(&a, 0, sizeof(a));
+            a.ctx = UI_HOLD_SONG;
+            a.view = p->view;
+            a.idx = i;
+            a.tc_idx = id + 1;
+            a.db_gen = ui_hold_db_gen();
+            ui_hold_push(&a);
+        }
+        return UI_HANDLED;
+
+    default:
+        return UI_IGNORED;
+    }
+}
+
+static const struct ui_screen_ops ui_plsongs_screen = {
+    .name    = "playlist",
+    .enter   = ps_enter,
+    .leave   = ps_leave,
+    .draw    = ps_draw,
+    .input   = ps_input,
+    .timeout = NULL,
+    .tick    = ps_tick,
+};
+
+/* -- Add to Playlist: a new one, or one of /Playlists (a synced one is
+ *    iTunes'; an .m3u is not in UTF-8) */
+
+static struct {
+    int   view, idx, gen, n;
+    long  tc_idx;
+    short off[PL_MAX];
+    char  names[PL_BYTES];
+} add;
+static const struct ui_screen_ops ui_pladd_screen;
+
+void ui_pl_add_open(int view, int idx, long tc_idx, int gen)
+{
+    add.view = view;
+    add.idx = idx;
+    add.tc_idx = tc_idx;
+    add.gen = gen;
+    ui_push(&ui_pladd_screen, NULL);
+}
+
+static const char *pa_label(int row, void *data, char *buf, size_t len)
+{
+    (void)data;
+    if (row == 0)
+        return str(LANG_IPODUI_NEW_PLAYLIST);
+    ui_pl_label(add.names + add.off[row - 1], buf, len);
+    return buf;
+}
+
+static int pa_enter(struct ui_screen *s, const void *arg)
+{
+    struct ui_list *l = ui_screen_alloc(s, sizeof(struct ui_list));
+    struct viewport vp;
+    int i, n;
+
+    (void)arg;
+    if (!l)
+        return -1;
+    s->title = str(LANG_IPODUI_ADD_TO_PL);
+    n = ui_pl_read_dir(add.off, add.names, NULL, PL_MAX, PL_BYTES);
+    for (i = add.n = 0; i < n; i++)
+    {
+        const char *name = add.names + add.off[i];
+
+        if (!is_synced(name) && !strcasecmp(strrchr(name, '.'), ".m3u8"))
+            add.off[add.n++] = add.off[i];
+    }
+    memset(&vp, 0, sizeof(vp));
+    vp.y = ui_theme->header_h;
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT - vp.y;
+    ui_list_init(l, &vp, add.n + 1, pa_label, NULL);
+    return 0;
+}
+
+static void pa_leave(struct ui_screen *s)
+{
+    ui_screen_free(s);
+}
+
+static void pa_draw(struct ui_screen *s, unsigned dirty)
+{
+    struct ui_list *l = s->priv;
+    int y[UI_BANDS_MAX], h[UI_BANDS_MAX], i, n;
+
+    if (dirty & UI_DIRTY_BODY)
+        ui_list_draw(l, l->vp.y, l->vp.height);
+    else if (dirty & UI_DIRTY_BAND)
+        for (i = 0, n = ui_dirty_bands(y, h); i < n; i++)
+            ui_list_draw(l, y[i], h[i]);
+}
+
+static int pa_tick(struct ui_screen *s)
+{
+    return ui_list_tick(s->priv);
+}
+
+static enum ui_result pa_input(struct ui_screen *s, const struct ui_input *in)
+{
+    struct ui_list *l = s->priv;
+    int y[2], h[2], i, n;
+
+    if (in->key == UI_KEY_WHEEL)
+    {
+        n = ui_list_move(l, in->wheel_steps, y, h);
+        for (i = 0; i < n; i++)
+            ui_invalidate_band(y[i], h[i]);
+        return UI_HANDLED;
+    }
+    if (in->key != UI_KEY_SELECT)
+        return UI_IGNORED;
+    if (!in->release || in->long_press)
+        return UI_HANDLED;
+    if (ui_list_gliding(l))             /* the strip is borrowed below */
+        ui_list_draw(l, l->vp.y, l->vp.height);
+    if (add.gen == ui_hold_db_gen())
+    {
+        i = l->selected;
+        otg_add_to(i ? add.names + add.off[i - 1] : NULL, add.view, add.idx,
+                   add.tc_idx);
+        ui_pl_changed();
+    }
+    return UI_POP;
+}
+
+static const struct ui_screen_ops ui_pladd_screen = {
+    .name    = "playlist-add",
+    .enter   = pa_enter,
+    .leave   = pa_leave,
+    .draw    = pa_draw,
+    .input   = pa_input,
+    .timeout = NULL,
+    .tick    = pa_tick,
 };

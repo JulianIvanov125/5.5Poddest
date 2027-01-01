@@ -1,7 +1,8 @@
 # Phase 11 hold-SELECT menu from lists (docs/phase11-brief.md section
 # 3.3, U1; owner photo hold-select-popup-np-b): a full-screen ordinary
 # list under the normal header, no chevrons, Cancel last. A song gets
-# Add to On-The-Go / Browse Album / Browse Artist / Cancel; an album row
+# Add to On-The-Go / Add to Playlist / Browse Album / Browse Artist /
+# Cancel; an album row
 # Add to On-The-Go / Cancel; a podcast episode no Browse items (Rev 1
 # L-6). The release of the opening hold never acts (Add stays unpressed:
 # the menu is still up after it). Adding never touches the playing queue
@@ -9,8 +10,8 @@
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-p11-hold-list.script
 # needs: library
 # golden: skip
-# log: hold open ctx=song items=4301
-# log: hold open ctx=group items=193
+# log: hold open ctx=song items=20685
+# log: hold open ctx=group items=16577
 # nolog: lib open albums n=0
 # nolog: lib open songs n=0
 # log: hold act add
@@ -19,7 +20,8 @@
 # log: hold act cancel
 #
 # items = the ui_hold_items() mask: Add 1, Remove 2, Browse Album 4,
-# Browse Artist 8, Cancel 64, Sort By 128, Start Mix 4096. The store is L's (otg.c); the adds are
+# Browse Artist 8, Cancel 64, Sort By 128, Start Mix 4096, Add to
+# Playlist 16384. The store is L's (otg.c); the adds are
 # checked with otg_dump once it lands.
 
 wait 4000           # boot to the main menu, "Music" selected
@@ -44,7 +46,7 @@ expect_queue 0 -    # nothing plays: Add never builds a queue
 
 hold SELECT 1500
 wait 600
-wheel +1 300        # Browse Album
+wheel +2 300        # Browse Album
 wait 400
 key SELECT
 wait 800
@@ -55,7 +57,7 @@ shot back_songs
 
 hold SELECT 1500
 wait 600
-wheel +2 300        # Browse Artist
+wheel +3 300        # Browse Artist
 wait 400
 key SELECT
 wait 800
@@ -72,7 +74,7 @@ wait 800
 hold SELECT 1500    # an album row
 wait 600
 shot hold_group     # Add to On-The-Go / Sort By / Cancel
-wheel +2 300        # Cancel
+wheel +3 300        # Cancel
 wait 400
 key SELECT
 wait 800

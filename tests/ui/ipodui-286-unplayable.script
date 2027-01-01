@@ -39,7 +39,7 @@
 #     play (the item is left out, as for a video; the menu has no greyed
 #     items): the .m4p song items=204 (Browse Album, Browse Artist,
 #     Cancel), the protected book and the episode items=64 (Cancel).
-#     A playable album row keeps it (items=65) and adds both its songs.
+#     A playable album row keeps it (items=16449) and adds both its songs.
 #   - (p090-int3; orchestrator, 2026-11-13) a row that can't play shows
 #     no blue "unplayed" dot: the never-played AC3 episode (podcast) and
 #     its show, whose only episode it is (podcast_shows). The golden
@@ -116,7 +116,7 @@
 # logbetween: p0 p1 hold open ctx=song items=64
 # logbetween: h0 h1 hold open ctx=song items=204
 # logbetween: h2 h3 hold open ctx=group items=64
-# logbetween: h4 h5 hold open ctx=group items=961
+# logbetween: h4 h5 hold open ctx=group items=17345
 # logbetween: h4 h5 hold act add rc=2
 # log: expect_queue ok n=2 first=/Music/plain.m4a
 # nolog: hold open ctx=song items=77

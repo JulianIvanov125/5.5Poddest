@@ -30931,3 +30931,71 @@
     ipodui: "空きなし：長押しで削除"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_HOURS_MIN
+  desc: iPod UI shell, how long a playlist lasts: hours, minutes
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%d時間%d分"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%d時間%d分"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MINUTES
+  desc: iPod UI shell, how long a playlist under an hour lasts
+  user: core
+  <source>
+    *: none
+    ipodui: "%d min"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%d分"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%d分"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ADD_TO_PL
+  desc: iPod UI shell, hold menu: add the songs to a playlist
+  user: core
+  <source>
+    *: none
+    ipodui: "Add to Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "プレイリストに追加"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "プレイリストに追加"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NEW_PLAYLIST
+  desc: iPod UI shell, Add to Playlist: into a new one
+  user: core
+  <source>
+    *: none
+    ipodui: "New Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "新規プレイリスト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "新規プレイリスト"
+  </voice>
+</phrase>

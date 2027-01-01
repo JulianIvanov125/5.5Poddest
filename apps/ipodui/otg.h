@@ -68,6 +68,15 @@ int  otg_save(char *name, size_t len);   /* "New Playlist N" -> /Playlists, then
 int  otg_open_view(void);                /* LIB_OTG view; resolves once if needed:
                                             ONE bulk pass, buffers in the list
                                             strip (32 KB read + 16 KB set) */
+int  otg_open_file(const char *dir, const char *name);
+                                         /* the same view of a playlist file,
+                                            its first OTG_MAX songs, resolved
+                                            each time (nothing is stored) */
+int  otg_add_to(const char *name, int view, int idx, long tc_idx);
+                                         /* appends a row's songs (view <= 0:
+                                            the track) to /Playlists/name, or
+                                            to a new "New Playlist N" (NULL);
+                                            returns added or < 0 */
 int  otg_play(int pos);                  /* a fresh current playlist built from the
                                             store's paths (playlist_insert_context_*,
                                             as play_view(), capped OTG_MAX), then

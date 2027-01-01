@@ -70,6 +70,7 @@
 #include "ipodui/lib_shuffle.h"
 #include "ipodui/otg.h"
 #include "ipodui/safefile.h"
+#include "rbunicode.h"
 
 #define OTG_LIST_PATH   OTG_DIR "/" OTG_LIST
 #define OTG_LIST_TMP    OTG_DIR "/otg.tmp"
@@ -183,6 +184,7 @@ struct lr {
     char *buf;
     int len, pos;
     bool eof;
+    bool whole;                 /* a last line without '\n' counts too */
     int tail;                   /* bytes after the last '\n' at the end */
     long bytes;                 /* read so far */
     struct io *io;
@@ -214,10 +216,20 @@ static char *lr_next(struct lr *r, int *len)
             *nl = '\0';
             if (n && s[n - 1] == '\r')
                 s[--n] = '\0';
+            if (r->whole && n >= 3 && !memcmp(s, "\xef\xbb\xbf", 3))
+            {
+                s += 3;         /* a UTF-8 file's mark at its start */
+                n -= 3;
+            }
             if (n == 0 || s[0] == '#')
                 continue;
             *len = n;
             return s;
+        }
+        if (r->eof && r->whole && r->pos < r->len && r->len < OTG_RBUF)
+        {
+            r->buf[r->len++] = '\n';
+            continue;
         }
         if (r->eof)
         {
@@ -590,6 +602,88 @@ int otg_add_track(long tc_idx)
     return rc;
 }
 
+static int first_free_n(const char *fmt);
+
+int otg_add_to(const char *name, int view, int idx, long tc_idx)
+{
+    char path[MAX_PATH], title[64], last = '\n', *sb;
+    int one = 0, th, sh, fd = -1, n, i, wl = 0, added = 0;
+    off_t size = 0;
+    bool ok;
+
+    if (view <= 0)                      /* a one-row view of the track */
+    {
+        if (tc_idx <= 0 || (one = lib_otg_view_new(1, 0)) <= 0)
+            return -1;
+        lib_view_rows(one)[0] = tc_idx - 1;
+        view = one;
+        idx = 0;
+    }
+    th = lib_row_tracks(view, idx);
+    if (one > 0)
+        lib_close(one);
+    if (th <= 0)
+        return -1;
+    sb = strip_take();
+    sh = sb ? lib_scratch_open() : -1;
+    if (sh >= 0)
+    {
+        otg_mkdir(OTG_PL_DIR);
+        if (!name)
+        {
+            const char *fmt = str(LANG_IPODUI_NEW_PLAYLIST_N);
+
+            snprintf(title, sizeof(title), fmt, first_free_n(fmt));
+            snprintf(path, sizeof(path), OTG_PL_DIR "/%s.m3u8", title);
+        }
+        else
+            snprintf(path, sizeof(path), OTG_PL_DIR "/%s", name);
+        fd = open(path, O_RDWR | O_CREAT, 0666);
+    }
+    ok = fd >= 0;
+    if (ok)
+    {
+        size = lseek(fd, 0, SEEK_END);
+        if (size > 0)                   /* its last line may have no end */
+            ok = lseek(fd, size - 1, SEEK_SET) == size - 1
+                 && read(fd, &last, 1) == 1;
+        ok = ok && size >= 0;
+        if (last != '\n')
+            sb[wl++] = '\n';
+    }
+    n = lib_count(th);
+    for (i = 0; i < n && ok; i++)
+    {
+        int id = lib_id(th, i);
+        const char *song = id >= 0 ? lib_scratch_path(sh, id) : NULL;
+        int len = song ? strlen(song) : 0;
+
+        if (!len)
+            continue;
+        if (wl + len + 1 > OTG_WBUF)
+        {
+            ok = write(fd, sb, wl) == wl;
+            wl = 0;
+        }
+        memcpy(sb + wl, song, len);
+        wl += len;
+        sb[wl++] = '\n';
+        added++;
+    }
+    ok = ok && added && write(fd, sb, wl) == wl;
+    if (!ok && fd >= 0 && size >= 0)
+        ftruncate(fd, size);            /* as it was */
+    if (fd >= 0)
+        ok = close(fd) == 0 && ok;
+    if (sh >= 0)
+        lib_scratch_close(sh);
+    if (sb)
+        ui_strip_put();
+    lib_close(th);
+    UPDATE_TRACE("playlist add n=%d new=%d ok=%d", added, !name, ok);
+    return ok ? added : -1;
+}
+
 /* -- clearing, removing, saving ------------------------------------------ */
 
 static bool clear_files(struct io *io)
@@ -885,10 +979,53 @@ static void set_put(uint32_t *set, uint32_t h1, uint32_t h2, int line)
     set[2 * i + 1] = (h2 << 16) | (uint32_t)(line + 1);
 }
 
+/* A playlist file's line as the database has the path: in UTF-8 (an .m3u is
+ * in the default codepage, as it is when it plays), one relative to the
+ * playlist's folder from the root. */
+static const char *full_path(const char *dir, bool utf8, const char *line,
+                             int *len, char *buf, size_t size)
+{
+    char conv[MAX_PATH];
+    int up;
+
+    if (!utf8)
+    {
+        *iso_decode_ex((const unsigned char *)line, (unsigned char *)conv, -1,
+                       *len, sizeof(conv) - 1) = '\0';
+        line = conv;
+        if (conv[0] == '/')             /* outlives conv */
+        {
+            strlcpy(buf, conv, size);
+            line = buf;
+        }
+    }
+    if (line[0] != '/')
+    {
+        strlcpy(buf, dir, size);
+        for (;;)
+        {
+            up = !strncmp(line, "../", 3) ? 3 : !strncmp(line, "./", 2) ? 2
+                 : 0;
+            if (!up)
+                break;
+            line += up;
+            if (up == 3)
+                *(strrchr(buf, '/') ? strrchr(buf, '/') : buf) = '\0';
+        }
+        strlcat(buf, "/", size);
+        strlcat(buf, line, size);
+        line = buf;
+    }
+    *len = strlen(line);
+    return line;
+}
+
 /* One pass over the database's file name tag file: every entry whose
  * path hashes like an unresolved line resolves it (Rev 1 M-2). Returns
- * the lines still unresolved, or -1 (the database changed: aborted). */
-static int resolve(char *sb, int n, struct io *io, long *bytes)
+ * the lines still unresolved, or -1 (the database changed: aborted).
+ * dir: 'list' is a playlist file in it, else NULL. */
+static int resolve(const char *list, const char *dir, char *sb, int n,
+                   struct io *io, long *bytes)
 {
     uint32_t *set = (uint32_t *)(void *)(sb + OTG_SET_OFF);
     struct otg_rec *recs = idx_recs(sb);
@@ -897,16 +1034,20 @@ static int resolve(char *sb, int n, struct io *io, long *bytes)
     char *line, *buf = sb;
     int fd, len, i, gen = tagcache_ui_generation(), left = 0, pos, have;
     int steps = 0;
-    bool eof = false;
+    bool eof = false, utf8 = dir && !strcasecmp(strrchr(list, '.'), ".m3u8");
 
     /* the set: the list's lines */
     memset(set, 0, OTG_SET_SLOTS * 8);
-    fd = open(OTG_LIST_PATH, O_RDONLY);
+    fd = open(list, O_RDONLY);
     if (fd < 0)
         return n;
     lr_init(&r, fd, sb, io);
+    r.whole = dir != NULL;
     for (i = 0; i < n && (line = lr_next(&r, &len)); i++)
     {
+        if (dir)
+            line = (char *)full_path(dir, utf8, line, &len, path,
+                                     sizeof(path));
         recs[i].idx = -1;
         recs[i].check = 0;
         set_put(set, hash_fnv(line, len), hash_x31(line, len) & 0xffff, i);
@@ -1007,7 +1148,7 @@ static int resolve(char *sb, int n, struct io *io, long *bytes)
 
 /* The file name (no folder, no extension) of each unresolved line, into
  * the view's name area; one more read of the list. */
-static void names_fill(char *sb, int view, struct io *io)
+static void names_fill(const char *list, char *sb, int view, struct io *io)
 {
     struct otg_rec *recs = idx_recs(sb);
     struct lr r;
@@ -1017,10 +1158,11 @@ static void names_fill(char *sb, int view, struct io *io)
 
     if (!lib_otg_names(view, &cap) || cap < 2)
         return;
-    fd = open(OTG_LIST_PATH, O_RDONLY);
+    fd = open(list, O_RDONLY);
     if (fd < 0)
         return;
     lr_init(&r, fd, sb, io);
+    r.whole = true;
     while (i < lib_count(view) && (line = lr_next(&r, &len)))
     {
         char *names = lib_otg_names(view, &cap);
@@ -1046,6 +1188,54 @@ static void names_fill(char *sb, int view, struct io *io)
         i++;
     }
     close(fd);
+}
+
+int otg_open_file(const char *dir, const char *name)
+{
+    struct io io = { 0, 0 };
+    char list[MAX_PATH], *sb = strip_take();
+    struct otg_rec *recs;
+    struct lr r;
+    int fd, len, n = 0, i, v, unres = 0;
+    long bytes = 0;
+
+    if (!sb)
+        return -1;
+    snprintf(list, sizeof(list), "%s/%s", dir, name);
+    fd = open(list, O_RDONLY);
+    if (fd < 0)
+    {
+        ui_strip_put();
+        return -1;
+    }
+    lr_init(&r, fd, sb, &io);
+    r.whole = true;
+    while (n < OTG_MAX && lr_next(&r, &len))
+        n++;
+    close(fd);
+    recs = idx_recs(sb);
+    for (i = 0; i < n; i++)
+        recs[i].idx = -1;
+    cpu_boost(true);
+    if (n && tagcache_ui_count() >= 0
+        && resolve(list, dir, sb, n, &io, &bytes) < 0)
+        for (i = 0; i < n; i++)
+            recs[i].idx = -1;
+    cpu_boost(false);
+    for (i = 0; i < n; i++)
+        unres += recs[i].idx < 0;
+    v = lib_otg_view_new(n, unres ? (size_t)unres * 32 + 8 : 0);
+    if (v <= 0 && unres)
+        v = lib_otg_view_new(n, 0);
+    for (i = 0; v > 0 && i < n; i++)
+        lib_view_rows(v)[i] = recs[i].idx >= 0 ? recs[i].idx
+                                               : LIB_OTG_UNRES;
+    if (v > 0 && unres)
+        names_fill(list, sb, v, &io);
+    ui_strip_put();
+    UPDATE_TRACE("playlist open n=%d unresolved=%d reads=%d", n, unres,
+                 io.reads);
+    return v;
 }
 
 int otg_open_view(void)
@@ -1075,7 +1265,7 @@ int otg_open_view(void)
     {
         int before = io.reads;          /* the resolve's own reads */
         cpu_boost(true);
-        left = resolve(sb, n, &io, &bytes);
+        left = resolve(OTG_LIST_PATH, NULL, sb, n, &io, &bytes);
         cpu_boost(false);
         before = io.reads - before;
         if (left >= 0)
@@ -1105,7 +1295,7 @@ int otg_open_view(void)
         lib_view_rows(v)[i] = recs[i].idx >= 0 ? recs[i].idx
                                                : LIB_OTG_UNRES;
     if (unres)
-        names_fill(sb, v, &io);
+        names_fill(OTG_LIST_PATH, sb, v, &io);
     ui_strip_put();
     UPDATE_TRACE("otg open n=%d unresolved=%d reads=%d writes=%d", n, unres,
                  io.reads, io.writes);

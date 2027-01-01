@@ -7,6 +7,7 @@
 # golden: skip
 # timeout: 90
 # log: synced playlists n=2
+# log: playlist open n=3 unresolved=0
 
 wait 1000
 bcm_drift off
@@ -22,9 +23,29 @@ wait 800
 shot list           # On-The-Go, Accents & Symbols, Band: Deep Cuts, ...
 wheel +2 300
 wait 400
-key SELECT          # "Band: Deep Cuts": its first song, 1 of 3
+key SELECT          # "Band: Deep Cuts": Shuffle and its 3 songs
+wait 1500
+shot page
+wheel +2 300
+wait 400
+hold SELECT 1000
+wait 700
+shot hold
+key MENU
+wait 700
+key SELECT          # the second song, 2 of 3
 wait 2500
 shot plays
+key MENU
+wait 800
+shot marked
+wheel -2 300
+wait 400
+key SELECT          # shuffled
+wait 2500
+shot shuffled
+key MENU
+wait 800
 key MENU
 wait 800
 wheel +4 300        # the last row: the Cyrillic name

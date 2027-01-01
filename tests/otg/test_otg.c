@@ -373,6 +373,35 @@ static void test_store(const char *dir)
     CHECK(otg_add_track(2) == 1 && otg_clear() == 0 && otg_count() == 0
           && idx_get(&h, NULL, 0) && h.count == 0, "clear");
 
+    /* a playlist file: its mark, comments, line ends, relative paths, one
+     * song twice, one that is gone, no end at the last line */
+    append_raw(OTG_PL_DIR "/Mine.m3u8", "\xef\xbb\xbf#EXTM3U\r\n"
+               "/e3/Music/x.mp3\r\n\r\n../e1/Music/x.mp3\n"
+               "/Gone/Away.mp3\n/e3/Music/x.mp3");
+    v = otg_open_file(OTG_PL_DIR, "Mine.m3u8");
+    CHECK(v > 0 && lib_count(v) == 4 && lib_id(v, 0) == 3
+          && lib_id(v, 1) == 1 && lib_id(v, 2) == -2 && !strcmp(label(v, 2), "Away")
+          && lib_id(v, 3) == 3, "playlist file: %d rows", lib_count(v));
+    lib_close(v);
+
+    append_raw(OTG_PL_DIR "/Old.m3u", "./caf\xe9.mp3\n../e2/Music/x.mp3\n");
+    v = otg_open_file(OTG_PL_DIR, "Old.m3u");
+    CHECK(lib_count(v) == 2 && lib_id(v, 1) == 2, "an .m3u");
+    lib_close(v);
+
+    /* Add to Playlist: after a last line with no end; to a new one */
+    CHECK(otg_add_to("Mine.m3u8", albums, 1, 0) == 2
+          && file_lines(OTG_PL_DIR "/Mine.m3u8") == 8, "add to: %d lines",
+          file_lines(OTG_PL_DIR "/Mine.m3u8"));
+    v = otg_open_file(OTG_PL_DIR, "Mine.m3u8");
+    CHECK(lib_count(v) == 6 && lib_id(v, 3) == 3 && lib_id(v, 4) == 3
+          && lib_id(v, 5) == 4, "added rows");
+    lib_close(v);
+    n = otg_add_to(NULL, 0, 0, 3);
+    CHECK(n == 1 && file_lines(OTG_PL_DIR "/New Playlist 3.m3u8") == 1,
+          "a new playlist");
+    CHECK(otg_count() == 0 && strip_held == 0, "the store is as it was");
+
     /* no database: names only, no resolve */
     CHECK(otg_add_track(1) == 1, "add");
     fake_db_commit();
