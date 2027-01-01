@@ -1,0 +1,73 @@
+# Settings > Appearance > Theme: Sepia, Dark, Amber and Black after Light,
+# each in the menu; Now Playing and Album Flow in Sepia.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-appearance-themes.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: appearance dark=0 tone=1 accent=0 cover=0
+# log: appearance dark=1 tone=0 accent=0 cover=0
+# log: appearance dark=1 tone=1 accent=0 cover=0
+# log: appearance dark=1 tone=2 accent=0 cover=0
+# log: appearance dark=0 tone=0 accent=0 cover=0
+wait 1000
+wait_db 30000
+battery 100
+wait 1500
+wheel +4 200
+wait 400
+key SELECT
+wait 900
+wheel +15 150
+wait 400
+key SELECT
+wait 900
+key SELECT          # Sepia
+wait 600
+shot b_sepia
+hold MENU 1000
+wait 1200
+wheel -20 30
+wait 400
+key SELECT          # Music
+wait 800
+wheel +2 300        # Albums
+wait 400
+key SELECT
+wait 2500
+shot b_albums
+wheel +4 200
+wait 300
+key SELECT
+wait 900
+key SELECT
+wait_pos 800 20000
+shot b_np
+chord SELECT+PLAY 200
+wait 3500
+shot b_flow
+audio_stop
+hold MENU 1000
+wait 1200
+wheel -20 30
+wait 400
+wheel +4 200
+wait 400
+key SELECT
+wait 900
+wheel +15 150
+wait 400
+key SELECT
+wait 900
+key SELECT
+wait 600
+shot c_dark
+key SELECT
+wait 600
+shot d_amber
+key SELECT
+wait 600
+shot e_black
+key SELECT
+wait 600
+shot f_light
+quit

@@ -133,8 +133,7 @@ static const struct { unsigned char y, h; } rg[N_REGIONS] = {
 #define LF_MIN          EQLAB_LF_MIN
 #define LF_MAX          3725
 
-#define COL_BG          UI_DK(LCD_RGBPACK(0xff, 0xff, 0xff), \
-                        LCD_RGBPACK(0x12, 0x12, 0x12))
+#define COL_BG          ui_theme->list_bg
 #define COL_SEL         UI_DK(LCD_RGBPACK(0xdc, 0xe7, 0xfa), \
                         LCD_RGBPACK(0x1e, 0x2c, 0x46))
 #define COL_GRID        UI_DK(LCD_RGBPACK(0xe2, 0xe2, 0xe2), \

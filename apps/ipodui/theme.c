@@ -139,6 +139,7 @@ static struct ui_theme theme = {
 const struct ui_theme *ui_theme = &theme;
 
 bool ui_dark;
+unsigned char ui_tone;
 unsigned char ui_theme_look;
 static unsigned char accent;
 
@@ -171,6 +172,9 @@ void ui_theme_colours(void)
     int a = global_settings.ipodui_accent;
 
     ui_dark = global_settings.ipodui_dark || ui_night;
+    ui_tone = ui_night && global_settings.ipodui_night_warm ? UI_TONE_WARM
+              : global_settings.ipodui_dark != ui_dark ? UI_TONE_PLAIN
+              : global_settings.ipodui_tone;
     ui_theme_look++;
     accent = a > 0 && a < UI_ACCENT_N ? a : UI_ACCENT_BLUE;
 #define C(l, d) UI_DK(LCD_RGBPACK(l, l, l), LCD_RGBPACK(d, d, d))
@@ -187,8 +191,25 @@ void ui_theme_colours(void)
     theme.sel_bg = ui_accent(LCD_RGBPACK(34, 141, 219));
     theme.value_fg = ui_accent(UI_DK(LCD_RGBPACK(0x1f, 0x6c, 0xd6),
                                      LCD_RGBPACK(0x62, 0xb0, 0xf6)));
-    /* Night Mode > Warm Colours: amber on black, little blue in it */
-    if (ui_night && global_settings.ipodui_night_warm)
+    if (ui_tone == UI_TONE_BLACK && ui_dark)
+    {
+        theme.list_bg = LCD_RGBPACK(0, 0, 0);
+        theme.list_fg = LCD_RGBPACK(0xff, 0xff, 0xff);
+        theme.list_sep = LCD_RGBPACK(0x28, 0x28, 0x28);
+    }
+    else if (ui_tone == UI_TONE_WARM && !ui_dark)
+    {
+        /* Sepia: brown on paper */
+        theme.header_fg = LCD_RGBPACK(0x30, 0x20, 0x10);
+        theme.list_bg = LCD_RGBPACK(0xf8, 0xee, 0xd8);
+        theme.list_fg = LCD_RGBPACK(0x38, 0x26, 0x14);
+        theme.list_fg_sub = LCD_RGBPACK(0x80, 0x68, 0x4c);
+        theme.list_fg_dim = LCD_RGBPACK(0x58, 0x44, 0x2c);
+        theme.list_fg_off = LCD_RGBPACK(0xb8, 0xa4, 0x88);
+        theme.list_sep = LCD_RGBPACK(0xe0, 0xd0, 0xb0);
+    }
+    /* Amber on black, little blue in it */
+    else if (ui_tone == UI_TONE_WARM)
     {
         theme.header_fg = LCD_RGBPACK(0xf4, 0xc8, 0x90);
         theme.header_glyph_fg = LCD_RGBPACK(0xd8, 0xa8, 0x70);
@@ -198,9 +219,12 @@ void ui_theme_colours(void)
         theme.list_fg_dim = LCD_RGBPACK(0xc0, 0x90, 0x58);
         theme.list_fg_off = LCD_RGBPACK(0x60, 0x44, 0x28);
         theme.list_sep = LCD_RGBPACK(0x38, 0x24, 0x10);
-        accent = UI_ACCENT_ORANGE;
+        if (ui_night || accent == UI_ACCENT_BLUE)
+            accent = UI_ACCENT_ORANGE;
         theme.sel_bg = ui_accent(LCD_RGBPACK(34, 141, 219));
-        theme.value_fg = LCD_RGBPACK(0xf0, 0x90, 0x30);
+        theme.value_fg = accent == UI_ACCENT_ORANGE
+                         ? LCD_RGBPACK(0xf0, 0x90, 0x30)
+                         : ui_accent(LCD_RGBPACK(0x62, 0xb0, 0xf6));
     }
 }
 

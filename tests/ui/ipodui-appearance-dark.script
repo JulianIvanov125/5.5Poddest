@@ -4,7 +4,7 @@
 # needs: library
 # golden: skip
 # timeout: 160
-# log: appearance dark=1 accent=3 cover=0
+# log: appearance dark=1 tone=0 accent=3 cover=0
 rm_file /.rockbox/config.cfg
 rm_file /.rockbox/config.cfg.new
 rm_file /.rockbox/config.cfg.old
@@ -23,6 +23,8 @@ wait 350
 key SELECT
 wait 900
 key SELECT
+wait 900
+key SELECT          # past Sepia
 wait 900
 wheel +1
 wait 350

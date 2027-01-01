@@ -31403,3 +31403,54 @@
     ipodui: "Het commentaar van het nummer, na de songtekst"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SEPIA
+  desc: iPod UI shell, Settings > Appearance > Theme: brown on paper
+  user: core
+  <source>
+    *: none
+    ipodui: "Sepia"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Sepia"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Sepia"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AMBER
+  desc: iPod UI shell, Settings > Appearance > Theme: amber on black
+  user: core
+  <source>
+    *: none
+    ipodui: "Amber"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Amber"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Amber"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BLACK
+  desc: iPod UI shell, Settings > Appearance > Theme: white on pure black
+  user: core
+  <source>
+    *: none
+    ipodui: "Black"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zwart"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zwart"
+  </voice>
+</phrase>

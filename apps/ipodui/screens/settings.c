@@ -373,20 +373,42 @@ static void recolour(void)
     ui_theme_colours();
     ui_rowart_recolour();
     ui_invalidate(UI_DIRTY_ALL);
-    UPDATE_TRACE("appearance dark=%d accent=%d cover=%d", (int)ui_dark,
-                 global_settings.ipodui_accent,
+    UPDATE_TRACE("appearance dark=%d tone=%d accent=%d cover=%d",
+                 (int)ui_dark, ui_tone, global_settings.ipodui_accent,
                  (int)global_settings.ipodui_cover_colours);
+}
+
+/* Theme's values, in the order its row goes through them */
+static const struct { short lang; bool dark; unsigned char tone; } looks[] = {
+    { LANG_IPODUI_LIGHT, false, UI_TONE_PLAIN },
+    { LANG_IPODUI_SEPIA, false, UI_TONE_WARM },
+    { LANG_IPODUI_DARK,  true,  UI_TONE_PLAIN },
+    { LANG_IPODUI_AMBER, true,  UI_TONE_WARM },
+    { LANG_IPODUI_BLACK, true,  UI_TONE_BLACK },
+};
+
+static int look_now(void)
+{
+    int i;
+
+    for (i = ARRAYLEN(looks) - 1; i > 0; i--)
+        if (looks[i].dark == global_settings.ipodui_dark
+            && looks[i].tone == global_settings.ipodui_tone)
+            return i;
+    return global_settings.ipodui_dark ? 2 : 0;
 }
 
 static int theme_lang(void)
 {
-    return global_settings.ipodui_dark ? LANG_IPODUI_DARK
-                                       : LANG_IPODUI_LIGHT;
+    return looks[look_now()].lang;
 }
 
 static void act_theme(void)
 {
-    global_settings.ipodui_dark = !global_settings.ipodui_dark;
+    int i = (look_now() + 1) % ARRAYLEN(looks);
+
+    global_settings.ipodui_dark = looks[i].dark;
+    global_settings.ipodui_tone = looks[i].tone;
     recolour();
     changed();
 }

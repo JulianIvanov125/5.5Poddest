@@ -1357,6 +1357,8 @@ const struct settings_list settings[] = {
     /* Settings > Appearance (ipodui/theme.h) */
     OFFON_SETTING(0, ipodui_dark, LANG_IPODUI_DARK, false,
                   "ipodui dark", NULL),
+    INT_SETTING(0, ipodui_tone, LANG_IPODUI_THEME, 0,
+                "ipodui tone", UNIT_INT, 0, 2, 1, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_accent, LANG_IPODUI_ACCENT, 0,
                 "ipodui accent", UNIT_INT, 0, 6, 1, NULL, NULL, NULL),
     OFFON_SETTING(0, ipodui_cover_colours, LANG_IPODUI_COVER_COLOURS, false,

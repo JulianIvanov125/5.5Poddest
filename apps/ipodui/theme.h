@@ -110,6 +110,10 @@ extern const struct ui_theme *ui_theme;
 /* Settings > Appearance: the dark palette, and the colour that stands in
  * for the selection's blue (0: the blue itself) */
 extern bool ui_dark;
+/* Each of the two has another tone or two: warm is Sepia, or Amber in the
+ * dark (and Night Mode's Warm Colors); black is the dark one's only */
+enum { UI_TONE_PLAIN, UI_TONE_WARM, UI_TONE_BLACK };
+extern unsigned char ui_tone;
 extern unsigned char ui_theme_look;     /* another number for every change */
 #define UI_DK(light, dark)  (ui_dark ? (dark) : (light))
 enum { UI_ACCENT_BLUE, UI_ACCENT_GRAPHITE, UI_ACCENT_RED, UI_ACCENT_ORANGE,

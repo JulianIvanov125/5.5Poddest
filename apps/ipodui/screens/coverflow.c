@@ -128,7 +128,7 @@ static void draw_blank(struct cflow *c)
     np_px *stage = c->mem[2];
 
     np_ph_decode(NPG_NOTE, stage);
-    if (ui_dark)
+    if (ui_theme->list_bg != LCD_WHITE)
         np_comp_ground(stage, ui_theme->list_bg);
     cf_tex_composed(tex_at(c, c->blank), stage);
 }
@@ -253,7 +253,7 @@ static bool fetch(struct cflow *c, int most)
                 return true;
             if (bm.width == NP_COMPOSED_W && bm.height == NP_COMPOSED_H)
             {
-                if (ui_dark)
+                if (ui_theme->list_bg != LCD_WHITE)
                     np_comp_ground((np_px *)bm.data, ui_theme->list_bg);
                 cf_tex_composed(tex_at(c, slot), (np_px *)bm.data);
             }

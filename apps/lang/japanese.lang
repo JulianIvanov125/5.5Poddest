@@ -30795,3 +30795,54 @@
     ipodui: "再生画面で歌詞の次に曲のコメントを表示"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SEPIA
+  desc: iPod UI shell, Settings > Appearance > Theme: brown on paper
+  user: core
+  <source>
+    *: none
+    ipodui: "Sepia"
+  </source>
+  <dest>
+    *: none
+    ipodui: "セピア"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "セピア"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AMBER
+  desc: iPod UI shell, Settings > Appearance > Theme: amber on black
+  user: core
+  <source>
+    *: none
+    ipodui: "Amber"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アンバー"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アンバー"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BLACK
+  desc: iPod UI shell, Settings > Appearance > Theme: white on pure black
+  user: core
+  <source>
+    *: none
+    ipodui: "Black"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ブラック"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ブラック"
+  </voice>
+</phrase>

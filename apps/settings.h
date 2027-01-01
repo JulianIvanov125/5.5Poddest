@@ -792,6 +792,7 @@ struct user_settings
     int ipodui_viz_style;       /* #126: the visualizer's style (viz_core.h) */
     /* Settings > Appearance (ipodui/theme.h): the dark palette, the
      * selection's colour (UI_ACCENT_*), Now Playing in the cover's */
+    int ipodui_tone;            /* UI_TONE_*, theme.h */
     bool ipodui_dark;
     int ipodui_accent;
     bool ipodui_cover_colours;

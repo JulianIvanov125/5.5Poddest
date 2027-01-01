@@ -116,6 +116,7 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_np_speed,
     &global_settings.ipodui_history,
     &global_settings.ipodui_dark,
+    &global_settings.ipodui_tone,
     &global_settings.ipodui_accent,
     &global_settings.ipodui_cover_colours,
     &global_settings.ipodui_album_order,

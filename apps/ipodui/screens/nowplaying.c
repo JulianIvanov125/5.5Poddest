@@ -201,8 +201,8 @@ static bool pal_set(np_px bg, bool dark)
     np_px fg = dark ? LCD_RGBPACK(0xf6, 0xf6, 0xf6) : LCD_RGBPACK(0, 0, 0);
     bool was;
 
-    if (dark && ui_night && global_settings.ipodui_night_warm)
-        fg = ui_theme->list_fg;             /* Night Mode's amber */
+    if (ui_tone == UI_TONE_WARM && dark == ui_dark)
+        fg = ui_theme->list_fg;             /* amber, or brown */
     was = pal.bg != bg || pal.title != fg;
 
     pal.bg = bg;
