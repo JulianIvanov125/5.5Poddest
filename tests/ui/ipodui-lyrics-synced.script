@@ -34,6 +34,8 @@ key SELECT          # Repeat
 wait 250
 key SELECT          # Brightness
 wait 250
+key SELECT          # Song Speed
+wait 250
 key SELECT          # Lyrics
 wait 900
 shot a_early

@@ -50,6 +50,8 @@
 #include "ipodui/rowart.h"
 #include "ipodui/safefile.h"
 #include "ipodui/history.h"
+#include "ipodui/header.h"            /* UI_HEADER_DARK */
+#include "ipodui/usbscreen.h"         /* ui_dark_body() */
 #include "ipodui/uilog.h"
 #include "ipodui/fe_be.h"
 #include "ipodui/screens/screens.h"
@@ -261,10 +263,175 @@ static const struct ui_screen_ops top_screen = {
     .draw = top_draw, .input = top_input, .tick = top_tick,
 };
 
+/* -- Highlights: the year on one screen ----------------------------------- */
+
+struct recap {
+    struct lib_played_total tot;
+    struct lib_played best[3];          /* by enum lib_played_kind */
+    bool have[3];
+    char title[40];
+    long next_art_poll;
+};
+_Static_assert(sizeof(struct recap) <= UI_ARENA_B_HISTORY, "history: arena");
+
+#define RC_BIG      52                  /* baselines: the two numbers, */
+#define RC_CAPTION  67                  /* ... their names */
+#define RC_ART_Y    98                  /* covers, their captions above */
+#define RC_COL      (LCD_WIDTH / 3)
+#define RC_BAR_BOT  222                 /* the hours' bars stand here */
+#define RC_BAR_H    34
+#define RC_BAR_X    16
+#define RC_BAR_P    12                  /* an hour's width */
+
+static void rc_text(struct viewport *vp, int font, unsigned fg, int cx,
+                    int base, int w, const char *s)
+{
+    vp->font = font;
+    vp->fg_pattern = fg;
+    lcd_set_viewport(vp);
+    ui_paint_text_centre(cx, base, w, s);
+}
+
+static void rc_bars(struct viewport *vp, const struct recap *p)
+{
+    int i, j, max = 1, top = 0;
+    char b[40];
+
+    for (i = 0; i < 24; i++)
+        if (p->tot.hour[i] > max)
+        {
+            max = p->tot.hour[i];
+            top = i;
+        }
+    snprintf(b, sizeof(b), str(LANG_IPODUI_RECAP_HOUR), top);
+    rc_text(vp, ui_theme->font_small, LCD_RGBPACK(0xe2, 0xe6, 0xec),
+            LCD_WIDTH / 2, RC_BAR_BOT - RC_BAR_H - 6, LCD_WIDTH - 16, b);
+    for (i = 0; i < 24; i++)
+    {
+        int h = p->tot.hour[i] ? 2 + p->tot.hour[i] * (RC_BAR_H - 2) / max
+                               : 1;
+        int x = RC_BAR_X + i * RC_BAR_P;
+
+        for (j = 0; j < h; j++)
+        {
+            lcd_set_foreground(i == top && p->tot.hour[i]
+                               ? ui_paint_selection_row(j, h)
+                               : LCD_RGBPACK(0x78, 0x80, 0x8c));
+            lcd_hline(x + 1, x + RC_BAR_P - 2, RC_BAR_BOT - h + j);
+        }
+        if (i % 6 == 0 || i == 23)
+        {
+            snprintf(b, sizeof(b), "%d", i);
+            rc_text(vp, ui_theme->font_small, LCD_RGBPACK(0xe2, 0xe6, 0xec),
+                    x + RC_BAR_P / 2, RC_BAR_BOT + 13, 24, b);
+        }
+    }
+}
+
+static void recap_draw(struct ui_screen *s, unsigned dirty)
+{
+    static const short cap[3] = { LANG_IPODUI_RECAP_SONG,
+        LANG_IPODUI_RECAP_ARTIST, LANG_IPODUI_RECAP_ALBUM };
+    const struct recap *p = s->priv;
+    unsigned dim = LCD_RGBPACK(0xe2, 0xe6, 0xec);
+    struct viewport vp;
+    char b[64];
+    int i;
+
+    if (!(dirty & (UI_DIRTY_BODY | UI_DIRTY_BAND)))
+        return;
+    ui_dark_body(UI_DARK_HDR_H, LCD_HEIGHT - UI_DARK_HDR_H);
+    memset(&vp, 0, sizeof(vp));
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT;
+    vp.flags = VP_DEFAULT_FLAGS;
+    vp.drawmode = DRMODE_FG;
+    if (p->tot.plays == 0)
+    {
+        rc_text(&vp, ui_theme->font_ui, LCD_WHITE, LCD_WIDTH / 2, 130,
+                LCD_WIDTH - 20, str(LANG_IPODUI_HISTORY_NONE));
+        lcd_set_viewport(NULL);
+        return;
+    }
+    snprintf(b, sizeof(b), "%d", p->tot.plays);
+    rc_text(&vp, ui_theme->font_lyrics, LCD_WHITE, LCD_WIDTH / 4, RC_BIG,
+            LCD_WIDTH / 2 - 8, b);
+    snprintf(b, sizeof(b), "%d:%02d", (int)(p->tot.secs / 3600),
+             (int)(p->tot.secs / 60 % 60));
+    rc_text(&vp, ui_theme->font_lyrics, LCD_WHITE, LCD_WIDTH * 3 / 4, RC_BIG,
+            LCD_WIDTH / 2 - 8, b);
+    rc_text(&vp, ui_theme->font_small, dim, LCD_WIDTH / 4, RC_CAPTION,
+            LCD_WIDTH / 2 - 8, str(LANG_IPODUI_HISTORY_PLAYED));
+    rc_text(&vp, ui_theme->font_small, dim, LCD_WIDTH * 3 / 4, RC_CAPTION,
+            LCD_WIDTH / 2 - 8, str(LANG_IPODUI_HISTORY_TIME));
+    for (i = 0; i < 3; i++)
+    {
+        int cx = RC_COL * i + RC_COL / 2, art = ui_theme->art_box;
+
+        if (!p->have[i])
+            continue;
+        rc_text(&vp, ui_theme->font_small, dim, cx, RC_ART_Y - 5,
+                RC_COL - 4, str(cap[i]));
+        ui_rowart_draw(lib_track_art_key(p->best[i].idx), UI_GLYPH_NOTE,
+                       cx - art / 2, RC_ART_Y, art, true);
+        rc_text(&vp, ui_theme->font_title, LCD_WHITE, cx, RC_ART_Y + art + 14,
+                RC_COL - 6, lib_played_label(p->best[i].idx, i, b,
+                                             sizeof(b)));
+    }
+    rc_bars(&vp, p);
+    lcd_set_viewport(NULL);
+}
+
+static int recap_enter(struct ui_screen *s, const void *arg)
+{
+    struct recap *p = ui_screen_alloc(s, sizeof(*p));
+    int i;
+
+    (void)arg;
+    if (!p)
+        return -1;
+    for (i = 0; i < 3; i++)
+        p->have[i] = lib_history(year, i, &p->best[i], 1, &p->tot) > 0;
+    if (year)
+        snprintf(p->title, sizeof(p->title), "%s %d", str(LANG_IPODUI_RECAP),
+                 year);
+    else
+        strlcpy(p->title, str(LANG_IPODUI_RECAP), sizeof(p->title));
+    s->title = p->title;
+    s->header_w = UI_HEADER_DARK;
+    return 0;
+}
+
+static int recap_tick(struct ui_screen *s)
+{
+    struct recap *p = s->priv;
+
+    if (!TIME_BEFORE(current_tick, p->next_art_poll))
+    {
+        p->next_art_poll = current_tick + HZ;
+        if (ui_rowart_poll())
+            ui_invalidate(UI_DIRTY_BODY);
+    }
+    return HZ;
+}
+
+static enum ui_result recap_input(struct ui_screen *s,
+                                  const struct ui_input *in)
+{
+    (void)s;
+    return in->key == UI_KEY_WHEEL || in->key == UI_KEY_SELECT ? UI_HANDLED
+                                                               : UI_IGNORED;
+}
+
+static const struct ui_screen_ops recap_screen = {
+    .name = "history-recap", .enter = recap_enter, .leave = any_leave,
+    .draw = recap_draw, .input = recap_input, .tick = recap_tick,
+};
+
 /* -- The page ------------------------------------------------------------- */
 
-enum { H_YEAR, H_SONGS, H_ARTISTS, H_ALBUMS, H_PLAYED, H_TIME, H_LASTFM,
-       H_N };
+enum { H_YEAR, H_RECAP, H_SONGS, H_ARTISTS, H_ALBUMS, H_PLAYED, H_TIME,
+       H_KEEP, H_LASTFM, H_N };
 
 struct page {
     struct ui_list list;
@@ -296,6 +463,13 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
         snprintf(v, sizeof(v), str(LANG_IPODUI_HISTORY_HOURS),
                  (int)(p->tot.secs / 3600), (int)(p->tot.secs / 60 % 60));
         break;
+    case H_RECAP:
+        return str(LANG_IPODUI_RECAP);
+    case H_KEEP:
+        name = LANG_IPODUI_HISTORY_KEEP;
+        strlcpy(v, str(global_settings.ipodui_history ? LANG_ON : LANG_OFF),
+                sizeof(v));
+        break;
     case H_LASTFM:
         name = LANG_IPODUI_LASTFM;
         strlcpy(v, str(global_settings.ipodui_lastfm ? LANG_ON : LANG_OFF),
@@ -311,7 +485,7 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
 static bool page_chevron(int row, void *data)
 {
     (void)data;
-    return row >= H_SONGS && row <= H_ALBUMS;
+    return row >= H_RECAP && row <= H_ALBUMS;
 }
 
 static void page_read(struct page *p)
@@ -377,12 +551,17 @@ static enum ui_result page_input(struct ui_screen *s,
             page_read(p);
             ui_invalidate(UI_DIRTY_BODY);
         }
-        else if (row == H_LASTFM)
+        else if (row == H_KEEP || row == H_LASTFM)
         {
-            global_settings.ipodui_lastfm = !global_settings.ipodui_lastfm;
+            bool *on = row == H_KEEP ? &global_settings.ipodui_history
+                                     : &global_settings.ipodui_lastfm;
+
+            *on = !*on;
             fe_settings_save();
             ui_invalidate(UI_DIRTY_BODY);
         }
+        else if (row == H_RECAP)
+            ui_push(&recap_screen, NULL);
         else if (page_chevron(row, NULL))
             ui_push(&top_screen, (void *)(intptr_t)(row - H_SONGS + 1));
         return UI_HANDLED;

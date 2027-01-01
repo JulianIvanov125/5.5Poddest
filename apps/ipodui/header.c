@@ -104,6 +104,7 @@ static struct {
     bool          powered;
     signed char   batt_band;    /* 0 green, 1 amber, 2 red */
     bool          charging;
+    signed char   pct;          /* the number in the battery, -1: none */
     bool          hold;
     unsigned char busy;
     short         width;
@@ -261,6 +262,46 @@ static void draw_battery(int bx, int fill_px, int band)
     }
 }
 
+/* Battery Percentage: the number in the battery's glass, on battery power
+ * (the bolt or the plug has that place on the charger). Original digits,
+ * one byte per row, the leftmost column in bit 3; "1" is narrower. */
+#define NUM_H   7
+static const unsigned char num_rows[10][NUM_H] = {
+    {  6,  9,  9,  9,  9,  9,  6 }, {  4, 12,  4,  4,  4,  4,  4 },
+    {  6,  9,  1,  2,  4,  8, 15 }, { 14,  1,  1,  6,  1,  1, 14 },
+    {  2,  6, 10, 10, 15,  2,  2 }, { 15,  8, 14,  1,  1,  9,  6 },
+    {  6,  8, 14,  9,  9,  9,  6 }, { 15,  1,  2,  2,  4,  4,  4 },
+    {  6,  9,  9,  6,  9,  9,  6 }, {  6,  9,  9,  7,  1,  1,  6 },
+};
+#define NUM_W(d)    ((d) == 1 ? 2 : 4)
+
+static int batt_number(const struct ui_header_state *st)
+{
+    return global_settings.ipodui_batt_pct && !st->charging && !st->powered
+           && st->battery_pct >= 0 ? MIN(st->battery_pct, 100) : -1;
+}
+
+static void draw_number(int bx, int pct)
+{
+    int d[3], n = 0, w = -1, x, i, r, c;
+
+    do
+        d[n++] = pct % 10;
+    while (pct /= 10);
+    for (i = 0; i < n; i++)
+        w += NUM_W(d[i]) + 1;
+    x = bx + (BATT_W - w) / 2;
+    lcd_set_foreground(ui_dark ? LCD_WHITE : LCD_BLACK);
+    while (n--)
+    {
+        for (r = 0; r < NUM_H; r++)
+            for (c = 0; c < 4; c++)
+                if (num_rows[d[n]][r] & (8 >> c))
+                    lcd_drawpixel(x + c, BATT_Y + 3 + r);
+        x += NUM_W(d[n]) + 1;
+    }
+}
+
 /* The right-aligned cluster, right to left: battery, play/pause, lock */
 /* #84: the activity glyph (8 dots, the newest darkest, as the library
  * footer's), in the cluster's free space left of the play glyph. Hidden
@@ -317,7 +358,8 @@ static void draw_busy(int right, int busy)
 }
 
 static void draw_right(int width, int play, int fill_px, int band,
-                       bool charging, bool powered, bool hold, int busy)
+                       bool charging, bool powered, int pct, bool hold,
+                       int busy)
 {
     const struct ui_theme *t = ui_theme;
     int bx = width - t->header_margin_r - BATT_NUB_W - BATT_W;
@@ -332,6 +374,8 @@ static void draw_right(int width, int play, int fill_px, int band,
         draw_bolt(bx + (BATT_W - BOLT_W) / 2, BATT_Y + (BATT_H - BOLT_H) / 2);
     else if (powered)
         draw_plug(bx + (BATT_W - PLUG_W) / 2, BATT_Y + (BATT_H - PLUG_H) / 2);
+    else if (pct >= 0)
+        draw_number(bx, pct);
 
     if (play != UI_PLAY_NONE)
     {
@@ -420,6 +464,7 @@ bool ui_header_draw(const struct ui_header_state *st, bool force)
     int width = st->width > 0 ? MIN(st->width, LCD_WIDTH) : LCD_WIDTH;
     int fill_px = batt_fill_px(st->battery_pct, st->charging);
     int band = ui_batt_band(st->battery_pct, st->charging);
+    int pct = batt_number(st);
     bool do_title, do_right, busy_only;
 
     force = force || !last.valid || last.width != width;
@@ -429,6 +474,7 @@ bool ui_header_draw(const struct ui_header_state *st, bool force)
                      || last.batt_band != band
                      || last.charging != st->charging
                      || last.powered != st->powered
+                     || last.pct != pct
                      || last.hold != st->hold
                      || last.busy != st->busy;
     if (!do_title && !do_right)
@@ -439,7 +485,7 @@ bool ui_header_draw(const struct ui_header_state *st, bool force)
     busy_only = !force && !do_title && !st->hold && !last.hold
                 && last.play == (int)st->play && last.batt_px == fill_px
                 && last.batt_band == band && last.charging == st->charging
-                && last.powered == st->powered;
+                && last.powered == st->powered && last.pct == pct;
 
     memset(&vp, 0, sizeof(vp));
     vp.width = width;
@@ -469,7 +515,7 @@ bool ui_header_draw(const struct ui_header_state *st, bool force)
     }
     else if (do_right)
         draw_right(width, st->play, fill_px, band, st->charging, st->powered,
-                   st->hold,
+                   pct, st->hold,
                    st->busy);
     if (do_title && !do_right && st->busy && !st->hold)
         draw_busy(cluster_left(width, st->play), st->busy); /* the title's
@@ -485,6 +531,7 @@ bool ui_header_draw(const struct ui_header_state *st, bool force)
     last.batt_band = band;
     last.charging = st->charging;
     last.powered = st->powered;
+    last.pct = pct;
     last.hold = st->hold;
     last.busy = st->busy;
     last.width = width;

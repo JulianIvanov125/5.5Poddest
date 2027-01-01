@@ -131,7 +131,7 @@ void ui_night_poll(bool now)
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
     backlight_set_brightness(ui_night_brightness(global_settings.brightness));
 #endif
-    if (global_settings.ipodui_dark)
+    if (global_settings.ipodui_dark && !global_settings.ipodui_night_warm)
         return;                         /* dark already */
     ui_theme_colours();
     ui_rowart_recolour();

@@ -400,9 +400,71 @@ bool itdb_name_is_file(const char *path, const char *title)
 #ifndef ITDBNAME_DIR
 #define ITDBNAME_DIR "/iPod_Control/iTunes"
 #endif
-#define PL_VERSION  1                   /* of the files' form */
+#define PL_VERSION  2                   /* of the files' form */
 #define PL_OUT      4096                /* write buffer */
 #define PL_VIDEO    0x62                /* film, music video, TV show */
+#define PL_PODCAST  0x04
+#define PL_TYPE(h, hl)  ((hl) >= 0xd4 ? rd32((h) + 0xd0) : 0)
+#define PODCASTS    1024                /* 8 KB */
+
+/* The synced podcasts, by their paths' two sums (itdb_rate_key()) */
+static struct pod_key { uint32_t h1, h2; } pod[PODCASTS];
+static volatile uint32_t pod_n;
+static bool pod_have;                   /* as the database has them */
+
+static bool text_of(uint32_t q, uint32_t end, uint32_t n, uint32_t what,
+                    char *buf, size_t size);
+
+/* The song at p (header h, hl) joins them if it is one; 'n' so far */
+static uint32_t pod_add(uint32_t n, uint32_t p, const uint8_t *h,
+                        uint32_t hl, uint32_t tl)
+{
+    char path[260];
+    struct itdb_rated r;
+    char *c;
+
+    if (!(PL_TYPE(h, hl) & PL_PODCAST) || n >= PODCASTS
+        || !text_of(p + hl, p + tl, rd32(h + 12), 2, path, sizeof(path)))
+        return n;
+    for (c = path; *c; c++)
+        if (*c == ':')
+            *c = '/';
+    if (!itdb_rate_key(path, &r))
+        return n;
+    pod[n].h1 = r.h1;
+    pod[n].h2 = r.h2;
+    return n + 1;
+}
+
+/* They are kept beside the playlists */
+static bool pod_file(const char *dir, bool save)
+{
+    char name[128];
+    ssize_t len = pod_n * sizeof(pod[0]), got;
+    int fd;
+
+    snprintf(name, sizeof(name), "%s/podcasts", dir);
+    fd = open(name, save ? O_WRONLY | O_CREAT | O_TRUNC : O_RDONLY, 0666);
+    if (fd < 0)
+        return false;
+    got = save ? write(fd, pod, len) : read(fd, pod, sizeof(pod));
+    if (!save && got > 0)
+        pod_n = got / sizeof(pod[0]);
+    return (close(fd) == 0) && got >= 0 && (!save || got == len);
+}
+
+bool itdb_is_podcast(const char *path)
+{
+    struct itdb_rated r;
+    uint32_t i, n = pod_n;
+
+    if (!n || !path || !itdb_rate_key(path, &r))
+        return false;
+    for (i = 0; i < n; i++)
+        if (pod[i].h1 == r.h1 && pod[i].h2 == r.h2)
+            return true;
+    return false;
+}
 
 struct pl_song { uint32_t id, off; };
 static struct {
@@ -553,7 +615,7 @@ static bool text_of(uint32_t q, uint32_t end, uint32_t n, uint32_t what,
 /* The songs of the list at sd by id; false: damaged, stopped, no room */
 static bool pl_songs(uint32_t sd, void *(*alloc)(size_t))
 {
-    uint32_t hl, tl, sl, st, n, i, p, end;
+    uint32_t hl, tl, sl, st, n, i, p, end, pods = 0;
     const uint8_t *h;
     char *blk;
 
@@ -564,13 +626,14 @@ static bool pl_songs(uint32_t sd, void *(*alloc)(size_t))
     pl.out = blk;
     pl.s = (struct pl_song *)(blk + PL_OUT);
     end = sd + st;
+    pod_n = 0;
     for (i = 0, p = sd + sl + hl; i < n; i++, p += tl)
     {
         struct pl_song x;
         uint32_t k;
 
         if (!chunk(p, end, "mhit", &hl, &tl) || tl < hl || tl > end - p
-            || !(h = at(p, 20)) || !pl.go())
+            || !(h = at(p, hl >= 0xd4 ? 0xd4 : 20)) || !pl.go())
             return false;
         x.id = rd32(h + 16);
         x.off = p;
@@ -578,7 +641,9 @@ static bool pl_songs(uint32_t sd, void *(*alloc)(size_t))
         for (k = pl.n++; k && pl.s[k - 1].id > x.id; k--)
             pl.s[k] = pl.s[k - 1];
         pl.s[k] = x;
+        pods = pod_add(pods, p, h, hl, tl);
     }
+    pod_n = pods;
     return true;
 }
 
@@ -599,7 +664,7 @@ static bool pl_path(uint32_t id, char *buf, size_t size)
     if (lo == pl.n || pl.s[lo].id != id
         || !chunk(lo = pl.s[lo].off, db_len, "mhit", &hl, &tl)
         || !(h = at(lo, hl >= 0xd4 ? 0xd4 : 16))
-        || (hl >= 0xd4 && (rd32(h + 0xd0) & PL_VIDEO)))
+        || (PL_TYPE(h, hl) & PL_VIDEO))
         return false;
     if (!text_of(lo + hl, lo + tl, rd32(h + 12), 2, buf, size)
         || buf[0] != ':')
@@ -751,6 +816,9 @@ int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void))
         pl.go = go;
         remove(stamp);                  /* cut short: anew next time */
         rc = pl_build(dir, alloc);
+        pod_have = rc >= 0;
+        if (rc >= 0 && !pod_file(dir, true))
+            rc = ITDB_PL_FAILED;
         if (rc >= 0)
         {
             fd = open(stamp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
@@ -761,6 +829,10 @@ int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void))
                 close(fd);
         }
     }
+    else if (!db_len)
+        pod_n = 0;                      /* no database, no podcasts of it */
+    else if (!pod_have)
+        pod_have = pod_file(dir, false);
     if (db_fd >= 0)
         close(db_fd);
     UNLOCK();

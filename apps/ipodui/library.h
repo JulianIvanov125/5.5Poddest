@@ -279,7 +279,8 @@ int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
  * Added: the LIB_MIX_ADDED_N songs with the newest files.
  * Top: the LIB_MIX_ADDED_N songs played most, each at least twice. */
 enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
-                    LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP };
+                    LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP,
+                    LIB_MIX_LIKE };     /* like 'rep': lib_mix_like() */
 #define LIB_MIX_ADDED_N 100
 #define LIB_MIX_PLAYS   3
 #define LIB_MIX_RECENT  500
@@ -300,8 +301,19 @@ struct lib_mix {
 int  lib_mixes(struct lib_mix *m);
 /* A genre mix's genre; "" if the library changed */
 const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len);
+/* Songs of it with different covers, its 'rep' first, into idx[] (up to
+ * LIB_COVERS_MAX); returns how many. One pass in RAM, as lib_mixes(). */
+#define LIB_COVERS_MAX  9
+int  lib_mix_covers(const struct lib_mix *m, int *idx, int max);
+/* Its songs as a view, by artist (lib_close() it); < 0: none */
+int  lib_mix_open(const struct lib_mix *m);
 /* Replaces the playlist with the mix, shuffled. 0, or < 0. */
 int  lib_mix_play(const struct lib_mix *m);
+/* Songs like entry 'idx', shuffled after it: its artist's, and its genre's
+ * of about its time (ten years either way; of any, where those are fewer
+ * than LIB_MIX_LEAST). It starts at 'elapsed' / 'offset'. 0, or < 0: no
+ * other song is like it. */
+int  lib_mix_like(int idx, unsigned long elapsed, unsigned long offset);
 /* Listening History (history.h): what was played most in a year (0: ever),
  * the most plays first. Returns how many rows, 0 with nothing, < 0 without
  * memory or a library; tot counts every play, of songs gone since too.
@@ -316,6 +328,7 @@ struct lib_played {
 struct lib_played_total {
     int  plays;
     long secs;
+    int  hour[24];                      /* the plays begun in each */
 };
 int  lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
                  int max, struct lib_played_total *tot);
@@ -344,6 +357,8 @@ struct lib_smart {
 };
 /* How many songs it has now; *rep: the first of them (its cover) */
 int  lib_smart_count(const struct lib_smart *m, int *rep);
+/* As lib_mix_covers(), in its order */
+int  lib_smart_covers(const struct lib_smart *m, int *idx, int max);
 /* Replaces the playlist with it: in its order, or at random. 0, or < 0 */
 int  lib_smart_play(const struct lib_smart *m);
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume

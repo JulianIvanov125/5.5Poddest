@@ -222,4 +222,9 @@ bool ui_dark_header(const char *title, bool force);
  * like a push. Without the strip the new page just shows. */
 void ui_slide_band(int dir, int y, int h);
 
+/* Settings > USB Mode: what a computer's cable does. Sync, Disk and DAC in
+ * the order of the question's rows */
+enum { UI_USB_MODE_ASK, UI_USB_MODE_SYNC, UI_USB_MODE_DISK, UI_USB_MODE_DAC,
+       UI_USB_MODE_CHARGE, UI_USB_MODES };
+
 #endif /* _IPODUI_USBSCREEN_H_ */

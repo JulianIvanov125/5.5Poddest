@@ -320,7 +320,8 @@ bool ab_finished(uint32_t book_ms, uint32_t len_ms)
 
 long ab_speed_factor(int speed)
 {
-    static const long f[AB_SPEED_COUNT] = { 7500, 10000, 12500 };
+    static const long f[AB_SPEED_COUNT] = { 7500, 10000, 12500, 15000,
+                                            20000 };
 
     return f[speed >= 0 && speed < AB_SPEED_COUNT ? speed : AB_SPEED_NORMAL];
 }

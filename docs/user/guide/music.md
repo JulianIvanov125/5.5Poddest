@@ -10,10 +10,10 @@ Choose **Music** on the main menu. You will see these lists:
 
 - **Playlists** (including On-The-Go, described below)
 - **Artists**, **Albums**, **Compilations**, **Songs**, **Genres**, **Composers**
-- **Album Flow**: the covers of your albums side by side. Turn the wheel to go through them; press **Select** to turn a cover over and see its songs, then **Select** again to play one, or **Menu** to turn it back. It opens at the album that plays. Hold **Select** on a cover for its menu. If the row is missing after an update, tick it in **Settings > Music Menu**.
-- **Smart Mixes**: songs that have something in common, played shuffled. **Recently Added** has the 100 songs copied last, in a library of more than 200. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. **Most Played** has about 100 songs, the ones with the most plays. Then come your largest genres and decades. A mix needs at least 50 songs.
-  **New Smart Playlist**, the last row, makes a playlist of your own rules: a genre, a decade, a rating, how often and when the songs were played, how new they are, how many there may be and which are taken first. It is worked out again every time, so it follows your library. It is saved as you make it and sits at the top of Smart Mixes; open it to play, change or delete it. You can have eight.
-- **History**: what you listened to, by year. **Top Songs**, **Top Artists** and **Top Albums** are the 50 with the most plays, then come the number of songs and the hours. Press **Select** on **Period** for another year or **All Time**. A song counts once you have heard half of it, or 4 minutes, if it is at least 30 seconds long; podcasts, audiobooks and videos do not count. It starts with the first song played after the update, and needs the right date. **Last.fm Log** writes each song played to `.scrobbler.log` on the iPod's disk, for a program on a computer that sends such files to Last.fm.
+- **Album Flow**: the covers of your albums side by side. Turn the wheel to go through them; press **Select** to turn a cover over and see its songs, then **Select** again to play one, or **Menu** to turn it back. It opens at the album that plays. From Now Playing, press **Select** and **Play** together to open it. Hold **Select** on a cover for its menu. If the row is missing after an update, tick it in **Settings > Music Menu**.
+- **Smart Mixes**: songs that have something in common, played shuffled. Each has a page with the covers of nine of its albums: turn the wheel to go through them and press **Select** to play one. Hold **Select** to see its songs; choosing one plays the list from there, in order. **Recently Added** has the 100 songs copied last, in a library of more than 200. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. **Most Played** has about 100 songs, the ones with the most plays. Then come your largest genres and decades. A mix needs at least 50 songs. For a mix of your own, hold **Select** on a song, or in Now Playing, and choose **Start Mix**: that song plays, then songs like it, by the same artist or of its genre and about its time.
+  **New Smart Playlist**, the last page, makes a playlist of your own rules: a genre, a decade, a rating, how often and when the songs were played, how new they are, how many there may be and which are taken first. It is worked out again every time, so it follows your library. It is saved as you make it and comes first in Smart Mixes; open it to play, change or delete it. You can have eight.
+- **History**: what you listened to, by year. **Highlights** puts the year on one screen: songs and hours, the song, artist and album with the most plays, and the hours of the day when you listen. Turn off **Keep History** and nothing more is noted. **Top Songs**, **Top Artists** and **Top Albums** are the 50 with the most plays, then come the number of songs and the hours. Press **Select** on **Period** for another year or **All Time**. A song counts once you have heard half of it, or 4 minutes, if it is at least 30 seconds long; podcasts, audiobooks and videos do not count. It starts with the first song played after the update, and needs the right date. **Last.fm Log** writes each song played to `.scrobbler.log` on the iPod's disk, for a program on a computer that sends such files to Last.fm.
 - **Audiobooks** (see [Audiobooks](audiobooks.md))
 - **Search**
 
@@ -24,7 +24,7 @@ Turn the wheel to move, press **Select** to open something, and **Menu** to go b
 
 **Search:** pick **Search**, then use the wheel to choose letters: Latin, Cyrillic and digits. Only the letters that lead to something in your library are shown, so there are fewer of them with every letter you type. Results appear as you type, with their covers. **Next** adds a space and **Previous** deletes. Press **Play** or **Menu** to hide the letters and see the results.
 
-**Shuffle Songs** is on the main menu. Choose it to play your whole library in random order.
+**Shuffle Songs** is on the main menu. Choose it to play your whole library in random order. **Shuffle Albums** below it plays whole albums, each in its own order, one after another at random. You can hide either in **Settings › Main Menu**.
 
 ## Now Playing
 
@@ -42,11 +42,15 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
   3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
   4. **Repeat.** Choose **Off**, **One**, **All** or **Album**.
   5. **Brightness** of the screen. Turn the wheel.
-  6. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
-  7. **Visualiser** (see below).
-  8. Back to normal.
+  6. **Song Speed**, from 50% to 200%; the middle of the bar is the song's own speed. To leave this page out, turn off **Settings › Effects › Speed Page**.
+  7. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
+  8. **Notes**, only if the file has a comment: the same page, with the comment. To leave it out, turn off **Settings › Appearance › Song Notes**.
+  9. **Visualiser** (see below).
+  10. Back to normal.
 
   If you do nothing for a few seconds, it returns to the normal view by itself.
+
+A small **E** after the title marks a song its publisher calls explicit.
 
 ### Lyrics that follow the song
 
@@ -55,6 +59,8 @@ The times of the lines come from the lyrics saved in the song, if they are in th
 1. next to the song, with the song's file name;
 2. in a folder named **Lyrics** at the top level of the player, as `Artist - Title.lrc`;
 3. in the same folder, as `Title.lrc`.
+
+If a line also has the time of each word (`<01:23.45>word`), the words turn black one by one as they are sung.
 
 Songs synced with a computer get random file names, so use the **Lyrics** folder for them. In the file's name, write `_` for `* / : < > ? \ |` and `'` for `"`.
 
@@ -79,9 +85,18 @@ Rate songs on Now Playing as described above. Ratings are saved on the player an
 
 Songs synced with iTunes, Finder or the Music app keep the same stars, half ones too, on both sides: the computer's are taken after each sync, and yours are left for the computer to read at the next one. If a song was rated on both since the last sync, the player's stars stay. The computer's stars are read while nothing is playing.
 
+## Up Next
+
+While music plays, hold **Select** on a song, an album, an artist or a genre in a list:
+
+- **Play Next** puts it after the song that plays; then the music goes on as before.
+- **Play Last** puts it at the end. It isn't there while **Shuffle Songs** plays, which has no end.
+
+To see what follows, hold **Select** in **Now Playing** and choose **Up Next**. Press **Select** on a song of the list to go to it.
+
 ## Sorting albums
 
-In **Albums**, hold **Select** on any album and press **Select** on **Sort By** until it says what you want, then press **Menu**: **Title**, **Artist** (each artist's albums by year) or **Year**. An artist's own albums are by year too, unless the choice is Title. **Album Flow** has the same order. **Songs** can be by **Title**, **Artist**, **Album** or **Year** in the same way, and plays on in that order; the shows in **Podcasts** by **Title** or with the **Newest Episode** first.
+In **Albums**, hold **Select** on any album and press **Select** on **Sort By** (or press **Select** and **Play** together, which opens the menu at that row) until it says what you want, then press **Menu**: **Title**, **Artist** (each artist's albums by year) or **Year**. An artist's own albums are by year too, unless the choice is Title. **Album Flow** has the same order. **Songs** can be by **Title**, **Artist**, **Album** or **Year** in the same way, and plays on in that order; the shows in **Podcasts** by **Title** or with the **Newest Episode** first.
 
 ## On-The-Go playlists
 
@@ -97,7 +112,7 @@ Playlists that iTunes, Finder or the Music app synced to the player are there to
 
 Each playlist shows the cover of its first song and the number of its songs. To give it a picture of its own, put a BMP of 55 × 55 pixels, 24 bits, into the **Playlists** folder, named like the playlist: `Road trip.bmp`. In the name of a synced playlist, write `%3A` for a colon and `%3F` for a question mark.
 
-Hold **Select** on a playlist for **Album Flow** over your playlists: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.
+Hold **Select** on a playlist for its menu. **Sort By** puts the playlists by **Title** or the **Newest** first (by the date of their files). **Album Flow** shows your playlists side by side: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.
 
 To fall asleep to music, choose **Extras › Alarms › Sleep Timer**. Its last row, **End of Song**, pauses when the song that plays ends; for an audiobook it is **End of Chapter**. The iPod sleeps a minute later.
 

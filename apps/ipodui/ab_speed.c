@@ -22,8 +22,8 @@
  ****************************************************************************/
 
 /* Phase 6 §3.5 / D14: audiobook speed. global_settings.ipodui_ab_speed
- * (0.75x / 1x / 1.25x) applies to audiobooks only, never podcasts or
- * music, from M's guarded hook where the codec starts a track (audio
+ * (0.75x .. 2x) applies to audiobooks, ipodui_pod_speed to podcasts,
+ * neither to music, from M's guarded hook where the codec starts a track (audio
  * thread) and at once when the setting changes (UI thread).
  *
  * time-stretch is forced on at shell init (ui_main.c), so tdspeed's
@@ -92,6 +92,8 @@ static long factor_for(const struct mp3entry *id3, bool *music)
         return ab_speed_factor(AB_SPEED_NORMAL);
 #endif
     *music = !book && !pod;
+    if (pod)                    /* podcasts have a speed of their own */
+        return ab_speed_factor(global_settings.ipodui_pod_speed);
     return ab_speed_for_track(global_settings.ipodui_ab_speed, book, pod);
 }
 

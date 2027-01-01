@@ -9,7 +9,7 @@
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-p11-hold-list.script
 # needs: library
 # golden: skip
-# log: hold open ctx=song items=77
+# log: hold open ctx=song items=4301
 # log: hold open ctx=group items=193
 # nolog: lib open albums n=0
 # nolog: lib open songs n=0
@@ -19,7 +19,7 @@
 # log: hold act cancel
 #
 # items = the ui_hold_items() mask: Add 1, Remove 2, Browse Album 4,
-# Browse Artist 8, Cancel 16. The store is L's (otg.c); the adds are
+# Browse Artist 8, Cancel 64, Sort By 128, Start Mix 4096. The store is L's (otg.c); the adds are
 # checked with otg_dump once it lands.
 
 wait 4000           # boot to the main menu, "Music" selected
@@ -65,7 +65,7 @@ wait 800
 key MENU            # Music
 wait 800
 
-wheel -2 300        # "Albums"
+wheel -1 300        # "Albums"
 wait 400
 key SELECT
 wait 800

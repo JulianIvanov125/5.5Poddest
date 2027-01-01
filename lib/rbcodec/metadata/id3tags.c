@@ -475,6 +475,8 @@ static int parseuser( struct mp3entry* entry, char* tag, int bufferpos )
             strlcpy(tag, value, length);
             entry->albumartist = tag;
 #ifdef HAVE_IPOD_UI
+        } else if (!strcasecmp(tag, "ITUNESADVISORY")) {
+            entry->is_explicit = !strcmp(value, "1");
         } else if (id3_sort_alias(entry, tag)) {
             /* 0.9.0 (#235): a TXXX sort alias (Picard, foobar2000); a
              * dedicated frame (TSOP, TSOA, TSO2) wins whatever the order */

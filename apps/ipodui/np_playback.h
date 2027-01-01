@@ -88,8 +88,10 @@ struct np_track {
     bool is_audiobook;          /* book or podcast: the audiobook cycle
                                    (NP-2: no Shuffle step) */
     bool is_podcast;            /* the queue counter, never chapters */
+    bool is_explicit;           /* a small E follows the title */
     bool has_lyrics;            /* embedded lyrics located, or an
                                    .lrc file (looked up once a track) */
+    bool has_notes;             /* a comment worth a page */
     int  stars;                 /* half stars, 0..10 from the database at the snapshot
                                    (np_rating_from_tag(id3->rating)); the
                                    screen applies its np_rating_ovr */
@@ -215,6 +217,8 @@ artcache_key_t np_pb_cover_key(void);
  * on entering Lyrics, after the body push's strip capture (Revision 1
  * item 5). Stub: -1. */
 int  np_pb_read_lyrics(uint32_t seq, char *buf, size_t size, bool *truncated);
+/* The same for the song's notes (its comment tag). RAM only. */
+int  np_pb_read_notes(uint32_t seq, char *buf, size_t size);
 
 /* ---- writing ------------------------------------------------------------ */
 

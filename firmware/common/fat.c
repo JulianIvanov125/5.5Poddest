@@ -1300,15 +1300,128 @@ static long get_next_cluster32(struct bpb *fat_bpb, long startcluster)
     return next;
 }
 
+#ifdef FAT_RUN_SEARCH
+/* ProkBox: the search for a free cluster reads the FAT in runs.  A host
+ * writes FSInfo's next-free hint back to the start of the disk, and the
+ * first allocation afterwards then walked millions of used clusters one
+ * 512-byte sector at a time, with the file system locked: 26 s on a
+ * 512 GB unit, its screen frozen.  The run is the disk's copy, older than
+ * a dirty sector in the cache, so it only says what to skip: a cluster is
+ * taken from the cache's sector alone, and a search that skipped and found
+ * nothing is made again without skipping.  The cache's lock guards it. */
+#define FAT_RUN_SECTORS 32
+static uint32_t fat_run[FAT_RUN_SECTORS*SECTOR_SIZE/4] STORAGE_ALIGN_ATTR;
+
+/* The first FAT sector from nr on, in one run, that has a free entry on
+ * the disk; the sector after the run if none has (also at a read error,
+ * with *err set). */
+static unsigned long fat_run_free(struct bpb *fat_bpb, unsigned long nr,
+                                  bool *err)
+{
+    unsigned long n = MIN(sizeof(fat_run) / LOG_SECTOR_SIZE(fat_bpb),
+                          fat_bpb->fatsize - nr);
+
+    if (storage_read_sectors(IF_MD(fat_bpb->drive,) nr + fat_bpb->fatrgnstart
+                             + fat_bpb->startsector, n, fat_run) < 0)
+    {
+        *err = true;
+        return nr + n;
+    }
+    for (unsigned long k = 0; k < n * CLUSTERS_PER_FAT_SECTOR; k++)
+    {
+        if (!(letoh32(fat_run[k]) & 0x0fffffff))
+            return nr + k / CLUSTERS_PER_FAT_SECTOR;
+    }
+    return nr + n;
+}
+
+/* Moves the next-free hint past the used clusters it points at, one run
+ * a call, the cache locked for that run only: the caller yields between
+ * the calls and no allocation has to walk them.  *pos: 0 at first, then
+ * the call's own.  Returns 1 while there is more to look at, 0 when done
+ * (or when an allocation moved the hint itself), -1 if not possible. */
+int fat_warm_free(IF_MV(int volume,) unsigned long *pos, unsigned long *from)
+{
+    struct bpb * const fat_bpb = FAT_BPB(volume);
+    int rc = 0;
+
+    if (!fat_bpb)
+        return -1;
+#ifdef HAVE_FAT16SUPPORT
+    if (fat_bpb->is_fat16)
+        return -1;
+#endif
+
+    dc_lock_cache();
+    unsigned long hint = fat_bpb->fsinfo.nextfree;
+    if (!*pos)
+        *from = hint;
+    if (!fat_bpb->mounted || hint > fat_bpb->dataclusters + 1)
+        rc = -1;
+    else if (hint == *from)
+    {
+        unsigned long nr = MAX(hint / CLUSTERS_PER_FAT_SECTOR, *pos);
+        bool err = false;
+        unsigned long end = MIN(nr + sizeof(fat_run)
+                                / LOG_SECTOR_SIZE(fat_bpb), fat_bpb->fatsize);
+
+        if (nr >= fat_bpb->fatsize)
+            rc = -1;
+        else
+        {
+            unsigned long found = fat_run_free(fat_bpb, nr, &err);
+
+            if (err)
+                rc = -1;
+            else if (found < end)
+            {
+                unsigned long c = found * CLUSTERS_PER_FAT_SECTOR;
+                if (c > hint)
+                    fat_bpb->fsinfo.nextfree = c;
+            }
+            else
+            {
+                *pos = end;
+                rc = end < fat_bpb->fatsize ? 1 : -1;
+            }
+        }
+    }
+    dc_unlock_cache();
+    return rc;
+}
+#endif /* FAT_RUN_SEARCH */
+
 static long find_free_cluster32(struct bpb *fat_bpb, long startcluster)
 {
     unsigned long entry = startcluster;
     unsigned long sector = entry / CLUSTERS_PER_FAT_SECTOR;
     unsigned long offset = entry % CLUSTERS_PER_FAT_SECTOR;
+#ifdef FAT_RUN_SEARCH
+    bool skip = true, skipped = false;
+
+again:
+#endif
 
     for (unsigned long i = 0; i < fat_bpb->fatsize; i++)
     {
         unsigned long nr = (i + sector) % fat_bpb->fatsize;
+#ifdef FAT_RUN_SEARCH
+        /* the next sectors from the cache, as always; then in runs */
+        if (skip && i >= 4)
+        {
+            bool err = false;
+            unsigned long to = fat_run_free(fat_bpb, nr, &err);
+
+            if (err)
+                skip = false;
+            else if (to > nr)
+            {
+                skipped = true;
+                i += to - nr - 1;   /* (the loop's own step) */
+                continue;
+            }
+        }
+#endif
         uint32_t *sec = cache_sector(fat_bpb, nr + fat_bpb->fatrgnstart);
         if (!sec)
             break;
@@ -1334,6 +1447,16 @@ static long find_free_cluster32(struct bpb *fat_bpb, long startcluster)
 
         offset = 0;
     }
+
+#ifdef FAT_RUN_SEARCH
+    if (skipped)
+    {
+        /* a cluster freed in the cache only is not on the disk yet */
+        skip = skipped = false;
+        offset = 0;
+        goto again;
+    }
+#endif
 
     DEBUGF("%s(%lx) == 0\n", __func__, startcluster);
     return 0; /* 0 is an illegal cluster number */

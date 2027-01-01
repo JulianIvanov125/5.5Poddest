@@ -12,7 +12,7 @@
 # Needs U2a's row wiring (Settings row 17 -> ui_reset_screen).
 
 wait 4000
-wheel +3             # Settings
+wheel +4             # Settings
 wait 400
 key SELECT
 wait 1500
@@ -20,7 +20,7 @@ wheel +1             # Shuffle
 wait 400
 key SELECT           # Shuffle -> Songs (something to reset)
 wait 600
-wheel +18            # Reset Settings
+wheel +23            # Reset Settings
 wait 400
 key SELECT
 wait 1500

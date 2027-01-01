@@ -262,6 +262,11 @@ if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes-ratings' "$script"; then
 elif grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --disk "$SIMDISK" || exit 2
 fi
+# "# needs: photos": photos made up as a computer syncs them
+rm -rf "$SIMDISK/Photos"
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*photos' "$script"; then
+    python3 "$ROOT/tests/fixtures/photos/make_photos.py" "$SIMDISK" || exit 2
+fi
 # "# needs: playlist-pictures": red for a list of ours, blue for a synced one
 rm -f "$SIMDISK/Playlists/Accents & Symbols.bmp" \
     "$SIMDISK/Playlists/Band%3A Deep Cuts.bmp"

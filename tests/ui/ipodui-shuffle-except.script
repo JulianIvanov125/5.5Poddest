@@ -1,0 +1,54 @@
+# Settings > Shuffle > Except Albums: an album picked as one plays in its
+# order, all songs shuffled; the setting outlives the list.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-shuffle-except.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: settings shuffle=3
+# log: shuf: list starts songs
+# nolog: shuf: mode
+wait 3000
+wait_db 30000
+wheel +4 300
+wait 300
+key SELECT          # Settings
+wait 800
+wheel +1 300        # Shuffle
+wait 400
+key SELECT
+wait 300
+key SELECT
+wait 300
+key SELECT          # Except Albums
+wait 800
+shot a_setting
+key MENU
+wait 700
+wheel -4 300
+key SELECT          # Music
+wait 800
+wheel +2 300
+key SELECT          # Albums
+wait 1200
+key SELECT
+wait 900
+key SELECT          # the first song of an album: 1 of N, in order
+wait 2000
+key RIGHT
+wait 1500
+shot b_album
+key MENU
+wait 700
+key MENU
+wait 700
+key MENU
+wait 700
+wheel +1 300
+key SELECT          # Songs
+wait 1200
+key SELECT          # the first: the rest is shuffled
+wait 2000
+key RIGHT
+wait 1500
+shot c_songs
+quit

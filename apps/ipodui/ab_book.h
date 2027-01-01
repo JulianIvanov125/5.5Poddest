@@ -263,6 +263,9 @@ enum ab_speed {
     AB_SPEED_SLOWER = 0,        /* 0.75x */
     AB_SPEED_NORMAL = 1,        /* 1x, the default */
     AB_SPEED_FASTER = 2,        /* 1.25x */
+    AB_SPEED_SEGS,              /* Settings offers these three */
+    AB_SPEED_150 = 3,           /* these, Now Playing's hold menu too */
+    AB_SPEED_200 = 4,
     AB_SPEED_COUNT
 };
 #define AB_SPEED_DEFAULT  AB_SPEED_NORMAL
@@ -271,7 +274,7 @@ enum ab_speed {
  * hidden from stock menus; B adds it). */
 
 /* Factor in PITCH_SPEED_100 units (100 % = 10,000): 7,500 / 10,000 /
- * 12,500; out-of-range settings read as Normal. */
+ * 12,500 / 15,000 / 20,000; out-of-range settings read as Normal. */
 long ab_speed_factor(int speed);
 /* Speed applies to audiobooks only (⚠️10): a book (id3->is_audiobook or
  * the database's TAGCACHE_UI_AUDIOBOOK flag, RAM only) that is not a
@@ -308,6 +311,7 @@ int  ab_page_open(int view, int idx);   /* a LIB_AUDIOBOOKS row; returns
                                            the entry count (>= 1), or -1 */
 bool ab_page_has_resume(void);          /* Rev 2: show "Resume" only if a
                                            saved spot exists */
+uint32_t ab_page_left_ms(void);          /* from the spot to the end; 0: none */
 int  ab_page_entries(void);
 /* entry i's title into buf; "" = untitled (draw LANG "Chapter %d", i+1) */
 const char *ab_page_entry_title(int i, char *buf, size_t len);

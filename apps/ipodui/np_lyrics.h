@@ -68,9 +68,11 @@ static inline int np_lyrics_max_top(int lines, int visible)
 
 /* Tells whether the text has the times of its lines ("[mm:ss.xx]" before two
  * lines or more), and if so makes it ready in place: the byte order mark,
- * the header lines ("[ar:...]") and the times of single words
- * ("<mm:ss.xx>") go. *offset gets the file's "[offset:ms]" (0 without one).
+ * and the header lines ("[ar:...]") go, and the times of single words
+ * ("<mm:ss.xx>") become marks of NP_LYR_MARK bytes, which the functions
+ * here know and np_lyrics_copy() leaves out. *offset gets the file's "[offset:ms]" (0 without one).
  * Returns the new length; text without times is left as it is. */
+#define NP_LYR_MARK 4
 int np_lyrics_prepare(char *text, int len, bool *synced, long *offset);
 
 /* The line sung at 'ms': the first screen line of the paragraph with the
@@ -78,6 +80,16 @@ int np_lyrics_prepare(char *text, int len, bool *synced, long *offset);
  * after ms (-1: none). A line may have several times (a chorus). */
 int np_lyrics_at(const char *text, int len, const uint16_t *starts, int n,
                  long ms, long *next);
+
+/* The words sung at 'ms' of the paragraph that starts at line i end at the
+ * byte returned: the first mark later than ms, or the paragraph's end. *next
+ * gets that mark's time (-1: none). */
+int np_lyrics_words(const char *text, int len, const uint16_t *starts, int n,
+                    int i, long ms, long *next);
+
+/* Copies text[b..e) without the marks, at most size - 1 bytes, and ends it.
+ * Returns the length. */
+int np_lyrics_copy(const char *text, int b, int e, char *buf, int size);
 
 /* The screen lines [i, end) of the paragraph that starts at line i */
 int np_lyrics_para_end(const char *text, const uint16_t *starts, int n,

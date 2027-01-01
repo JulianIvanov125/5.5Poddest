@@ -108,6 +108,8 @@ void ui_lcd_push(const char *kind, int x, int y, int w, int h);
 #define UI_STRIP_OWNER_MARQUEE (-5) /* a list's pre-rendered marquee label */
 #define UI_STRIP_OWNER_USB   (-6)   /* the USB screen's disc and arrow frames (8a) */
 #define UI_STRIP_OWNER_CFLOW (-7)   /* Cover Flow: a picture read, covers */
+#define UI_STRIP_OWNER_PHOTOS (-8)  /* Photos: a page of thumbnails */
+#define UI_STRIP_OWNER_PHOTO (-9)   /* Photos: the one on the screen */
 
 bool ui_strip_init(void);           /* allocates once; false on failure */
 bool ui_strip_available(void);

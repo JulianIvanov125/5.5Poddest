@@ -1164,8 +1164,11 @@ out:
     return btn;
 }
 
-/* Nothing was chosen: the player only charges, and says how far it is. Menu
- * asks anew; Select goes back to the player, which charges on. */
+/* Nothing was chosen: the player only charges, and says how far it is, until
+ * Menu (back to the player, which charges on) or the cable is out. Select
+ * held asks anew. A key that only lit the screen does nothing else. */
+#define CHG_OUT     (2 * HZ)    /* a cable out for less is a bad contact */
+
 #define CHG_W       120
 #define CHG_H       56
 #define CHG_X       ((LCD_WIDTH - CHG_W) / 2)
@@ -1217,7 +1220,9 @@ static long usb_charge_run(void)
 {
     struct usb_hdr now, was;
     unsigned long was_hash = 0;
-    bool draw = true;
+    bool draw = true, lit, held = false;
+    long in = current_tick, key, down = 0;
+    const char *why = "cable";
     int wake;
 
     UPDATE_TRACE("usb charge on%s", "");
@@ -1226,11 +1231,14 @@ static long usb_charge_run(void)
            battery_level());
 #endif
     memset(&was, 0, sizeof(was));
-    while (usb_inserted())
+    while (TIME_BEFORE(current_tick, in + CHG_OUT))
     {
         long btn;
 
-        if (is_backlight_on(true))
+        if (usb_inserted())
+            in = current_tick;
+        lit = is_backlight_on(true);
+        if (lit)
         {
             usb_hdr_poll(&now, true, &wake);
             if (draw || !usb_hdr_same(&now, &was, usb_text_hash(now.title),
@@ -1242,10 +1250,10 @@ static long usb_charge_run(void)
         }
         else
             draw = true;
-        btn = button_get_w_tmo(HZ);
+        btn = button_get_w_tmo(usb_inserted() ? HZ : HZ / 5);
         bcmjob_owner_event(btn);
         if (btn == SYS_USB_CONNECTED || btn == SYS_POWEROFF ||
-            btn == SYS_REBOOT)
+            btn == SYS_REBOOT || btn == SYS_USB_ASK)
             return btn;
         if (btn & SYS_EVENT)
         {
@@ -1256,24 +1264,39 @@ static long usb_charge_run(void)
             }
             continue;
         }
-        if (btn == BUTTON_MENU)
+        /* on the release, so that it never reaches the screen below */
+        key = btn & ~(BUTTON_REPEAT | BUTTON_REL);
+        if (btn & BUTTON_REL)
         {
-            usb_ask_answer(USB_ASK_AGAIN);      /* SYS_USB_ASK follows */
-            break;
+            if (key == down && key == BUTTON_MENU)
+            {
+                why = "menu";
+                break;
+            }
+            if (key == down && key == BUTTON_SELECT && held)
+                usb_ask_answer(USB_ASK_AGAIN);  /* SYS_USB_ASK follows */
+            down = 0;
         }
-        if (btn == BUTTON_SELECT)
-            break;
+        else if (btn & BUTTON_REPEAT)
+            held = true;
+        else
+        {
+            down = lit ? key : 0;
+            held = false;
+        }
     }
-    UPDATE_TRACE("usb charge off%s", "");
+    UPDATE_TRACE("usb charge off why=%s", why);
+    ui_log("usb", "charge off why=%s batt=%d", why, battery_level());
     return BUTTON_NONE;
 }
 
 /* the choice made: this long for the computer to take the disk */
 #define ASK_WAIT    (8 * HZ)
 
-long ui_usb_choose(void)
+static long usb_choose(bool first)
 {
     int sel = 0, drawn = -1, bar;       /* sync */
+    int mode = global_settings.ipodui_usb_mode;
     long given = 0, moved = current_tick - ASK_STEP, btn;
 
     if (!ui_shell_started() || usb_ask_left() < 0)
@@ -1281,6 +1304,28 @@ long ui_usb_choose(void)
     ui_fb_settle(0, 0, LCD_WIDTH, LCD_HEIGHT);
     backlight_on();
     UPDATE_TRACE("usb ask%s", "");
+    /* Settings > USB Mode: no question, unless the centre button is held
+     * while the cable goes in, or the charging screen asks anew */
+    if (first && mode != UI_USB_MODE_ASK && usb_ask_left() > 0
+        && !(button_status() & BUTTON_SELECT))
+    {
+        UPDATE_TRACE("usb mode %d", mode);
+        ui_log("usb", "mode %d", mode);
+        if (mode == UI_USB_MODE_CHARGE)
+        {
+            usb_ask_answer(USB_ASK_CHARGE);
+            return usb_charge_run();
+        }
+        if (mode == UI_USB_MODE_DAC)
+        {
+            audio_stop();
+            usb_ask_answer(USB_ASK_DAC);
+            return usb_dac_run();
+        }
+        sel = mode - UI_USB_MODE_SYNC;
+        usb_ask_answer(ask_how[sel]);
+        given = current_tick | 1;
+    }
     while (1)
     {
         long left = usb_ask_left();
@@ -1341,6 +1386,19 @@ long ui_usb_choose(void)
         }
     }
     return BUTTON_NONE;
+}
+
+long ui_usb_choose(void)
+{
+    long btn;
+    bool first = true;
+
+    do                          /* the charging screen may ask anew */
+    {
+        btn = usb_choose(first);
+        first = false;
+    } while (btn == SYS_USB_ASK);
+    return btn;
 }
 
 void ui_usb_screen_loop(bool early)

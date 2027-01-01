@@ -3812,7 +3812,8 @@ static bool ui_is_one_of(const char *s, const char *a, const char *b)
 
 /* The shell keeps audiobooks and podcasts apart from music and lists
  * compilations separately. Decided once here, while the file is open;
- * video is never a book, a podcast wins over an audiobook (chaptered
+ * video is never a book, what iTunes synced as a podcast is one (itdbname.h;
+ * its files often have no genre), a podcast wins over an audiobook (chaptered
  * podcast episodes), then the type, a book genre or an Audiobooks folder
  * makes a book (#146, rules in ipodui/bookclass.h). */
 static int32_t ui_classify(const struct mp3entry *id3, const char *path)
@@ -3822,7 +3823,8 @@ static int32_t ui_classify(const struct mp3entry *id3, const char *path)
     if (id3->is_video)
         return flag | TAGCACHE_UI_VIDEO;
 
-    switch (bookclass_of(id3->is_audiobook, id3->genre_string, path))
+    switch (itdb_is_podcast(path) ? BOOKCLASS_PODCAST
+            : bookclass_of(id3->is_audiobook, id3->genre_string, path))
     {
         case BOOKCLASS_PODCAST:
             flag |= TAGCACHE_UI_PODCAST;
@@ -4072,7 +4074,11 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
 #endif
             /* No changes to file. */
 #ifdef UI_COMMIT
-            if (ui_title_owed(path, &idx, ui_title, sizeof(ui_title)))
+            if (ui_title_owed(path, &idx, ui_title, sizeof(ui_title))
+                /* a podcast listed as music by an older version */
+                || (!(idx.flag & (TAGCACHE_UI_PODCAST
+                                  | TAGCACHE_UI_ANY_VIDEO))
+                    && itdb_is_podcast(path)))
             {
                 if (ui_probe)
                 {
@@ -4139,6 +4145,8 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
 
 #ifdef HAVE_IPOD_UI
 #ifdef HAVE_BCMFW_VIDEO
+    if (itdb_is_podcast(path))
+        id3.is_podcast = true;
     if (id3.is_video && id3.video_avc)
         entry.flag = ui_classify_video(&id3, path, ui_title, sizeof(ui_title));
     else
@@ -13415,6 +13423,34 @@ static void ui_itpl_run(void)
 }
 #endif
 
+#if defined(HAVE_IPOD_UI) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+#include "fat.h"
+/* The next-free hint a computer left at the start of the disk, moved past
+ * the used clusters before this thread's first write: in short steps, so
+ * neither that write nor a screen's read waits for the whole walk (26 s on
+ * a 512 GB unit).  Nothing to do, one read, when the hint is good. */
+static void tc_warm_free(void)
+{
+    unsigned long pos = 0, from = 0;
+    long t0 = current_tick;
+    int rc, n = 0;
+
+    while ((rc = fat_warm_free(IF_MV(0,) &pos, &from)) > 0
+           && !ui_commit_cancel && !tagcache_usb_quiescing)
+    {
+        if (++n % 8 == 0)
+            sleep(1);
+        else
+            yield();
+    }
+    if (n > 0)
+        ui_log("fat", "free hint from=0x%lx runs=%d ms=%ld rc=%d", from, n,
+               (current_tick - t0) * (1000 / HZ), rc);
+}
+#else
+#define tc_warm_free()  do { } while (0)
+#endif
+
 static void tagcache_thread(void)
 {
     struct queue_event ev;
@@ -13553,6 +13589,7 @@ static void tagcache_thread(void)
             ui_pathq = memset(core_get_data(ph), 0, sizeof(*ui_pathq));
     }
 #endif
+    tc_warm_free();
 #if defined(HAVE_IPOD_UI) && defined(UI_COMMIT)
     ui_itpl_run();
 #endif
@@ -13859,6 +13896,7 @@ static void tagcache_thread(void)
                        ev.data != 1, ui_usb_walk_owed);
                 ui_usb_walk_owed = false;
 #endif
+                tc_warm_free();
 #ifdef UI_COMMIT
                 ui_win_scan = current_tick;     /* lib window: scan */
 #endif

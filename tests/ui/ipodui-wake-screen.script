@@ -1,0 +1,67 @@
+# Settings > Wake Screen, Select & Menu: with the screen dark and music
+# playing, the wheel is the volume and Next, Previous and Play work, all
+# leaving it dark; Select only lights it. By default any key only lights it.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-wake-screen.script
+# needs: library
+# golden: skip
+# logbetween: w0 w1 no dark key
+# logbetween: w0 w1 unlit exit
+# logbetween: w2 w3 dark volume
+# logbetween: w2 w3 dark key=5
+# logbetween: w2 w3 dark key=3
+# logbetween: w2 w3 no unlit exit
+# logbetween: w3 w4 unlit exit
+
+wait 3000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +3 300
+wait 400
+key SELECT
+wait 800
+key SELECT          # the first song plays
+wait 2500
+backlight_expire
+wait 3500
+ab_mark w0
+key RIGHT           # Any Button: lights it, nothing else
+wait 1200
+ab_mark w1
+hold MENU 1000
+wait 1000
+wheel +4 300        # Settings
+wait 400
+key SELECT
+wait 800
+wheel +18 120       # Wake Screen
+wait 800
+shot a_row
+key SELECT
+wait 800
+wheel +1 300
+wait 800
+shot b_choice
+key SELECT
+wait 800
+hold MENU 1000
+wait 1000
+backlight_expire
+wait 3500
+ab_mark w2
+wheel_touch
+wheel +3 120
+wait 500
+key RIGHT
+wait 2000
+key PLAY
+wait 1000
+shot c_dark         # the clock face still, paused
+key PLAY
+wait 1000
+ab_mark w3
+key SELECT
+wait 1000
+shot d_lit          # the menu, where it was
+ab_mark w4
+quit

@@ -54,6 +54,7 @@
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
 #include "ipodui/list.h"
+#include "ipodui/paint.h"
 #include "ipodui/ab_book.h"
 #include "ipodui/npmark.h"
 #include "ipodui/screens/screens.h"
@@ -76,6 +77,7 @@ struct ui_browse_arg ui_podcasts_arg = {
 struct book_page {
     struct ui_list list;
     bool resume;                /* the "Resume" row is shown */
+    uint32_t left;              /* ms from the spot to the end (its value) */
     uint64_t key;               /* #69: the book's key (ab_page_key()) */
     struct ui_npmark_now np;    /* #69: what plays, as the rows show it */
     char title[PAGE_TITLE_LEN]; /* the header's (s->title points here;
@@ -101,7 +103,23 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
     int i = row - (p->resume ? 1 : 0);
 
     if (i < 0)
-        return str(LANG_IPODUI_RESUME);
+    {
+        int m = (p->left + 59999) / 60000;      /* as an episode's row */
+        size_t n;
+
+        if (!p->left)
+            return str(LANG_IPODUI_RESUME);
+        n = snprintf(buf, len, "%s%c", str(LANG_IPODUI_RESUME),
+                     UI_VALUE_SEP);
+        if (n >= len)
+            return str(LANG_IPODUI_RESUME);
+        if (m < 60)
+            snprintf(buf + n, len - n, str(LANG_IPODUI_MIN_LEFT), m);
+        else
+            snprintf(buf + n, len - n, str(LANG_IPODUI_HOURS_LEFT), m / 60,
+                     m % 60);
+        return buf;
+    }
     ab_page_entry_title(i, buf, len);
     if (!buf[0])                /* untitled: its position (⚠️6) */
         snprintf(buf, len, str(LANG_IPODUI_CHAPTER_N), i + 1);
@@ -142,6 +160,7 @@ static int page_enter(struct ui_screen *s, const void *arg)
     strlcpy(p->title, a->title ? a->title : "", sizeof(p->title));
     s->title = p->title;
     p->resume = ab_page_has_resume();
+    p->left = ab_page_left_ms();
     p->key = ab_page_key();
 
     memset(&vp, 0, sizeof(vp));
@@ -169,6 +188,7 @@ static void page_sync_resume(struct book_page *p)
     bool r = ab_page_has_resume();
     int sel = p->list.selected;
 
+    p->left = ab_page_left_ms();
     if (r == p->resume)
         return;
     p->resume = r;

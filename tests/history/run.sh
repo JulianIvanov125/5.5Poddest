@@ -32,4 +32,4 @@ if ! ${HOSTCC:-cc} -std=gnu99 -O1 -g -w -DHAVE_BCMFW_VIDEO ${EXTRA_CFLAGS:-} -DL
  -Iapps -Iapps/ipodui -o "$TMP/t" tests/history/test_history.c apps/ipodui/history.c tests/ipodui/fake_tagcache.c \
  apps/ipodui/otg.c apps/ipodui/library.c apps/ipodui/sortkey.c apps/ipodui/artkey.c apps/ipodui/artfmt.c \
  apps/ipodui/search_core.c apps/ipodui/safefile.c 2>"$TMP/log"; then cp "$TMP/log" ${LOGTO:-/dev/null}; grep -E 'error|"_' "$TMP/log" | head -20; exit 1; fi
-cd "$TMP" && ./t db
+cd "$TMP" && TZ=UTC ./t db    # the player has no time zone

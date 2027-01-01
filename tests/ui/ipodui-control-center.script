@@ -1,0 +1,56 @@
+# The Control Center (SELECT and MENU): the volume and the brightness on
+# sliders, the tiles, and the whole Quick Menu behind the last one.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-control-center.script
+# golden: skip
+# log: vol step=
+# log: brightness
+# log: night 1
+# log: night 0
+
+battery 87
+wait 3000
+shot a_percent      # the number in the battery
+chord SELECT+MENU 200
+wait 900
+shot b_control
+key SELECT          # the wheel has the volume
+wait 300
+wheel -5 100
+wait 500
+shot c_volume
+key MENU            # lets go; the screen stays
+wait 400
+wheel +1
+wait 300
+key SELECT
+wait 300
+wheel -4 100
+wait 400
+key SELECT
+wait 300
+shot d_brightness
+wheel +1
+wait 300
+key SELECT          # Shuffle
+wait 500
+wheel +2 300
+wait 300
+key SELECT          # Night Mode: On
+wait 700
+shot e_night
+key SELECT
+wait 400
+key SELECT          # Off
+wait 500
+wheel +3 300
+wait 400
+key SELECT          # More
+wait 900
+shot f_quick
+key MENU
+wait 800
+shot g_control
+key MENU
+wait 800
+shot h_main
+quit

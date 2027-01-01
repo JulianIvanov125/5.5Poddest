@@ -732,12 +732,15 @@ struct user_settings
      * means the localised default "iPod". This unit's config.cfg sets
      * "device name: Sam's iPod" (owner, #38 Rev 6) */
     unsigned char ipodui_device_name[48];
-    /* Settings > Shuffle "Albums" (with playlist_shuffle on): the 7G's
-     * third value. Stored only until album shuffle lands (Phase 5) */
-    bool ipodui_shuffle_albums;
+    /* Settings > Shuffle: how the lists start (enum lib_lists in
+     * ipodui/lib_shuffle.h); playlist_shuffle is what plays now */
+    int ipodui_shuffle_lists;
+    int ipodui_usb_mode;        /* UI_USB_MODE_*: ipodui/usbscreen.h */
     /* Settings > Audiobooks speed (enum ab_speed: 0 Slower 0.75x, 1 Normal,
      * 2 Faster 1.25x); audiobooks only (P6 D14) */
     int ipodui_ab_speed;
+    int ipodui_pod_speed;       /* the same for podcasts */
+    bool ipodui_notes;          /* the song's comment, after the lyrics */
     /* Settings > Audiobooks > Sort By: 0 Title, 1 Author (enum
      * lib_book_order, library.h; #59) */
     int ipodui_ab_sort;
@@ -789,6 +792,7 @@ struct user_settings
     int ipodui_viz_style;       /* #126: the visualizer's style (viz_core.h) */
     /* Settings > Appearance (ipodui/theme.h): the dark palette, the
      * selection's colour (UI_ACCENT_*), Now Playing in the cover's */
+    int ipodui_tone;            /* UI_TONE_*, theme.h */
     bool ipodui_dark;
     int ipodui_accent;
     bool ipodui_cover_colours;
@@ -798,12 +802,19 @@ struct user_settings
     int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
     int  ipodui_wide;           /* Effects > Surround, enum wide_level */
     int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
+    int ipodui_pl_order;        /* UI_PL_BY_*: screens/screens.h */
+    int ipodui_tiles;           /* UI_QUICK_TILES: screens/screens.h */
+    int ipodui_wake;            /* UI_WAKE_*: ipodui/input.h */
+    int ipodui_wheel;           /* UI_WHEEL_*: ipodui/input.h */
+    bool ipodui_batt_pct;       /* the number in the header's battery */
     bool ipodui_half_stars;     /* the wheel rates by half stars */
     bool ipodui_night_warm;     /* ... in amber */
     bool ipodui_format;         /* Now Playing says AAC 256 kbps */
     bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */
     int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
     int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
+    bool ipodui_np_speed;       /* ... has its page in Now Playing */
+    bool ipodui_history;        /* Listening History notes the plays */
     int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */
     /* P19 19-9: where the shell runs from the next boot (hidden, set in

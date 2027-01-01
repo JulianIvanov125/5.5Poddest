@@ -153,6 +153,20 @@ int main(int c, char **v)
         CHECK(m[4].kind == LIB_MIX_GENRE && m[4].songs == 80
               && m[4].rep == 333, "genre: song %d", m[4].rep);
         CHECK(!strcmp(lib_mix_genre(&m[4], g, sizeof(g)), "Рок"), "%s", g);
+        for (i = 0; i < n; i++)
+        {
+            int c[LIB_COVERS_MAX], k, h = lib_mix_open(&m[i]);
+
+            CHECK(h > 0 && lib_count(h) == m[i].songs, "kind %d opened: %d",
+                  m[i].kind, h > 0 ? lib_count(h) : h);
+            if (h > 0)
+                lib_close(h);
+            k = lib_mix_covers(&m[i], c, LIB_COVERS_MAX);
+            CHECK(k <= LIB_COVERS_MAX, "kind %d: %d covers", m[i].kind, k);
+            while (k-- > 0)
+                CHECK(k ? lib_track_art_key(c[k]) != lib_track_art_key(c[0])
+                        : c[0] == m[i].rep, "kind %d: cover %d", m[i].kind, k);
+        }
         played(&m[1], 0, 60);
         played(&m[2], 200, 270);
         played(&m[3], 400, 490);

@@ -23,7 +23,7 @@ update_db_wait_change 60000
 art_wait 60000
 
 # --- Faster -------------------------------------------------------------
-wheel +3 300        # Settings
+wheel +4 300        # Settings
 wait 400
 key SELECT
 wait 900
@@ -59,7 +59,7 @@ hold MENU 1000
 wait 1200
 wheel -20 300       # to the top (the menu may sit on "Now Playing")
 wait 400
-wheel +3 300
+wheel +4 300
 wait 400
 key SELECT
 wait 900
@@ -85,7 +85,7 @@ hold MENU 1000
 wait 1200
 wheel -20 300       # to the top (the menu may sit on "Now Playing")
 wait 400
-wheel +3 300
+wheel +4 300
 wait 400
 key SELECT
 wait 900

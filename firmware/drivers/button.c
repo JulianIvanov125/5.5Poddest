@@ -196,6 +196,24 @@ static bool filter_first_remote_keypress_enabled(int button, int data)
 #endif /* def HAVE_REMOTE_LCD */
 #endif /* def HAVE_BACKLIGHT */
 
+#ifdef HAVE_BACKLIGHT
+#ifdef HAVE_IPOD_UI
+static volatile int dark_keys;
+
+void button_set_dark_keys(int keys)
+{
+    dark_keys = keys;
+}
+
+bool button_stays_dark(int btn)
+{
+    return dark_keys && !(btn & ~dark_keys) && !is_backlight_on(false);
+}
+#else
+#define button_stays_dark(btn) ((void)(btn), false)
+#endif
+#endif
+
 static void button_tick(void)
 {
     static int count = 0;
@@ -375,6 +393,7 @@ static void button_tick(void)
                         }
                         else
 #endif
+                        if (!button_stays_dark(btn))
                         {
                             backlight_on();
                             buttonlight_on();
@@ -394,8 +413,11 @@ static void button_tick(void)
 #endif
                     {
                         skip_release = keypress_filter_fn(btn, data);
-                        backlight_on();
-                        buttonlight_on();
+                        if (!button_stays_dark(btn))
+                        {
+                            backlight_on();
+                            buttonlight_on();
+                        }
                     }
 #else /* no backlight, nothing to skip */
                     button_queue_try_post(btn, data);

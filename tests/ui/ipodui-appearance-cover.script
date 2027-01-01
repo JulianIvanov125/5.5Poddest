@@ -4,7 +4,7 @@
 # needs: library
 # golden: skip
 # timeout: 160
-# log: appearance dark=0 accent=0 cover=1
+# log: appearance dark=0 tone=0 accent=0 cover=1
 rm_file /.rockbox/config.cfg
 rm_file /.rockbox/config.cfg.new
 rm_file /.rockbox/config.cfg.old

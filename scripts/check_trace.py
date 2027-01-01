@@ -1197,12 +1197,16 @@ P11_SRC = ('bundle', 'legacy', 'ph-note', 'ph-book', 'ph-render')
 P11_OTG_RESOLVE_BLOCK = 32 * 1024       # otg.h: one 32 KB read per block
 # ui_hold_items() (holdmenu.h), bit = 1 << enum ui_hold_item (ADD 1, REMOVE
 # 2, BROWSE_ALBUM 4, BROWSE_ARTIST 8, REBUILD 16, BUILD_ART 32, CANCEL 64:
-# the Music maintenance items, #85, sit before Cancel so it stays last)
+# the Music maintenance items, #85, sit before Cancel so it stays last;
+# SORT 128, NEXT 256, LAST 512, UP_NEXT 1024, FLOW 2048, MIX 4096). SORT depends on
+# the list and the queue's three on what plays: P11_HOLD_ANY
+P11_HOLD_ANY = 0x3f80  # Sort By, Play Next/Last, Up Next, Album Flow, Mix, Speed
 P11_HOLD_CTX = {   # ctx (number or name) -> (full mask, mask without Browse)
     '0': (0x4d, 0x41), 'np': (0x4d, 0x41),
     '1': (0x4d, 0x41), 'song': (0x4d, 0x41),
-    '2': (0x41, 0xc1), 'group': (0x41, 0xc1),   # or an album: + SORT 128
+    '2': (0x41, 0x41), 'group': (0x41, 0x41),
     '3': (0x4e, 0x42), 'in_otg': (0x4e, 0x42), 'otg': (0x4e, 0x42),
+    '5': (0x840, 0x40), 'playlist': (0x840, 0x40),
     '4': (0x70, 0x70), 'music': (0x70, 0x70),
 }
 
@@ -1418,7 +1422,7 @@ def check_p11(lines, script, script_lines, ok, bad):
                 errs.append('unknown ctx=%s (log line %d)' % (ctx, i + 1))
                 continue
             full, nobrowse = P11_HOLD_CTX[ctx]
-            if mask not in (full, nobrowse):
+            if mask & ~P11_HOLD_ANY not in (full, nobrowse):
                 errs.append('ctx=%s items=0x%x, want 0x%x (or 0x%x for a '
                             'spoken/untagged row) (log line %d)'
                             % (ctx, mask, full, nobrowse, i + 1))

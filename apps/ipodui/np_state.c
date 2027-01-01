@@ -48,8 +48,10 @@ static bool mode_applies(const struct np_state *st, enum np_mode m)
         return st->repeat_ok && !st->is_audiobook;
     case NP_BRIGHT:
         return st->bright_ok;
+    case NP_SPEED:
+        return st->speed_ok && !st->is_audiobook;
     case NP_LYRICS:
-        return st->has_lyrics;
+        return st->has_lyrics || st->has_notes;
     case NP_VIZ:
         return st->viz_ok && !st->is_audiobook;
     case NP_INFO:
@@ -64,12 +66,14 @@ static bool mode_applies(const struct np_state *st, enum np_mode m)
 static enum np_mode next_mode(const struct np_state *st, enum np_mode m)
 {
     /* NP_INFO sits before NP_VIZ in the cycle, after it in the enum;
-     * NP_REPEAT and NP_BRIGHT, the enum's last, after NP_SHUFFLE */
+     * NP_REPEAT, NP_BRIGHT and NP_SPEED, the enum's last, after
+     * NP_SHUFFLE */
     do
         m = (m == NP_VIZ)     ? NP_NORMAL
           : (m == NP_SHUFFLE) ? NP_REPEAT
           : (m == NP_REPEAT)  ? NP_BRIGHT
-          : (m == NP_BRIGHT)  ? NP_LYRICS
+          : (m == NP_BRIGHT)  ? NP_SPEED
+          : (m == NP_SPEED)   ? NP_LYRICS
           : (m == NP_LYRICS)  ? NP_INFO
           : (m == NP_INFO)    ? NP_VIZ
           :                     (enum np_mode)(m + 1);
@@ -93,6 +97,8 @@ static void result_init(const struct np_state *st, struct np_result *r)
     r->repeat_value = st->repeat;
     r->bright_clicks = 0;
     r->bright_commit = false;
+    r->speed_clicks = 0;
+    r->speed_commit = false;
 }
 
 /* Commit what the current mode has pending. 'drop_seek': the track
@@ -141,6 +147,9 @@ static void commit_mode(struct np_state *st, struct np_result *r,
     case NP_BRIGHT:
         r->bright_commit = st->touched;
         break;
+    case NP_SPEED:
+        r->speed_commit = st->touched;
+        break;
     case NP_NORMAL:
     case NP_LYRICS:
     case NP_VIZ:
@@ -182,6 +191,7 @@ static void enter_mode(struct np_state *st, struct np_result *r,
         st->repeat_entry = st->repeat;
         break;
     case NP_LYRICS:
+        st->notes = !st->has_lyrics;    /* the notes alone */
         st->lyrics_top = 0;
         break;
     case NP_NORMAL:
@@ -198,6 +208,8 @@ void np_init(struct np_state *st, long hz, enum np_shuffle shuffle)
     st->touched = false;
     st->is_audiobook = false;
     st->has_lyrics = false;
+    st->has_notes = false;
+    st->notes = false;
     st->viz_ok = false;
     st->info_ok = false;
     st->scrub.length_ms = 0;
@@ -220,6 +232,7 @@ void np_init(struct np_state *st, long hz, enum np_shuffle shuffle)
     st->repeat = NP_REPEAT_OFF;
     st->repeat_entry = NP_REPEAT_OFF;
     st->bright_ok = false;
+    st->speed_ok = false;
     st->lyrics_top = 0;
     st->lyrics_max = 0;
     st->lyrics_back = false;
@@ -249,10 +262,11 @@ struct np_result np_set_track(struct np_state *st, bool is_audiobook,
      * but for the views to stay in: the Visualizer while music plays, and
      * the lyrics (back at the next track that has them) */
     (void)tick;
-    if (m == NP_LYRICS)
+    if (m == NP_LYRICS && !st->notes)
         st->lyrics_back = true;
+    st->notes = false;
     if (st->lyrics_back)
-        m = mode_applies(st, NP_LYRICS) ? NP_LYRICS : NP_NORMAL;
+        m = st->has_lyrics ? NP_LYRICS : NP_NORMAL;
     else if (m != NP_VIZ || !mode_applies(st, NP_VIZ))
         m = NP_NORMAL;
     if (m != st->mode)
@@ -284,6 +298,16 @@ void np_set_repeat(struct np_state *st, bool ok)
 void np_set_bright(struct np_state *st, bool ok)
 {
     st->bright_ok = ok;
+}
+
+void np_set_notes(struct np_state *st, bool ok)
+{
+    st->has_notes = ok;
+}
+
+void np_set_speed(struct np_state *st, bool ok)
+{
+    st->speed_ok = ok;
 }
 
 void np_set_shelves(struct np_state *st, enum np_shuffle shuffle,
@@ -322,7 +346,10 @@ void np_set_lyrics(struct np_state *st, int lyrics_max)
 {
     if (lyrics_max < 0)
     {
-        st->has_lyrics = false;
+        if (st->notes)
+            st->has_notes = false;
+        else
+            st->has_lyrics = false;
         lyrics_max = 0;
     }
     st->lyrics_max = lyrics_max;
@@ -419,6 +446,11 @@ static void on_wheel(struct np_state *st, struct np_result *r,
         st->touched = true;
         r->dirty |= NP_DIRTY_ROW;
         break;
+    case NP_SPEED:
+        r->speed_clicks = ev->clicks;
+        st->touched = true;
+        r->dirty |= NP_DIRTY_ROW;
+        break;
     case NP_INFO:
         break;                  /* nothing to turn; the timeout runs on */
     case NP_LYRICS:
@@ -461,7 +493,8 @@ static void on_tick(struct np_state *st, struct np_result *r,
     }
     /* lyrics that turned out unreadable have no page to stay on */
     if (st->mode != NP_NORMAL && st->mode != NP_VIZ
-        && !(st->mode == NP_LYRICS && st->has_lyrics)
+        && !(st->mode == NP_LYRICS
+             && (st->notes ? st->has_notes : st->has_lyrics))
         && elapsed_ge(now, st->last_input, ms_ticks(st, NP_MODE_TIMEOUT_MS)))
     {
         commit_mode(st, r, false);
@@ -488,6 +521,14 @@ struct np_result np_event(struct np_state *st, const struct np_event *ev)
         st->last_input = ev->tick;
         /* a change on this page: SELECT means "done", back to Normal
          * (owner, 2026-10-09); an untouched page advances the cycle */
+        if (st->mode == NP_LYRICS && !st->notes && st->has_notes)
+        {
+            st->notes = true;           /* the same view, another text */
+            st->lyrics_top = 0;
+            r.mode_changed = true;
+            r.dirty |= NP_DIRTY_FULL | NP_DIRTY_ROW;
+            break;
+        }
         enter_mode(st, &r, st->touched ? NP_NORMAL : next_mode(st, st->mode),
                    ev->elapsed_ms);
         break;

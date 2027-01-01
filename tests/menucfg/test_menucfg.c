@@ -55,12 +55,13 @@ int main(void)
     static const int main_canon[] = {
         UI_MM_MUSIC, UI_MM_COVERFLOW, UI_MM_PLAYLISTS, UI_MM_ARTISTS, UI_MM_ALBUMS,
         UI_MM_COMPILATIONS, UI_MM_SONGS, UI_MM_GENRES, UI_MM_COMPOSERS,
-        UI_MM_AUDIOBOOKS, UI_MM_SEARCH, UI_MM_PODCASTS, UI_MM_EXTRAS,
+        UI_MM_AUDIOBOOKS, UI_MM_SEARCH, UI_MM_PHOTOS, UI_MM_PODCASTS, UI_MM_EXTRAS,
         /* P12: the Extras children that have shipped (wave 1; Contacts,
          * wave 3), in bit order */
         UI_MM_ALARMS, UI_MM_CLOCKS, UI_MM_CONTACTS, UI_MM_NOTES,
         UI_MM_SCREENLOCK, UI_MM_STOPWATCH,
-        UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES };
+        UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES,
+        UI_MM_SHUFFLE_ALBUMS };
     enum { N_MAIN = sizeof(main_canon) / sizeof(main_canon[0]) };
     static const int music_canon[] = {
         UI_MU_COVERFLOW,
@@ -86,7 +87,7 @@ int main(void)
     /* the reserved bits are never offered */
     for (b = 0; b < UI_MM_BITS; b++)
         if (b == UI_MM_GENIUS || b == UI_MM_VIDEOS ||
-            b == UI_MM_PHOTOS || b == UI_MM_CALENDARS ||
+            b == UI_MM_CALENDARS ||
             b == UI_MM_GAMES)
             CHECK(!((UI_MM_OFFERED >> b) & 1u), "bit %d offered", b);
     CHECK(!((UI_MU_OFFERED >> UI_MU_GENIUS) & 1u), "genius offered");
@@ -94,9 +95,11 @@ int main(void)
     /* defaults: the shipped main menu and the music menu minus
      * Compilations (G12 p.30) */
     n = visible_list(UI_MM_DEFAULT, UI_MM_OFFERED, UI_MM_SETTINGS, v);
-    CHECK(n == 5 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_PODCASTS &&
-          v[2] == UI_MM_EXTRAS && v[3] == UI_MM_SETTINGS &&
-          v[4] == UI_MM_SHUFFLE, "default main menu: %d rows", n);
+    CHECK(n == 7 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_PHOTOS &&
+          v[2] == UI_MM_PODCASTS &&
+          v[3] == UI_MM_EXTRAS && v[4] == UI_MM_SETTINGS &&
+          v[5] == UI_MM_SHUFFLE && v[6] == UI_MM_SHUFFLE_ALBUMS,
+          "default main menu: %d rows", n);
     n = visible_list(UI_MU_DEFAULT, UI_MU_OFFERED, -1, v);
     CHECK(n == 11, "default music menu: %d rows", n);
     for (i = 0; i < n; i++)
@@ -106,8 +109,8 @@ int main(void)
      * Audiobooks right under Music, not at the end */
     m = UI_MM_DEFAULT | (1u << UI_MM_AUDIOBOOKS);
     n = visible_list(m, UI_MM_OFFERED, UI_MM_SETTINGS, v);
-    CHECK(n == 6 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_AUDIOBOOKS &&
-          v[2] == UI_MM_PODCASTS, "audiobooks slot");
+    CHECK(n == 8 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_AUDIOBOOKS &&
+          v[2] == UI_MM_PHOTOS && v[3] == UI_MM_PODCASTS, "audiobooks slot");
     /* Compilations on sits between Albums and Songs */
     m = UI_MU_DEFAULT | (1u << UI_MU_COMPILATIONS);
     n = visible_list(m, UI_MU_OFFERED, -1, v);
@@ -140,7 +143,7 @@ int main(void)
     CHECK(n == 1, "reserved bit visible");
 
     /* the setting ranges hold every bit */
-    CHECK(UI_MM_MASK == 0x7ffffff, "main mask %x", UI_MM_MASK);
+    CHECK(UI_MM_MASK == 0xfffffff, "main mask %x", UI_MM_MASK);
     CHECK(UI_MU_MASK == 0x1fff, "music mask %x", UI_MU_MASK);
     CHECK((UI_MM_DEFAULT & ~UI_MM_MASK) == 0 && (UI_MU_DEFAULT & ~UI_MU_MASK) == 0,
           "defaults inside the ranges");

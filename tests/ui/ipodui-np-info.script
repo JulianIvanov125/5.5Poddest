@@ -13,7 +13,7 @@
 # needs: npinfo
 # trace: np
 # golden: skip
-# log: np mode bright -> info ev=0
+# log: np mode speed -> info ev=0
 # log: np mode info -> visualizer ev=0
 # fulls-extra: 1
 # timeout: 240
@@ -47,6 +47,8 @@ wait 400
 key SELECT          # Repeat
 wait 400
 key SELECT          # Brightness
+wait 400
+key SELECT          # Song Speed
 wait 400
 key SELECT          # Info
 wait 900

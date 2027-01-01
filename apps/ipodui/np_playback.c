@@ -530,6 +530,16 @@ static int lrc_find(char *path, size_t size)
 static uint32_t lrc_track;
 static bool lrc_there;
 
+/* A comment that says something: not the numbers some programs leave */
+static bool is_notes(const char *s)
+{
+    if (!global_settings.ipodui_notes || !s)
+        return false;
+    while (*s && strchr(" \t\r\n0123456789ABCDEFabcdef", *s))
+        s++;
+    return *s != '\0';
+}
+
 static enum np_snap snapshot(struct np_track *t, bool lyrics)
 {
     uint32_t before = np_pb_seq(), track = pb_track;
@@ -567,7 +577,9 @@ static enum np_snap snapshot(struct np_track *t, bool lyrics)
     copy_str(t->title, title);
     copy_str(t->artist, id3->artist ? id3->artist : id3->albumartist);
     t->is_audiobook = np_pb_is_book(id3, &t->is_podcast);
+    t->is_explicit = id3->is_explicit;
     t->has_lyrics = lrc_there || metadata_has_lyrics(id3);
+    t->has_notes = is_notes(id3->comment);
     t->stars = np_rating_from_tag(id3->rating);
     np_pb_queue_pos(t);
     t->length_ms = id3->length;
@@ -845,6 +857,26 @@ int np_pb_read_lyrics(uint32_t seq, char *buf, size_t size, bool *truncated)
     if (truncated && *truncated)
         UPDATE_TRACE("np lyrics cut bytes=%d", n);
     return n;
+}
+
+int np_pb_read_notes(uint32_t seq, char *buf, size_t size)
+{
+    const struct mp3entry *id3 = audio_current_track();
+    size_t n = 0;
+    const char *s;
+
+    if (!size)
+        return -1;
+    buf[0] = '\0';
+    if (seq_track_why(seq) || !id3 || !is_notes(id3->comment))
+        return -1;
+    for (s = id3->comment; *s && n + 1 < size; s++)
+        if (*s != '\r')
+            buf[n++] = *s;
+        else if (s[1] != '\n')
+            buf[n++] = '\n';
+    buf[n] = '\0';
+    return (int)n;
 }
 
 /* ---- writing ------------------------------------------------------------ */

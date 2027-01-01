@@ -1,0 +1,66 @@
+# Play Next, Play Last and Up Next: a song after the one that plays, an album
+# at the end of the queue, the list of what follows, and going to one of it.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-up-next.script
+# needs: library
+# golden: skip
+# log: hold act next rc=0
+# log: hold act last rc=0
+# log: hold act upnext
+# log: upnext open n=
+
+wait 3000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +2 300        # Albums
+wait 400
+key SELECT
+wait 800
+key SELECT          # the first album's songs
+wait 800
+key SELECT          # plays
+wait 2500
+key MENU
+wait 800
+key MENU            # Albums
+wait 800
+wheel +2 300
+wait 400
+hold SELECT 1000
+wait 700
+shot a_hold         # Play Next / Play Last / Add to On-The-Go / Sort By
+key SELECT          # Play Next: the album after the song that plays
+wait 1200
+wheel +1 300
+wait 400
+hold SELECT 1000
+wait 700
+wheel +1 300        # Play Last
+wait 300
+key SELECT
+wait 1200
+key MENU
+wait 700
+key MENU
+wait 700
+wheel +10 100       # Now Playing
+wait 600
+key SELECT
+wait 1200
+hold SELECT 1000
+wait 700
+shot b_np_hold      # Up Next first
+key SELECT
+wait 2500
+shot c_up_next
+wheel +1 300
+wait 600
+key SELECT          # the second of them plays
+wait 2500
+shot d_playing
+hold SELECT 1000
+wait 700
+key SELECT
+wait 2000
+shot e_two_fewer
+quit

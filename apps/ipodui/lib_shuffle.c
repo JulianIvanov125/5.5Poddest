@@ -652,6 +652,18 @@ bool lib_shuffle_active(void)
     return playlist_get_current()->created_tick == src_tick;
 }
 
+/* Songs went into the queue from outside (Play Next), its control file
+ * synced: the record must say so many, or the next boot takes the queue for
+ * one cut off mid-refill and begins a new lap. */
+void lib_shuffle_queue_grew(void)
+{
+    if (rec.source == LIB_SHUF_SRC_NONE || boot_check || ses.on
+        || playlist_get_current()->created_tick != src_tick)
+        return;                 /* a refill under way writes it at its end */
+    rec.queued = (uint32_t)playlist_amount();
+    rec_write();
+}
+
 int lib_shuffle_lap_pos(int after)
 {
     rec_load();
@@ -1451,6 +1463,62 @@ int lib_shuffle_set_mode(enum np_shuffle mode)
         (void)gone;             /* trace only */
         return mode_done(mode);
     }
+}
+
+enum np_shuffle lib_shuffle_lists(bool album)
+{
+    switch (global_settings.ipodui_shuffle_lists)
+    {
+    case LIB_LISTS_SONGS:  return NP_SHUFFLE_SONGS;
+    case LIB_LISTS_ALBUMS: return album ? NP_SHUFFLE_OFF : NP_SHUFFLE_ALBUMS;
+    case LIB_LISTS_EXCEPT: return album ? NP_SHUFFLE_OFF : NP_SHUFFLE_SONGS;
+    default:               return NP_SHUFFLE_OFF;
+    }
+}
+
+void lib_shuffle_started(enum np_shuffle mode, bool random)
+{
+    if (mode == NP_SHUFFLE_OFF || lib_shuffle_active())
+        return;                 /* a library source says so itself */
+    if (!random)
+    {
+        lib_shuffle_set_mode(mode);
+        return;
+    }
+    global_settings.playlist_shuffle = true;
+    rec_load();
+    if (rec.mode != (uint8_t)mode)
+    {
+        rec.mode = (uint8_t)mode;
+        rec_write();
+    }
+    UPDATE_TRACE("shuf: list starts %s", lib_shuffle_mode_name(mode));
+}
+
+/* The queue is the songs of one album */
+static bool queue_one_album(void)
+{
+    const uint8_t *bits;
+    int n, i, albums = 0;
+
+    if (lib_shuffle_active() || !lib_queue_groups(&bits, &n))
+        return false;
+    for (i = 0; i < n && albums < 2; i++)
+        albums += (bits[i >> 3] >> (i & 7)) & 1;
+    return albums == 1;
+}
+
+void lib_shuffle_lists_changed(void)
+{
+    enum np_shuffle mode;
+
+    if (!(audio_status() & AUDIO_STATUS_PLAY)
+        || lib_queue_is_book(playlist_get_current()))
+        return;
+    mode = lib_shuffle_lists(global_settings.ipodui_shuffle_lists
+                                 == LIB_LISTS_EXCEPT && queue_one_album());
+    if (mode != lib_shuffle_mode())
+        lib_shuffle_set_mode(mode);
 }
 
 bool lib_shuffle_album_on(void)

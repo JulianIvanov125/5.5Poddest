@@ -128,7 +128,9 @@ enum ui_transition {
     UI_T_SYSTEM = 3,
 };
 
-#define UI_STACK_MAX 8          /* static: 8 * sizeof(struct ui_screen) < 256 B */
+#define UI_STACK_MAX 10         /* static: 32 B each. Music by genre to Now
+                                 * Playing is 7, Album Flow over it, what it
+                                 * plays and a hold menu 3 more */
 int  ui_push_t(const struct ui_screen_ops *ops, const void *arg,
                enum ui_transition t);
 /* == ui_push_t(ops, arg, UI_T_PUSH) */
@@ -280,15 +282,20 @@ void     ui_arena_reset(uint16_t mark); /* mark <= top, else logged and
                                            #69 list has_mark; +8 sim: #286
                                            the list's unplayable; +1,040:
                                            the rows' covers and counts */
+#define UI_ARENA_B_UPNEXT       640     /* screens/upnext.c */
 #define UI_ARENA_B_MIXES        768     /* screens/mixes.c */
+#define UI_ARENA_B_MIXSONGS     320     /* ... a mix's songs */
 #define UI_ARENA_B_SMART        384     /* screens/smart.c, each of two */
 #define UI_ARENA_B_HISTORY      768     /* screens/historylist.c, each */
 #define UI_ARENA_B_COVERFLOW    640     /* screens/coverflow.c */
+#define UI_ARENA_B_PHOTOS       3200    /* screens/photos.c: the albums */
+#define UI_ARENA_B_PHGRID       192     /* ... its thumbnails */
+#define UI_ARENA_B_PHVIEW       32      /* ... a photo */
 #define UI_ARENA_B_BROWSE       512     /* screens/browse.c (U1) */
 #define UI_ARENA_B_BOOK_PAGE    320     /* screens/audiobooks.c (U1) */
 #define UI_ARENA_B_CHOICE       384     /* screens/settings.c choice (U2a) */
 #define UI_ARENA_B_OTG          320     /* screens/otglist.c (U1) */
-#define UI_ARENA_B_HOLD         272     /* screens/holdmenu.c (U1); +8 sim:
+#define UI_ARENA_B_HOLD         280     /* screens/holdmenu.c (U1); +8 sim:
                                            the list's is_off (#132); +8
                                            sim: its unplayable (#286) */
 #define UI_ARENA_B_SEARCH       2560    /* screens/search.c (U1) */

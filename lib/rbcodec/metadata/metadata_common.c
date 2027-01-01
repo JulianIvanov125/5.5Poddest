@@ -439,6 +439,11 @@ long parse_tag(const char* name, char* value, struct mp3entry* id3,
         p = &(id3->mb_track_id);
     }
 #ifdef HAVE_IPOD_UI
+    else if (!strcasecmp(name, "ITUNESADVISORY"))
+    {
+        id3->is_explicit = !strcmp(value, "1");
+        p = NULL;
+    }
     else if (item == eARTISTSORT)
         p = &id3->sortartist;           /* the first of several is kept */
     else if (item == eALBUMSORT)

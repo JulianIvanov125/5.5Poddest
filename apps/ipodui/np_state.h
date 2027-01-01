@@ -79,6 +79,7 @@ enum np_mode {
                              * Lyrics, Info, Visualizer (np_state.c) */
     NP_REPEAT,              /* right after Shuffle in the cycle */
     NP_BRIGHT,              /* the screen's brightness, after Repeat */
+    NP_SPEED,               /* the song speed, after Brightness */
 };
 
 enum np_shuffle {           /* the shelf, left to right */
@@ -132,6 +133,8 @@ struct np_result {
     enum np_repeat repeat_value;
     int bright_clicks;          /* Brightness: apply this many steps */
     bool bright_commit;         /* the page is left: save the level */
+    int speed_clicks;           /* Song Speed: the same */
+    bool speed_commit;
 };
 
 struct np_state {
@@ -166,10 +169,15 @@ struct np_state {
     enum np_repeat repeat;
     enum np_repeat repeat_entry;
     bool bright_ok;             /* the screen offers Brightness */
+    bool speed_ok;              /* ... and Song Speed (music only) */
     /* Lyrics */
     int lyrics_top;             /* first line shown */
     int lyrics_max;             /* max(0, lines - visible lines) */
     bool lyrics_back;           /* the lyrics again at the next track */
+    /* The song's notes: a page after the lyrics, in their view
+     * (NP_LYRICS with 'notes' set) */
+    bool has_notes;
+    bool notes;
 };
 
 /* hz: ticks per second (HZ). shuffle: the current setting. */
@@ -198,6 +206,12 @@ void np_set_repeat(struct np_state *st, bool ok);
 
 /* The screen offers the Brightness page (off after np_init()) */
 void np_set_bright(struct np_state *st, bool ok);
+
+/* The screen offers the Song Speed page (off after np_init()) */
+void np_set_speed(struct np_state *st, bool ok);
+
+/* The track has notes: before np_set_track() (off after np_init()) */
+void np_set_notes(struct np_state *st, bool ok);
 
 /* The settings as they are now: at the start, and after a commit (one
  * shelf's choice can change the other: a repeated album plays in order) */

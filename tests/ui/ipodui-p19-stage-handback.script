@@ -42,6 +42,8 @@ key SELECT          # Repeat
 wait 600
 key SELECT          # Brightness
 wait 600
+key SELECT          # Song Speed
+wait 600
 key SELECT          # Info (#277)
 wait 500
 key SELECT          # Visualizer: on the BCM
@@ -68,6 +70,8 @@ key SELECT          # Repeat
 wait 600
 key SELECT          # Brightness
 wait 600
+key SELECT          # Song Speed
+wait 600
 key SELECT          # Info (#277)
 wait 500
 key SELECT          # Visualizer: no jobs, the CPU's
@@ -93,6 +97,8 @@ wait 600
 key SELECT          # Repeat
 wait 600
 key SELECT          # Brightness
+wait 600
+key SELECT          # Song Speed
 wait 600
 key SELECT          # Info (#277)
 wait 500

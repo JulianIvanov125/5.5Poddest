@@ -10,7 +10,7 @@
 # trace: np
 # golden: skip rated_normal shuffled_normal scrubbed_normal
 # log: np mode rating -> shuffle ev=0
-# log: np mode bright -> info ev=0
+# log: np mode speed -> info ev=0
 # log: np mode info -> visualizer ev=0
 # log: np mode rating -> normal ev=0
 # log: np mode shuffle -> normal ev=0
@@ -44,6 +44,8 @@ wait 500
 key SELECT          # Repeat
 wait 500
 key SELECT          # Brightness
+wait 500
+key SELECT          # Song Speed
 wait 500
 key SELECT          # Info (#277)
 wait 500

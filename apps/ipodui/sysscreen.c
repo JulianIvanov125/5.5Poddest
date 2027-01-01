@@ -329,16 +329,12 @@ static enum ui_result chg_input(struct ui_screen *s, const struct ui_input *in)
 {
     struct chg *c = s->priv;
 
-    if (in->key == UI_KEY_NONE)
-        return UI_HANDLED;              /* chords: nothing */
-    if (in->key == UI_KEY_WHEEL)
-    {
-        chg_pop(s, "key");
+    /* MENU alone leaves: a touch of the wheel or a key pressed in a pocket
+     * does not end the charging screen */
+    if (in->key != UI_KEY_MENU)
         return UI_HANDLED;
-    }
-    /* leave on the release of a key pressed here, so the release never
-     * reaches the screen below; PLAY does not resume (paused, as the
-     * sleep left it) */
+    /* on the release of a press made here, so the release never reaches
+     * the screen below (paused, as the sleep left it) */
     if (!in->release)
         c->key_down = true;
     else if (c->key_down)

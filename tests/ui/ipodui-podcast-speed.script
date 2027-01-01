@@ -1,0 +1,45 @@
+# Now Playing, a podcast: holding Select offers Speed, which goes through
+# 1x, 1.25x, 1.5x, 2x and 0.75x and is heard at once.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-podcast-speed.script
+# golden: skip
+# needs: library video
+# log: ab speed 125
+# log: ab speed 200
+wait 4000
+wait_db 45000
+mkdir /iPod_Control
+mkdir /iPod_Control/Music
+mkdir /iPod_Control/Music/F00
+mkdir /iPod_Control/iTunes
+copy ../../tests/fixtures/itdb/podcasts.itdb /iPod_Control/iTunes/iTunesDB
+copy ../../tests/fixtures/itdb/untagged.mp3 /iPod_Control/Music/F00/PODA.mp3
+copy ../../tests/fixtures/itdb/untagged.mp3 /iPod_Control/Music/F00/PODB.mp3
+update_db_wait_change 60000
+reboot
+wait 4000
+wait_db 45000
+wait 3000
+wheel +2 300        # Podcasts
+wait 600
+key SELECT
+wait 1000
+key SELECT
+wait 1000
+key SELECT
+wait 1500
+hold SELECT 1500
+wait 800
+shot a_menu
+key SELECT
+wait 400
+shot b_125
+key SELECT
+wait 300
+key SELECT
+wait 400
+shot c_200
+audio_stop
+rm_file /iPod_Control/iTunes/iTunesDB
+rm_file /iPod_Control/Music/F00/PODA.mp3
+rm_file /iPod_Control/Music/F00/PODB.mp3
+quit

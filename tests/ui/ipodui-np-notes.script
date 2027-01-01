@@ -1,0 +1,41 @@
+# Now Playing: the song's comment as a page of its own (Song Notes), after
+# the lyrics; off in Settings > Appearance, it goes.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-np-notes.script
+# needs: library
+# golden: skip
+# add-file: tests/fixtures/notes/noted.m4a Music/noted.m4a
+# log: np mode speed -> lyrics
+# log: np notes len=
+wait 4000
+wait_db 45000
+key SELECT          # Music
+wait 800
+wheel +1 300
+key SELECT          # Artists
+wait 900
+expect_drawn AAA Notes
+key SELECT
+wait 900
+key SELECT
+wait 900
+key SELECT
+wait_pos 800 20000
+key SELECT          # Scrubber
+wait 300
+key SELECT          # Rating
+wait 300
+key SELECT          # Shuffle
+wait 300
+key SELECT          # Repeat
+wait 300
+key SELECT          # Brightness
+wait 300
+key SELECT          # Song Speed
+wait 300
+key SELECT          # the notes
+wait 1500
+shot a_notes
+key SELECT          # Info
+wait 900
+shot b_info
+quit

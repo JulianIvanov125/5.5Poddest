@@ -1,6 +1,7 @@
 # With the unit's own identity on the disk, a computer's cable asks first
 # how to connect: Sync (at the top), Disk or DAC. Nothing is handed over before
-# the answer; with none in 10 s it only charges, and Menu asks anew;
+# the answer; with none in 10 s it only charges, and stays so until
+# Menu; Select held asks anew;
 # with the cable out again nothing is handed over at all.
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-usb-sync.script
 # needs: library usb-ident
@@ -13,6 +14,7 @@
 # logbetween: u2 u2b no usb enter
 # logbetween: u2b u3 usb ask 1
 # logbetween: u2b u3 usb enter
+# logbetween: u3 u4 usb charge off why=menu
 # logbetween: u3 u4 no usb enter
 
 wait 4000
@@ -42,9 +44,14 @@ wait 1000
 wheel +1 20
 wait 11000
 shot timeout
+key SELECT 50       # a press, the wheel: it goes on charging
+wait 400
+wheel +2 50
+wait 400
+shot charging_still
 ab_mark u2b
-key MENU
-wait 1000
+hold SELECT 900
+wait 1500
 shot again
 key SELECT 50
 wait 1500
@@ -52,6 +59,13 @@ shot synced
 usb_disconnect
 wait 5000
 ab_mark u3
+usb_connect
+wait 12500
+key MENU
+wait 1200
+shot left           # the player, on the cable
+usb_disconnect
+wait 3000
 usb_connect
 wait 1500
 usb_disconnect

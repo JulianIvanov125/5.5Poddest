@@ -801,7 +801,7 @@ static int sr_enter(struct ui_screen *s, const void *arg)
         return -1;
     s->title = arg ? arg : str(LANG_IPODUI_SEARCH);
     r->view = -1;
-    r->pln = ui_pl_read_dir(r->ploff, r->plnames, SR_PL_MAX, SR_PL_BYTES);
+    r->pln = ui_pl_read_dir(r->ploff, r->plnames, NULL, SR_PL_MAX, SR_PL_BYTES);
     r->begun = lib_state() == LIB_READY ? lib_search_begin() : -1;
     r->updating = lib_state() == LIB_UPDATING;
     r->gen = lib_generation();

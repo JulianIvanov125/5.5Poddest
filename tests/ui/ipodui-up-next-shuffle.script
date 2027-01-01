@@ -1,0 +1,69 @@
+# Play Next while Shuffle Songs plays: no Play Last (its queue has no end),
+# the album follows, and the queue is there after a restart.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-up-next-shuffle.script
+# needs: library
+# golden: skip
+# log: hold act next rc=0
+# log: shuf: boot record 0
+
+wait 3000
+wait_db 30000
+wheel +10 100       # Shuffle Songs
+wait 400
+key SELECT
+wait 4000
+key MENU
+wait 800
+wheel -10 100
+wait 400
+key SELECT          # Music
+wait 800
+wheel +2 300        # Albums
+wait 400
+key SELECT
+wait 800
+hold SELECT 1000
+wait 700
+shot a_hold         # Play Next, and no Play Last
+key SELECT
+wait 1500
+key MENU
+wait 700
+key MENU
+wait 700
+wheel +10 100       # Now Playing
+wait 600
+key SELECT
+wait 1200
+hold SELECT 1000
+wait 700
+key SELECT
+wait 2500
+shot b_up_next      # the album, then the shuffled songs
+key MENU
+wait 700
+key NEXT
+wait 2500
+shot c_next         # the album's first song
+key PLAY            # paused: the same song after the restart
+wait 800
+reboot
+wait 5000
+wait_db 30000
+key PLAY            # goes on
+wait 2500
+wheel -10 100
+wait 400
+shot d_main
+wheel +6 100        # Now Playing, before or after Shuffle Songs
+wait 500
+shot d_row
+key SELECT
+wait 2500
+shot d_after
+hold SELECT 1000
+wait 700
+key SELECT
+wait 2500
+shot e_up_next
+quit

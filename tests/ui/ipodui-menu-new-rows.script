@@ -4,7 +4,7 @@
 # needs: library
 # golden: skip
 # timeout: 90
-# log: menu rows=1 music=0x1ffd
+# log: menu rows=2 music=0x1ffd
 wait 2000
 copy ../../tests/ui/fixtures/menu-before-flow.cfg /.rockbox/config.cfg
 reboot

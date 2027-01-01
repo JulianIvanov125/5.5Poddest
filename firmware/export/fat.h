@@ -203,6 +203,12 @@ void fat_recalc_free(IF_MV_NONVOID(int volume));
 bool fat_get_fsinfo(IF_MV(int volume,) unsigned long *freecount,
                     unsigned long *nextfree, unsigned long *clusters);
 void fat_recalc_free_commit(IF_MV_NONVOID(int volume));
+#if !defined(BOOTLOADER) && !defined(FAT_NO_RUN_SEARCH)
+/* the free cluster's search reads the FAT in runs; the next-free hint can
+ * be moved ahead of it, a run a call (fat.c) */
+#define FAT_RUN_SEARCH
+int fat_warm_free(IF_MV(int volume,) unsigned long *pos, unsigned long *from);
+#endif
 bool fat_get_dirty(IF_MV(int volume,) unsigned int *bsflags,
                    unsigned long *fat1);
 #endif

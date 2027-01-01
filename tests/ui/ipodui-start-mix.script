@@ -1,0 +1,53 @@
+# Start Mix in a song's hold menu: that song plays and songs like it follow,
+# shuffled; from Now Playing the song plays on. Shuffle Albums in the main
+# menu: an album from its first song, then another.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-start-mix.script
+# needs: library
+# golden: skip
+# log: hold act mix rc=0
+# log: lib mix kind=6
+# log: shuf: start albums ok
+
+wait 3000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +3 300        # Songs
+wait 400
+key SELECT
+wait 800
+wheel +2 300
+wait 400
+hold SELECT 1000
+wait 700
+wheel +3 300        # Start Mix
+wait 400
+shot a_hold
+key SELECT
+wait 2500
+shot b_playing
+hold SELECT 1000
+wait 700
+shot c_np_hold
+key SELECT          # Up Next
+wait 2000
+shot d_up_next
+key MENU
+wait 800
+hold SELECT 1000
+wait 700
+wheel +4 300        # Start Mix from Now Playing
+wait 400
+shot e_np_mix
+key SELECT
+wait 2000
+shot f_plays_on
+hold MENU 1000
+wait 1000
+wheel +6 300        # Shuffle Albums
+wait 800
+shot g_menu
+key SELECT
+wait 2500
+shot h_albums
+quit

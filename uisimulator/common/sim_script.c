@@ -452,7 +452,8 @@ static void wheel_clicks(int n, long click_ms)
         if (!first)
             est = (15 * est + HZ / dt) / 16;
         first = false;
-        backlight_on();
+        if (!button_stays_dark(btn))
+            backlight_on();
         reset_poweroff_timer();
         if (!button_queue_full())
             button_queue_post(btn, (1u << 31) | (1 << 24) | (est * 15));

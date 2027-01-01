@@ -1,7 +1,7 @@
 # Phase 11 (docs/phase11-brief.md 3.7, 7 criterion 9; E1, Rev 1 H-1):
 # hold PLAY on the charger pauses and saves (charging_sleep_prepare), then
 # pushes the Charging screen, an ordinary stack screen; "Charged" (plug)
-# once the battery is full; a key leaves it (swallowed, still paused),
+# once the battery is full; MENU leaves it (swallowed, still paused),
 # then with USB, and last with the charger pulled, which sleeps (P18 Q9).
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-p11-sys-charging.script
 # needs: library
@@ -26,7 +26,11 @@ shot charging        # header "Charging", the battery 60 % with the bolt
 battery 100          # full: charging_state() goes false
 wait 11000           # the 10 s lit wake polls it
 shot charged         # header "Charged", the full battery with the plug
-key SELECT           # any key leaves (the release never reaches the menu)
+key SELECT           # nothing but MENU leaves
+wheel +3
+wait 700
+shot still_charged
+key MENU             # leaves (the release never reaches the menu)
 wait 1000
 shot after_key       # == before
 

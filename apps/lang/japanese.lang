@@ -30189,31 +30189,711 @@
   user: core
   <source>
     *: none
-    ipodui: "Menu: connect to the computer"
+    ipodui: "Menu: use the iPod"
   </source>
   <dest>
     *: none
-    ipodui: "Menu：コンピュータに接続"
+    ipodui: "Menu：iPodを使う"
   </dest>
   <voice>
     *: none
-    ipodui: "Menu：コンピュータに接続"
+    ipodui: "Menu：iPodを使う"
   </voice>
 </phrase>
 <phrase>
   id: LANG_IPODUI_USB_CHG_SELECT
-  desc: iPod UI shell, USB, only charging: what the centre button does
+  desc: iPod UI shell, USB, only charging: what the centre button held does
   user: core
   <source>
     *: none
-    ipodui: "Select: use the iPod"
+    ipodui: "Hold Select: connect to the computer"
   </source>
   <dest>
     *: none
-    ipodui: "選択：iPodを使う"
+    ipodui: "中央ボタンを長押し：コンピュータに接続"
   </dest>
   <voice>
     *: none
-    ipodui: "選択：iPodを使う"
+    ipodui: "中央ボタンを長押し：コンピュータに接続"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_NEXT
+  desc: iPod UI shell, hold menu: the song or album after the one that plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "次に再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次に再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_LAST
+  desc: iPod UI shell, hold menu: the song or album at the end of the queue
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Last"
+  </source>
+  <dest>
+    *: none
+    ipodui: "最後に再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "最後に再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT
+  desc: iPod UI shell, the songs that follow (title, and a row in Now Playing's hold menu)
+  user: core
+  <source>
+    *: none
+    ipodui: "Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "次はこちら"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次はこちら"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT_NONE
+  desc: iPod UI shell, Up Next: no song follows
+  user: core
+  <source>
+    *: none
+    ipodui: "Nothing Is Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "次の曲はありません"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次の曲はありません"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BATT_PCT
+  desc: iPod UI shell, Settings, Appearance: the number in the battery
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery Percentage"
+  </source>
+  <dest>
+    *: none
+    ipodui: "バッテリー残量(%)"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "バッテリー残量(%)"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WHEEL
+  desc: iPod UI shell, Settings: how far the wheel turns for a row
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel Sensitivity"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイールの感度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイールの感度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTROL
+  desc: iPod UI shell, the Control Center's title
+  user: core
+  <source>
+    *: none
+    ipodui: "Control Center"
+  </source>
+  <dest>
+    *: none
+    ipodui: "コントロールセンター"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "コントロールセンター"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MORE
+  desc: iPod UI shell, Control Center: the tile that opens the Quick Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "More"
+  </source>
+  <dest>
+    *: none
+    ipodui: "その他"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "その他"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_VOLUME
+  desc: iPod UI shell, Control Center: the volume
+  user: core
+  <source>
+    *: none
+    ipodui: "Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "音量"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "音量"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_START_MIX
+  desc: iPod UI shell, a song's hold menu: songs like it, shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Start Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ミックスを開始"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ミックスを開始"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUFFLE_ALBUMS
+  desc: iPod UI shell, the main menu: the albums in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アルバムをシャッフル"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アルバムをシャッフル"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE
+  desc: iPod UI shell, Settings: the keys that light a dark screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Wake Screen"
+  </source>
+  <dest>
+    *: none
+    ipodui: "画面の点灯"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "画面の点灯"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_ANY
+  desc: iPod UI shell, Wake Screen: any button
+  user: core
+  <source>
+    *: none
+    ipodui: "Any Button"
+  </source>
+  <dest>
+    *: none
+    ipodui: "すべてのボタン"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "すべてのボタン"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_SELECT
+  desc: iPod UI shell, Wake Screen: only the centre button and Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央とMenu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央とMenu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_WAKE
+  desc: iPod UI shell, Wake Screen's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央とMenu：画面を消したまま音量と曲を操作。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央とMenu：画面を消したまま音量と曲を操作。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HOURS_LEFT
+  desc: iPod UI shell, a book's hours and minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "残り%d時間%d分"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "残り%d時間%d分"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_HOLD
+  desc: iPod UI shell, the Control Center's title over a tile: the centre button held changes it
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold to Change"
+  </source>
+  <dest>
+    *: none
+    ipodui: "長押しで変更"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "長押しで変更"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_WHEEL
+  desc: iPod UI shell, the Control Center's title while the wheel changes a tile
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn the Wheel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイールで選択"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイールで選択"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NP_SPEED
+  desc: iPod UI shell, the switch of the Song Speed page in Now Playing (Settings > Effects)
+  user: core
+  <source>
+    *: none
+    ipodui: "Speed Page"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生画面の速度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生画面の速度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_KEEP
+  desc: iPod UI shell, the switch of the Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Keep History"
+  </source>
+  <dest>
+    *: none
+    ipodui: "履歴を記録"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "履歴を記録"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP
+  desc: iPod UI shell, a year's highlights, on one screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Highlights"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ハイライト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ハイライト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_SONG
+  desc: iPod UI shell, the highlights: the song played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Song"
+  </source>
+  <dest>
+    *: none
+    ipodui: "曲"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "曲"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_ARTIST
+  desc: iPod UI shell, the highlights: the artist played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Artist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アーティスト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アーティスト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_ALBUM
+  desc: iPod UI shell, the highlights: the album played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アルバム"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アルバム"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_HOUR
+  desc: iPod UI shell, the highlights: the hour with the most plays, 0..23
+  user: core
+  <source>
+    *: none
+    ipodui: "Most often at %d:00"
+  </source>
+  <dest>
+    *: none
+    ipodui: "いちばん聴く時刻 %d:00"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "いちばん聴く時刻 %d:00"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle: songs shuffled, but an album in its order; inline value
+  user: core
+  <source>
+    *: none
+    ipodui: "Auto"
+  </source>
+  <dest>
+    *: none
+    ipodui: "自動"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "自動"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle, Except Albums: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Lists, Play Albums in Order"
+  </source>
+  <dest>
+    *: none
+    ipodui: "リストはシャッフル、アルバムは曲順に再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "リストはシャッフル、アルバムは曲順に再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE
+  desc: iPod UI shell, Settings: what connecting to a computer does; row and title
+  user: core
+  <source>
+    *: none
+    ipodui: "USB Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USBモード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USBモード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_ASK
+  desc: iPod UI shell, Settings > USB Mode: ask every time
+  user: core
+  <source>
+    *: none
+    ipodui: "Ask"
+  </source>
+  <dest>
+    *: none
+    ipodui: "確認する"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "確認する"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_CHARGE
+  desc: iPod UI shell, Settings > USB Mode: no connection, charge only
+  user: core
+  <source>
+    *: none
+    ipodui: "Charge"
+  </source>
+  <dest>
+    *: none
+    ipodui: "充電のみ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "充電のみ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_USB_MODE
+  desc: iPod UI shell, Settings > USB Mode: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "When Connected to a Computer. Hold Select to Choose Another"
+  </source>
+  <dest>
+    *: none
+    ipodui: "接続時の動作。Selectを押したまま接続すると選択できます"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "接続時の動作。Selectを押したまま接続すると選択できます"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SPEED
+  desc: iPod UI shell, Now Playing, hold menu of a podcast or a book: "Speed: 1.25x"
+  user: core
+  <source>
+    *: none
+    ipodui: "Speed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生速度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生速度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NOTES
+  desc: iPod UI shell, Settings > Appearance: the song's comment as a page of Now Playing; inline On/Off
+  user: core
+  <source>
+    *: none
+    ipodui: "Song Notes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "曲のメモ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "曲のメモ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_NOTES
+  desc: iPod UI shell, Settings > Appearance > Song Notes: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "The Song's Comment, after the Lyrics in Now Playing"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生画面で歌詞の次に曲のコメントを表示"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生画面で歌詞の次に曲のコメントを表示"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SEPIA
+  desc: iPod UI shell, Settings > Appearance > Theme: brown on paper
+  user: core
+  <source>
+    *: none
+    ipodui: "Sepia"
+  </source>
+  <dest>
+    *: none
+    ipodui: "セピア"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "セピア"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AMBER
+  desc: iPod UI shell, Settings > Appearance > Theme: amber on black
+  user: core
+  <source>
+    *: none
+    ipodui: "Amber"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アンバー"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アンバー"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BLACK
+  desc: iPod UI shell, Settings > Appearance > Theme: white on pure black
+  user: core
+  <source>
+    *: none
+    ipodui: "Black"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ブラック"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ブラック"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ALL_PHOTOS
+  desc: iPod UI shell, Photos: the album of all of them
+  user: core
+  <source>
+    *: none
+    ipodui: "All Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "すべての写真"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "すべての写真"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_PHOTOS
+  desc: iPod UI shell, Photos: nothing could be read
+  user: core
+  <source>
+    *: none
+    ipodui: "No Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "写真なし"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "写真なし"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_N_PHOTOS
+  desc: iPod UI shell, Photos: how many an album has (also 1)
+  user: core
+  <source>
+    *: none
+    ipodui: "Photos: %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "写真: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "写真: %d"
   </voice>
 </phrase>
