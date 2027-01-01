@@ -301,6 +301,12 @@ struct lib_mix {
 int  lib_mixes(struct lib_mix *m);
 /* A genre mix's genre; "" if the library changed */
 const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len);
+/* Songs of it with different covers, its 'rep' first, into idx[] (up to
+ * LIB_COVERS_MAX); returns how many. One pass in RAM, as lib_mixes(). */
+#define LIB_COVERS_MAX  9
+int  lib_mix_covers(const struct lib_mix *m, int *idx, int max);
+/* Its songs as a view, by artist (lib_close() it); < 0: none */
+int  lib_mix_open(const struct lib_mix *m);
 /* Replaces the playlist with the mix, shuffled. 0, or < 0. */
 int  lib_mix_play(const struct lib_mix *m);
 /* Songs like entry 'idx', shuffled after it: its artist's, and its genre's
@@ -351,6 +357,8 @@ struct lib_smart {
 };
 /* How many songs it has now; *rep: the first of them (its cover) */
 int  lib_smart_count(const struct lib_smart *m, int *rep);
+/* As lib_mix_covers(), in its order */
+int  lib_smart_covers(const struct lib_smart *m, int *idx, int max);
 /* Replaces the playlist with it: in its order, or at random. 0, or < 0 */
 int  lib_smart_play(const struct lib_smart *m);
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume

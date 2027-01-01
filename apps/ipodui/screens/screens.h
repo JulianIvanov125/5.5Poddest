@@ -55,6 +55,7 @@ extern const struct ui_screen_ops ui_playlists_screen; /* arg: title */
 struct ui_screen;
 void ui_quick_open(const struct ui_screen *s);
 extern const struct ui_screen_ops ui_mixes_screen;  /* Smart Mixes */
+extern const struct ui_screen_ops ui_mixsongs_screen;   /* ... one's songs */
 extern const struct ui_screen_ops ui_history_screen;    /* Listening History */
 /* Photos (photos.c): the albums, one's thumbnails, a photo */
 extern const struct ui_screen_ops ui_photos_screen;

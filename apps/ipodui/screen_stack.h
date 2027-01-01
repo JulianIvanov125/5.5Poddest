@@ -284,6 +284,7 @@ void     ui_arena_reset(uint16_t mark); /* mark <= top, else logged and
                                            the rows' covers and counts */
 #define UI_ARENA_B_UPNEXT       640     /* screens/upnext.c */
 #define UI_ARENA_B_MIXES        768     /* screens/mixes.c */
+#define UI_ARENA_B_MIXSONGS     320     /* ... a mix's songs */
 #define UI_ARENA_B_SMART        384     /* screens/smart.c, each of two */
 #define UI_ARENA_B_HISTORY      768     /* screens/historylist.c, each */
 #define UI_ARENA_B_COVERFLOW    640     /* screens/coverflow.c */
