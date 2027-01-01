@@ -64,6 +64,8 @@
 #include "ipodui/list.h"
 #include "ipodui/anim.h"
 #include "ipodui/screens/screens.h"
+#include "ipodui/screens/holdmenu.h"
+#include "settings.h"
 #include "ipodui/safefile.h"
 #include "ipodui/itdbname.h"
 #include "ipodui/sortkey.h"
@@ -127,7 +129,8 @@ void ui_pl_label(const char *file, char *buf, size_t len)
         *dot = '\0';
 }
 
-int ui_pl_read_dir(short *off, char *names, int max, int bytes)
+int ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
+                   int bytes)
 {
     static const char * const from[] = { UI_PL_DIR, UI_PL_ITDIR };
     static bool recovered;
@@ -163,20 +166,33 @@ int ui_pl_read_dir(short *off, char *names, int max, int bytes)
                 break;
             }
             memcpy(names + used, e->d_name, len);
+            if (when)
+                when[n] = info.mtime;
             off[n++] = used;
             used += len;
         }
         closedir(dir);
     }
 
-    /* insertion sort, letter case aside (a few dozen names) */
+    /* insertion sort: the newest first if 'when' is wanted, then by name,
+     * letter case aside (a few dozen names) */
     for (i = 1; i < n; i++)
     {
         short x = off[i];
-        for (j = i - 1; j >= 0 && ui_casefold_cmp(names + off[j],
-                                                names + x) > 0; j--)
+        uint32_t t = when ? when[i] : 0;
+
+        for (j = i - 1; j >= 0; j--)
+        {
+            if (when && when[j] != t ? when[j] > t
+                : ui_casefold_cmp(names + off[j], names + x) <= 0)
+                break;
             off[j + 1] = off[j];
+            if (when)
+                when[j + 1] = when[j];
+        }
         off[j + 1] = x;
+        if (when)
+            when[j + 1] = t;
     }
     return n;
 }
@@ -402,9 +418,12 @@ void ui_pl_flow_left(int i)
 
 static void pl_read(struct playlists *p)
 {
+    uint32_t when[PL_MAX];
     int i;
 
-    p->n = ui_pl_read_dir(p->off, p->names, PL_MAX, PL_BYTES);
+    p->n = ui_pl_read_dir(p->off, p->names,
+                          global_settings.ipodui_pl_order == UI_PL_BY_NEWEST
+                          ? when : NULL, PL_MAX, PL_BYTES);
     for (i = 0; i < PL_MAX; i++)
     {
         p->look[i].key = 0;
@@ -412,6 +431,35 @@ static void pl_read(struct playlists *p)
         p->look[i].pic = 0;
     }
     pl_pictures(p);
+}
+
+/* The files again: a list was saved, or the order changed. The row chosen
+ * stays on its playlist. */
+static void pl_again(struct playlists *p)
+{
+    char name[MAX_PATH];
+    int i, sel = p->list.selected;
+
+    pl_stale = false;
+    name[0] = '\0';
+    if (sel > 0 && sel <= p->n)
+        strlcpy(name, p->names + p->off[sel - 1], sizeof(name));
+    pl_read(p);
+    for (i = 0; name[0] && i < p->n; i++)
+        if (!strcmp(name, p->names + p->off[i]))
+            p->list.selected = i + 1;
+    ui_list_set_count(&p->list, p->n + 1);      /* keeps it visible */
+}
+
+void ui_pl_flow_open(void)
+{
+    if (!shown)
+        return;
+    if (pl_stale)
+        pl_again(shown);
+    if (shown->list.selected > 0)
+        ui_push(&ui_plflow_screen,
+                (void *)(intptr_t)(shown->list.selected - 1));
 }
 
 static int pl_enter(struct ui_screen *s, const void *arg)
@@ -464,12 +512,8 @@ static void pl_draw(struct ui_screen *s, unsigned dirty)
 
     if (dirty & UI_DIRTY_BODY)
     {
-        if (pl_stale)           /* back from On-The-Go's Save Playlist */
-        {
-            pl_stale = false;
-            pl_read(p);
-            ui_list_set_count(&p->list, p->n + 1);
-        }
+        if (pl_stale)           /* On-The-Go's Save Playlist, Sort By */
+            pl_again(p);
         ui_list_draw(&p->list, p->list.vp.y, p->list.vp.height);
     }
     else if (dirty & UI_DIRTY_BAND)
@@ -514,10 +558,18 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
             return UI_HANDLED;
 
         case UI_KEY_SELECT:
-            /* a hold: the playlists' covers side by side */
-            if (in->long_press && !in->release && p->list.selected > 0)
-                ui_push(&ui_plflow_screen,
-                        (void *)(intptr_t)(p->list.selected - 1));
+            /* a hold: the covers side by side, or another order */
+            if (in->long_press && !in->release)
+            {
+                struct ui_hold_arg a;
+
+                memset(&a, 0, sizeof(a));
+                a.ctx = UI_HOLD_PLAYLIST;
+                a.view = -1;
+                a.idx = p->list.selected - 1;
+                a.sort = UI_SORT_PLAYLISTS;
+                ui_hold_push(&a);
+            }
             if (!in->release || in->long_press)
                 return UI_HANDLED;
             if (p->list.selected == 0)

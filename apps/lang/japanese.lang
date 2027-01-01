@@ -30217,3 +30217,156 @@
     ipodui: "選択：iPodを使う"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_NEXT
+  desc: iPod UI shell, hold menu: the song or album after the one that plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "次に再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次に再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_LAST
+  desc: iPod UI shell, hold menu: the song or album at the end of the queue
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Last"
+  </source>
+  <dest>
+    *: none
+    ipodui: "最後に再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "最後に再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT
+  desc: iPod UI shell, the songs that follow (title, and a row in Now Playing's hold menu)
+  user: core
+  <source>
+    *: none
+    ipodui: "Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "次はこちら"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次はこちら"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT_NONE
+  desc: iPod UI shell, Up Next: no song follows
+  user: core
+  <source>
+    *: none
+    ipodui: "Nothing Is Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "次の曲はありません"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次の曲はありません"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BATT_PCT
+  desc: iPod UI shell, Settings, Appearance: the number in the battery
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery Percentage"
+  </source>
+  <dest>
+    *: none
+    ipodui: "バッテリー残量(%)"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "バッテリー残量(%)"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WHEEL
+  desc: iPod UI shell, Settings: how far the wheel turns for a row
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel Sensitivity"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイールの感度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイールの感度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTROL
+  desc: iPod UI shell, the Control Center's title
+  user: core
+  <source>
+    *: none
+    ipodui: "Control Center"
+  </source>
+  <dest>
+    *: none
+    ipodui: "コントロールセンター"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "コントロールセンター"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MORE
+  desc: iPod UI shell, Control Center: the tile that opens the Quick Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "More"
+  </source>
+  <dest>
+    *: none
+    ipodui: "その他"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "その他"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_VOLUME
+  desc: iPod UI shell, Control Center: the volume
+  user: core
+  <source>
+    *: none
+    ipodui: "Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "音量"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "音量"
+  </voice>
+</phrase>

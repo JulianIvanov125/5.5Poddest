@@ -21,6 +21,10 @@ key MENU
 wait 700
 chord SELECT+MENU 200
 wait 900
+wheel +7 100        # the Control Center's More
+wait 400
+key SELECT
+wait 900
 shot quick
 wheel +3 300
 wait 300
@@ -34,6 +38,8 @@ wait 900
 shot day
 chord SELECT+MENU 200       # over itself: nothing
 wait 500
+key MENU
+wait 700
 key MENU
 wait 900
 shot back           # the Videos menu, once

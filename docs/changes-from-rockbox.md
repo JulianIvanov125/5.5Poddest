@@ -2627,3 +2627,4 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/tagcache.c` (+37) | while somebody uses the wheel or the buttons the library's work yields every 20 ms, and the walk rests 100 ms after each 100 ms | the scan after USB held the processor 100 ms at a time | `HAVE_IPOD_UI` | No (shell) |
 | `firmware/sound.c` (+8 -2) | the volume's limit is asked of the shell, `ui_volume_limit()` | Night Mode > Max Volume | `HAVE_IPOD_UI` | No (shell) |
 | `apps/tagcache.c` (+5 -5) | ratings go to and from iTunes in half stars | half stars were rounded down | `UI_COMMIT` and `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui playlist order`, `ipodui wheel`, `ipodui battery percentage` | Playlists > Sort By, Settings > Wheel Sensitivity, Appearance > Battery Percentage | `HAVE_IPOD_UI` | No (shell) |

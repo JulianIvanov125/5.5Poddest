@@ -34,6 +34,7 @@
 #include "ipodui/usbscreen.h"
 #include "ipodui/sleep.h"
 #include "ipodui/input.h"
+#include "settings.h"
 #include "ipodui/night.h"
 #include "ipodui/fe_be.h"         /* P19 MF-4: the pixel fence */
 #include "ipodui/screen_stack.h"
@@ -132,12 +133,32 @@ unsigned ui_input_wheel_speed(void)
     return wheel_vel;
 }
 
+/* Settings > Wheel Sensitivity: Low moves one row every second click while
+ * the wheel turns slowly, High two rows a click. A change of direction or
+ * a rest begins anew. */
+static int wheel_felt(int steps, bool going_on)
+{
+    static bool odd;
+
+    switch (global_settings.ipodui_wheel)
+    {
+    case UI_WHEEL_LOW:
+        odd = going_on && !odd;
+        return steps > 1 ? (steps + 1) / 2 : odd ? 0 : 1;
+    case UI_WHEEL_HIGH:
+        return steps * 2;
+    default:
+        return steps;
+    }
+}
+
 static int wheel_steps(intptr_t data, int dir, unsigned *velocity)
 {
     long now = current_tick;
     long dt = now - wheel_tick;
+    bool going_on = dir == wheel_dir && dt <= WHEEL_IDLE_TICKS;
 
-    if (dir != wheel_dir || dt > WHEEL_IDLE_TICKS)
+    if (!going_on)
         wheel_est = 0;
     else
         wheel_est = (15 * wheel_est + HZ / (dt > 0 ? dt : 1)) / 16;
@@ -152,7 +173,7 @@ static int wheel_steps(intptr_t data, int dir, unsigned *velocity)
     (void)data;
 #endif
     wheel_vel = *velocity;
-    return ui_wheel_steps(1, *velocity);
+    return wheel_felt(ui_wheel_steps(1, *velocity), going_on);
 }
 
 bool ui_input_get(struct ui_input *in, int timeout)

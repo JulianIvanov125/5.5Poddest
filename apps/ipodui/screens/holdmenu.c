@@ -35,7 +35,11 @@
  *   composer, book or show row
  *   a song inside On-The-Go     Remove from On-The-Go, Browse Album,
  *                               Browse Artist, Cancel
+ *   a playlist                  Album Flow, Sort By, Cancel
  *   Music (main menu)           Rebuild Cache, Build Artwork, Cancel
+ * While music plays, a song or a group of them also has Play Next and
+ * Play Last (not for Shuffle Songs, whose queue has no end), and Now
+ * Playing has Up Next (upnext.c).
  * A book or a podcast episode never gets the Browse items (Rev 1 L-6), nor
  * a track whose database entry is gone (a rebuild since). A song, book or
  * episode that can't play (#286: greyed in its list) never gets Add to
@@ -103,13 +107,22 @@ static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_IPODUI_ADD_TO_OTG, LANG_IPODUI_REMOVE_FROM_OTG,
     LANG_IPODUI_BROWSE_ALBUM, LANG_IPODUI_BROWSE_ARTIST,
     LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK,
-    LANG_CANCEL_0, LANG_IPODUI_SORT_BY,
+    LANG_CANCEL_0, LANG_IPODUI_SORT_BY, LANG_IPODUI_PLAY_NEXT,
+    LANG_IPODUI_PLAY_LAST, LANG_IPODUI_UP_NEXT, LANG_IPODUI_COVER_FLOW,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
     "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
+    "next", "last", "upnext", "flow",
+};
+/* the rows, top to bottom */
+static const unsigned char item_order[UI_HOLD_ITEMS] = {
+    UI_HOLD_UP_NEXT, UI_HOLD_NEXT, UI_HOLD_LAST, UI_HOLD_FLOW,
+    UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
+    UI_HOLD_BROWSE_ARTIST, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
+    UI_HOLD_SORT, UI_HOLD_CANCEL,
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
-                                        "music" };
+                                        "music", "playlist" };
 
 static short art_wait_lang(enum artcache_build_wait wait)
 {
@@ -167,6 +180,9 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
             break;
         case UI_HOLD_MUSIC:
             m |= BIT(UI_HOLD_REBUILD) | BIT(UI_HOLD_BUILD_ART);
+            break;
+        case UI_HOLD_PLAYLIST:
+            m |= BIT(UI_HOLD_SORT) | (a->idx >= 0 ? BIT(UI_HOLD_FLOW) : 0);
             break;
     }
     if (a->spoken || a->tc_idx <= 0)
@@ -237,6 +253,8 @@ static int *sort_by(int sort, const short **names, int *n)
         LANG_IPODUI_ORDER_ALBUM, LANG_IPODUI_ORDER_YEAR };
     static const short shows[LIB_SHOW_ORDERS] = {
         LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_NEWEST };
+    static const short lists[UI_PL_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_SMART_NEWEST };
 
     switch (sort)
     {
@@ -248,6 +266,10 @@ static int *sort_by(int sort, const short **names, int *n)
             *names = shows;
             *n = LIB_SHOW_ORDERS;
             return &global_settings.ipodui_show_order;
+        case UI_SORT_PLAYLISTS:
+            *names = lists;
+            *n = UI_PL_ORDERS;
+            return &global_settings.ipodui_pl_order;
         default:
             *names = albums;
             *n = LIB_ALBUM_ORDERS;
@@ -309,10 +331,17 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     if ((a.view > 0 && a.idx >= 0 && lib_row_unplayable(a.view, a.idx))
         || (seeks && TAGCACHE_UI_UNPLAYABLE(flag)))
         m &= ~BIT(UI_HOLD_ADD_OTG);
+    if (ui_queue_can_add())
+    {
+        if (a.ctx == UI_HOLD_NP)
+            m |= BIT(UI_HOLD_UP_NEXT);
+        else if ((m & BIT(UI_HOLD_ADD_OTG)) && !a.spoken)
+            m |= BIT(UI_HOLD_NEXT)
+                 | (ui_queue_has_end() ? BIT(UI_HOLD_LAST) : 0);
+    }
     for (i = 0; i < UI_HOLD_ITEMS; i++)
-        if ((m & BIT(i)) && i != UI_HOLD_CANCEL)
-            h->item[n++] = i;
-    h->item[n++] = UI_HOLD_CANCEL;      /* always there, always last */
+        if (m & BIT(item_order[i]))
+            h->item[n++] = item_order[i];       /* Cancel: always, last */
     h->tc_idx = a.tc_idx;
     h->db_gen = a.db_gen;
     h->view = a.view;
@@ -545,6 +574,20 @@ static enum ui_result hold_act(struct hold *h)
                 rc = otg_add_row(h->view, h->idx);
             ui_otg_changed();
             break;
+        case UI_HOLD_NEXT:
+        case UI_HOLD_LAST:
+            rc = ui_queue_add(h->view, h->idx, it == UI_HOLD_NEXT);
+            break;
+        case UI_HOLD_UP_NEXT:
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();                   /* h is gone: Now Playing is on top */
+            ui_push(&ui_upnext_screen, NULL);
+            return UI_HANDLED;
+        case UI_HOLD_FLOW:
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();
+            ui_pl_flow_open();
+            return UI_HANDLED;
         case UI_HOLD_REMOVE_OTG:
             rc = otg_remove(h->otg_pos);
             ui_otg_changed();
@@ -563,6 +606,8 @@ static enum ui_result hold_act(struct hold *h)
             lib_set_album_order(global_settings.ipodui_album_order);
             lib_set_song_order(global_settings.ipodui_song_order);
             lib_set_show_order(global_settings.ipodui_show_order);
+            if (h->sort == UI_SORT_PLAYLISTS)
+                ui_pl_changed();
             fe_settings_save();
             ui_invalidate(UI_DIRTY_BODY);
             return UI_HANDLED;

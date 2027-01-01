@@ -178,6 +178,8 @@ ipodui/qscroll.c
 ipodui/screens/browse.c
 ipodui/screens/audiobooks.c
 ipodui/screens/mixes.c
+ipodui/screens/upnext.c
+ipodui/screens/control.c
 ipodui/screens/smart.c
 ipodui/screens/historylist.c
 ipodui/screens/coverflow.c

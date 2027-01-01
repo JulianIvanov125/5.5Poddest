@@ -123,6 +123,9 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_night_vol,
     &global_settings.ipodui_format,
     &global_settings.ipodui_half_stars,
+    &global_settings.ipodui_pl_order,
+    &global_settings.ipodui_wheel,
+    &global_settings.ipodui_batt_pct,
     &global_settings.ipodui_wide,
     &global_settings.ipodui_tape,
     /* P12 Screen Lock (lock_core.h, review M12): Reset forgets its

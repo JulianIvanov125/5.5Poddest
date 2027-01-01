@@ -30825,3 +30825,156 @@
     ipodui: "Midden: iPod gebruiken"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_NEXT
+  desc: iPod UI shell, hold menu: the song or album after the one that plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Speel als volgende"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Speel als volgende"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_LAST
+  desc: iPod UI shell, hold menu: the song or album at the end of the queue
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Last"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Speel als laatste"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Speel als laatste"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT
+  desc: iPod UI shell, the songs that follow (title, and a row in Now Playing's hold menu)
+  user: core
+  <source>
+    *: none
+    ipodui: "Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Volgende"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Volgende"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT_NONE
+  desc: iPod UI shell, Up Next: no song follows
+  user: core
+  <source>
+    *: none
+    ipodui: "Nothing Is Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geen volgende nummers"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geen volgende nummers"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BATT_PCT
+  desc: iPod UI shell, Settings, Appearance: the number in the battery
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery Percentage"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Batterij in %"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Batterij in %"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WHEEL
+  desc: iPod UI shell, Settings: how far the wheel turns for a row
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel Sensitivity"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Klikwiel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Klikwiel"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTROL
+  desc: iPod UI shell, the Control Center's title
+  user: core
+  <source>
+    *: none
+    ipodui: "Control Center"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Bedieningspaneel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Bedieningspaneel"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MORE
+  desc: iPod UI shell, Control Center: the tile that opens the Quick Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "More"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Meer"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Meer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_VOLUME
+  desc: iPod UI shell, Control Center: the volume
+  user: core
+  <source>
+    *: none
+    ipodui: "Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Volume"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Volume"
+  </voice>
+</phrase>

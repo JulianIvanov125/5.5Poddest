@@ -475,6 +475,33 @@ static void act_half(void)
     changed();
 }
 
+static void act_batt_pct(void)
+{
+    global_settings.ipodui_batt_pct = !global_settings.ipodui_batt_pct;
+    ui_invalidate(UI_DIRTY_HEADER);
+    changed();
+}
+
+static const short wheel_lang[UI_WHEEL_LEVELS] = {
+    LANG_IPODUI_AP_WIDTH_LOW, LANG_IPODUI_AP_WIDTH_MEDIUM,
+    LANG_IPODUI_AP_WIDTH_HIGH };
+
+static int wheel_value(void)
+{
+    return global_settings.ipodui_wheel;
+}
+
+static void wheel_set(int i)
+{
+    global_settings.ipodui_wheel = i;
+}
+
+static const char *wheel_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(wheel_lang[i]);
+}
+
 static int cover_lang(void)
 {
     return global_settings.ipodui_cover_colours ? LANG_ON : LANG_OFF;
@@ -829,6 +856,8 @@ static const struct set_tile
     t_wide     = { LANG_IPODUI_WIDE, PANELART_SPEAKER, cap_wide },
     t_tape     = { LANG_IPODUI_TAPE, PANELART_SPEAKER, cap_tape },
     t_half     = { LANG_IPODUI_HALF_STARS, PANELART_SUN, cap_format },
+    t_batt     = { LANG_IPODUI_BATT_PCT, PANELART_SUN, cap_format },
+    t_wheel    = { LANG_IPODUI_WHEEL, PANELART_CLICKER, cap_format },
     t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
     t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
     t_mono     = { LANG_IPODUI_MONO, PANELART_SPEAKER, cap_mono },
@@ -862,6 +891,9 @@ static void bl_set(int i)
 static const struct set_choice c_backlight = {
     LANG_BACKLIGHT, &t_backl, BL_COUNT, bl_index, bl_set, bl_label };
 
+static const struct set_choice c_wheel = {
+    LANG_IPODUI_WHEEL, &t_wheel, UI_WHEEL_LEVELS, wheel_value, wheel_set,
+    wheel_label };
 static const struct set_choice c_cf = {
     LANG_IPODUI_CROSSFEED, &t_cf, ARRAYLEN(cf_levels), cf_value, cf_set, cf_label };
 static const struct set_choice c_wide = {
@@ -1248,9 +1280,10 @@ static struct ui_menu_item look_items[] = {
     ROW(&ui_menu_screen, &night_menu, NULL, t_night),
     VALUE(act_format, t_format),
     VALUE(act_half, t_half),
+    VALUE(act_batt_pct, t_batt),
 };
 
-static char look_value[4][48];
+static char look_value[5][48];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1276,6 +1309,10 @@ static void look_refresh(void)
              str(LANG_IPODUI_HALF_STARS), UI_VALUE_SEP,
              str(global_settings.ipodui_half_stars ? LANG_ON : LANG_OFF));
     look_items[5].label = look_value[3];
+    snprintf(look_value[4], sizeof(look_value[4]), "%s%c%s",
+             str(LANG_IPODUI_BATT_PCT), UI_VALUE_SEP,
+             str(global_settings.ipodui_batt_pct ? LANG_ON : LANG_OFF));
+    look_items[6].label = look_value[4];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */
@@ -1335,6 +1372,7 @@ static struct ui_menu_item items[] = {
     VALUE(act_sort, t_sort),
     ROW(&ui_menu_screen, &look_menu, NULL, t_look),
     ROW(&ui_menu_screen, &fx_menu, NULL, t_effects),
+    ROW(&choice_screen, &c_wheel, NULL, t_wheel),
     ROW(&ui_language_screen, NULL, NULL, t_language),
     ROW(&ui_legal_screen, NULL, NULL, t_legal),
     ROW(&ui_restart_screen, NULL, NULL, t_restart),
@@ -1352,7 +1390,7 @@ static const short item_lang[ARRAYLEN(items)] = {
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
     LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_IPODUI_EFFECTS,
-    LANG_LANGUAGE, LANG_IPODUI_LEGAL, LANG_IPODUI_NEWSW_RESTART,
+    LANG_IPODUI_WHEEL, LANG_LANGUAGE, LANG_IPODUI_LEGAL, LANG_IPODUI_NEWSW_RESTART,
     LANG_IPODUI_RESET_SETTINGS,
 };
 
@@ -1457,6 +1495,28 @@ static void quick_refresh(void)
     }
 }
 
+/* -- the rows the Control Center shows as tiles (control.c) -- */
+
+const char *ui_quick_row(enum ui_quick row, const char **value)
+{
+    *value = quick_rows[row].value ? str(quick_rows[row].value()) : NULL;
+    return str(quick_rows[row].name);
+}
+
+void ui_quick_act(enum ui_quick row)
+{
+    if (quick_items[row].action)
+        quick_items[row].action();
+    else if (quick_items[row].target)
+        ui_push(quick_items[row].target, quick_items[row].arg);
+}
+
+void ui_quick_list(void)
+{
+    quick_refresh();
+    ui_push(&ui_menu_screen, &quick_menu);
+}
+
 /* Not over a screen that has the whole player to itself, nor over itself */
 void ui_quick_open(const struct ui_screen *s)
 {
@@ -1464,6 +1524,7 @@ void ui_quick_open(const struct ui_screen *s)
         "video", "lock", "lockset", "vlimit", "alarm-ring", "sdk", "game",
         "sys-charging", "sys-update", "devloader", "reset", "legal",
         "moderr", "newsw", "restart", "brightness",
+        "control",
     };
     unsigned i;
 
@@ -1473,8 +1534,7 @@ void ui_quick_open(const struct ui_screen *s)
     if (s->title && s->title == quick_menu.title)
         return;
     UPDATE_TRACE("quick settings over %s", s->ops->name);
-    quick_refresh();
-    ui_push(&ui_menu_screen, &quick_menu);
+    ui_push(&ui_control_screen, NULL);
 }
 
 void ui_settings_init(void)

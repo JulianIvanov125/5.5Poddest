@@ -35,10 +35,13 @@
 
 enum ui_hold_item { UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
                     UI_HOLD_BROWSE_ARTIST, UI_HOLD_REBUILD,
-                    UI_HOLD_BUILD_ART, UI_HOLD_CANCEL, UI_HOLD_SORT, UI_HOLD_ITEMS };
+                    UI_HOLD_BUILD_ART, UI_HOLD_CANCEL, UI_HOLD_SORT,
+                    UI_HOLD_NEXT, UI_HOLD_LAST, UI_HOLD_UP_NEXT,
+                    UI_HOLD_FLOW, UI_HOLD_ITEMS };
 enum ui_hold_ctx  { UI_HOLD_NP, UI_HOLD_SONG, UI_HOLD_GROUP, UI_HOLD_IN_OTG,
-                    UI_HOLD_MUSIC };
-enum ui_hold_sort { UI_SORT_NONE, UI_SORT_ALBUMS, UI_SORT_SONGS, UI_SORT_SHOWS };
+                    UI_HOLD_MUSIC, UI_HOLD_PLAYLIST };
+enum ui_hold_sort { UI_SORT_NONE, UI_SORT_ALBUMS, UI_SORT_SONGS, UI_SORT_SHOWS,
+                    UI_SORT_PLAYLISTS };
 struct ui_hold_arg {                     /* copied by enter() */
     enum ui_hold_ctx ctx;
     long tc_idx;                         /* 1-based, 0 = none (identity) */
@@ -52,7 +55,8 @@ struct ui_hold_arg {                     /* copied by enter() */
 /* Pure bitmask of (1u << enum ui_hold_item) (⚠️ H1): songs and Now
  * Playing get Add + Browse Album + Browse Artist + Cancel; group rows Add
  * + Cancel; rows inside On-The-Go Remove + Browse Album + Browse Artist +
- * Cancel. Drops BROWSE_* when spoken (Rev 1 L-6) or tc_idx is 0. */
+ * Cancel; a playlist's row Album Flow + Sort By + Cancel. enter() adds
+ * Play Next, Play Last and Up Next while music plays. Drops BROWSE_* when spoken (Rev 1 L-6) or tc_idx is 0. */
 unsigned ui_hold_items(const struct ui_hold_arg *a);
 /* holdmenu.c enter() sets a swallow flag: the SELECT release of the hold
  * that opened it is dropped (Rev 1 L-6).

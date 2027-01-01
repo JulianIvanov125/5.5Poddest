@@ -1,0 +1,43 @@
+# Synchronised lyrics with the time of every word: the words sung are black.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-lyrics-words.script
+# needs: music
+# needs: np
+# golden: skip
+
+wait 3000
+repeat off
+wait_db 30000
+art_wait 60000
+mkdir /NPTest
+copy ../../build/np-fixtures/lyr23.mp3 /NPTest/lyr23.mp3
+copy ../../tests/fixtures/np/words.lrc /NPTest/lyr23.lrc
+play_files /NPTest/lyr23.mp3
+wait 700
+key SELECT
+wait 500
+key MENU
+wait 500
+wheel +10           # "Now Playing"
+wait 300
+key SELECT
+wait 400
+key SELECT
+wait 200
+key SELECT
+wait 200
+key SELECT
+wait 200
+key SELECT
+wait 200
+key SELECT
+wait 200
+key SELECT          # Lyrics
+wait 700
+shot a
+wait 1500
+shot b
+wait 2500
+shot c
+wait 2500
+shot d
+quit

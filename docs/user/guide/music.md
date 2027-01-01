@@ -56,6 +56,8 @@ The times of the lines come from the lyrics saved in the song, if they are in th
 2. in a folder named **Lyrics** at the top level of the player, as `Artist - Title.lrc`;
 3. in the same folder, as `Title.lrc`.
 
+If a line also has the time of each word (`<01:23.45>word`), the words turn black one by one as they are sung.
+
 Songs synced with a computer get random file names, so use the **Lyrics** folder for them. In the file's name, write `_` for `* / : < > ? \ |` and `'` for `"`.
 
 If you leave a menu untouched while music plays, Now Playing comes back on its own after a short while. Press **Menu** to return to where you were.
@@ -79,6 +81,15 @@ Rate songs on Now Playing as described above. Ratings are saved on the player an
 
 Songs synced with iTunes, Finder or the Music app keep the same stars, half ones too, on both sides: the computer's are taken after each sync, and yours are left for the computer to read at the next one. If a song was rated on both since the last sync, the player's stars stay. The computer's stars are read while nothing is playing.
 
+## Up Next
+
+While music plays, hold **Select** on a song, an album, an artist or a genre in a list:
+
+- **Play Next** puts it after the song that plays; then the music goes on as before.
+- **Play Last** puts it at the end. It isn't there while **Shuffle Songs** plays, which has no end.
+
+To see what follows, hold **Select** in **Now Playing** and choose **Up Next**. Press **Select** on a song of the list to go to it.
+
 ## Sorting albums
 
 In **Albums**, hold **Select** on any album and press **Select** on **Sort By** until it says what you want, then press **Menu**: **Title**, **Artist** (each artist's albums by year) or **Year**. An artist's own albums are by year too, unless the choice is Title. **Album Flow** has the same order. **Songs** can be by **Title**, **Artist**, **Album** or **Year** in the same way, and plays on in that order; the shows in **Podcasts** by **Title** or with the **Newest Episode** first.
@@ -97,7 +108,7 @@ Playlists that iTunes, Finder or the Music app synced to the player are there to
 
 Each playlist shows the cover of its first song and the number of its songs. To give it a picture of its own, put a BMP of 55 × 55 pixels, 24 bits, into the **Playlists** folder, named like the playlist: `Road trip.bmp`. In the name of a synced playlist, write `%3A` for a colon and `%3F` for a question mark.
 
-Hold **Select** on a playlist for **Album Flow** over your playlists: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.
+Hold **Select** on a playlist for its menu. **Sort By** puts the playlists by **Title** or the **Newest** first (by the date of their files). **Album Flow** shows your playlists side by side: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.
 
 To fall asleep to music, choose **Extras › Alarms › Sleep Timer**. Its last row, **End of Song**, pauses when the song that plays ends; for an audiobook it is **End of Chapter**. The iPod sleeps a minute later.
 

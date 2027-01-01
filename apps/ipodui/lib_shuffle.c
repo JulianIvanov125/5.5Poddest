@@ -652,6 +652,18 @@ bool lib_shuffle_active(void)
     return playlist_get_current()->created_tick == src_tick;
 }
 
+/* Songs went into the queue from outside (Play Next), its control file
+ * synced: the record must say so many, or the next boot takes the queue for
+ * one cut off mid-refill and begins a new lap. */
+void lib_shuffle_queue_grew(void)
+{
+    if (rec.source == LIB_SHUF_SRC_NONE || boot_check || ses.on
+        || playlist_get_current()->created_tick != src_tick)
+        return;                 /* a refill under way writes it at its end */
+    rec.queued = (uint32_t)playlist_amount();
+    rec_write();
+}
+
 int lib_shuffle_lap_pos(int after)
 {
     rec_load();

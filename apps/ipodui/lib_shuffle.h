@@ -226,6 +226,8 @@ void lib_shuffle_track_changed(void);
  * tagcache_retrieve() or a yield). Ticks to the next check, or
  * TIMEOUT_BLOCK. */
 int  lib_shuffle_idle(void);
+/* Play Next put songs into the queue (upnext.c) */
+void lib_shuffle_queue_grew(void);
 /* A power-off or a sleep entry: a chunked refill still open ends now,
  * so the record matches the queue (no restart lap at the next boot).
  * UI thread. */

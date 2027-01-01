@@ -798,6 +798,9 @@ struct user_settings
     int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
     int  ipodui_wide;           /* Effects > Surround, enum wide_level */
     int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
+    int ipodui_pl_order;        /* UI_PL_BY_*: screens/screens.h */
+    int ipodui_wheel;           /* UI_WHEEL_*: ipodui/input.h */
+    bool ipodui_batt_pct;       /* the number in the header's battery */
     bool ipodui_half_stars;     /* the wheel rates by half stars */
     bool ipodui_night_warm;     /* ... in amber */
     bool ipodui_format;         /* Now Playing says AAC 256 kbps */

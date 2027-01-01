@@ -150,18 +150,43 @@ void  ui_row_text(const char *text, int x, int h, unsigned fg);
 /* playlists.c: the .m3u / .m3u8 files directly under /Playlists and the
  * synced iTunes playlists (itdbname.h, files of ours in UI_PL_ITDIR), read
  * once (two opendirs), names packed into names[] (at most 'bytes'), their
- * offsets in off[] (at most 'max'), sorted case-insensitively. Returns
+ * offsets in off[] (at most 'max'), sorted case-insensitively, or
+ * the newest file first if 'when' (room for 'max') is given. Returns
  * the count. ui_pl_play() replaces the playlist with one of them (a name
  * from that list) and shows Now Playing; false if empty or unreadable. */
 #define UI_PL_DIR "/Playlists"
 #define UI_PL_ITDIR ROCKBOX_DIR "/itpl"
 /* the name to show for a file name of that list */
 void  ui_pl_label(const char *file, char *buf, size_t len);
-int   ui_pl_read_dir(short *off, char *names, int max, int bytes);
+int   ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
+                     int bytes);
+enum { UI_PL_BY_TITLE, UI_PL_BY_NEWEST, UI_PL_ORDERS };  /* ipodui_pl_order */
+/* Album Flow over the open Playlists list, at its row */
+void  ui_pl_flow_open(void);
 bool  ui_pl_play(const char *name);
 /* /Playlists changed (On-The-Go Save): the Playlists screen re-reads it
  * when it next draws in full. No I/O here. */
 void  ui_pl_changed(void);
+
+/* control.c: the Control Center, SELECT and MENU together (ui_quick_open()),
+ * and the rows of the Quick Menu it shows (settings.c, in quick_rows[]'s
+ * order) */
+extern const struct ui_screen_ops ui_control_screen;
+enum ui_quick { UI_QUICK_BRIGHTNESS, UI_QUICK_SHUFFLE, UI_QUICK_REPEAT,
+                UI_QUICK_NIGHT, UI_QUICK_THEME, UI_QUICK_EQ };
+const char *ui_quick_row(enum ui_quick row, const char **value);
+void ui_quick_act(enum ui_quick row);
+void ui_quick_list(void);
+
+/* upnext.c: the songs that follow, and what the hold menu puts there.
+ * ui_queue_can_add(): music plays (not a book); ui_queue_has_end(): not
+ * Shuffle Songs, which goes on for ever. ui_queue_add(): the songs of row
+ * 'idx' of a library view after the one that plays, or at the end; 0 if
+ * any went in. */
+extern const struct ui_screen_ops ui_upnext_screen;
+bool ui_queue_can_add(void);
+bool ui_queue_has_end(void);
+int  ui_queue_add(int view, int idx, bool next);
 
 /* otglist.c: the On-The-Go store changed under the On-The-Go list (the
  * hold menu's Add or Remove): an open list reopens its view when it

@@ -117,7 +117,10 @@ int main(void)
         b[len] = '\0';
         CHECK(sync);
         CHECK_EQ(off, -250);
-        CHECK(!strcmp(b, "[00:01.50]one two\n[00:03.00]three\n[00:05]\n"
+#define T300 "\x01\x80\x82\xac"
+#define T340 "\x01\x80\x82\xd4"
+        CHECK(!strcmp(b, "[00:01.50]one two\n[00:03.00]" T300 "thr" T340
+                         "ee\n[00:05]\n"
                          "[Verse: x] y\n[00:07.123][01:00:50]four\n"));
         /* 28 px: "one two" takes two screen lines */
         n = lines(b, 28, st, 64);
@@ -130,6 +133,25 @@ int main(void)
         CHECK_EQ(next, 3000);
         n = lines(b, 300, st, 64);
         CHECK_EQ(np_lyrics_at(b, len, st, n, 4999, &next), 1);
+        CHECK(line_is(b, st, n, 1, "thr" T340 "ee"));
+        {   /* the words sung, and the text without their times */
+            char w[16];
+            int f, e, k;
+
+            np_lyrics_line(b, len, st, n, 1, &f, &e);
+            CHECK_EQ(np_lyrics_copy(b, f, e, w, sizeof(w)), 5);
+            CHECK(!strcmp(w, "three"));
+            CHECK_EQ(np_lyrics_copy(b, f, e, w, 3), 2);
+            k = np_lyrics_words(b, len, st, n, 1, 3000, &next);
+            CHECK_EQ(next, 3400);
+            CHECK_EQ(np_lyrics_copy(b, f, k, w, sizeof(w)), 3);
+            k = np_lyrics_words(b, len, st, n, 1, 3400, &next);
+            CHECK_EQ(next, -1);
+            CHECK_EQ(k, st[2]);
+            /* a line without them is sung whole */
+            CHECK_EQ(np_lyrics_words(b, len, st, n, 0, 0, &next), st[1]);
+            CHECK_EQ(next, -1);
+        }
         CHECK_EQ(np_lyrics_at(b, len, st, n, 6000, &next), 2);  /* a pause */
         CHECK_EQ(next, 7123);
         CHECK_EQ(np_lyrics_at(b, len, st, n, 7123, &next), 4);

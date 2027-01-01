@@ -24,7 +24,23 @@
  ****************************************************************************/
 /* Pure C on purpose: no Rockbox headers (host-tested by tests/npscreen/). */
 #include <stdbool.h>
+#include <stddef.h>
 #include "np_lyrics.h"
+
+/* A word's time in the text: 0x01, then its 10 ms units, 7 bits a byte with
+ * the top bit set (never a break, a space or a tag). Its length at p, or 0. */
+static int mark(const char *t, int p, int len, long *ms)
+{
+    const unsigned char *u = (const unsigned char *)t + p;
+
+    if (p + NP_LYR_MARK > len || u[0] != 1
+        || !(u[1] & u[2] & u[3] & 0x80))
+        return 0;
+    if (ms)
+        *ms = (((long)(u[1] & 0x7f) << 14) | ((u[2] & 0x7f) << 7)
+               | (u[3] & 0x7f)) * 10;
+    return NP_LYR_MARK;
+}
 
 static bool is_break(char c)
 {
@@ -133,6 +149,11 @@ int np_lyrics_wrap(const char *text, int len, const struct np_lyr_font *f,
                             && text[i + 1] == '\n') ? 2 : 1);
                 break;
             }
+            if ((cl = mark(text, i, len, NULL)))
+            {
+                i += cl;
+                continue;
+            }
             cp = utf8_cp(u + i, len - i, &cl);
             cw = f->advance(f->ctx, cp);
             if (w + cw > f->width && i > b && text[i] != ' ')
@@ -167,8 +188,16 @@ void np_lyrics_line(const char *text, int len, const uint16_t *starts,
         t = len;
     if (para_start(text, s))
         s = skip_tags(text, s, t);
-    while (t > s && (is_break(text[t - 1]) || text[t - 1] == ' '))
-        t--;
+    while (t > s)
+        if (is_break(text[t - 1]) || text[t - 1] == ' ')
+            t--;
+        else if (t - s >= NP_LYR_MARK
+                 && mark(text, t - NP_LYR_MARK, t, NULL))
+            t -= NP_LYR_MARK;
+        else
+            break;
+    while (s < t && (text[s] == ' ' || mark(text, s, t, NULL)))
+        s += text[s] == ' ' ? 1 : NP_LYR_MARK;
     *b = s;
     *e = t;
 }
@@ -277,7 +306,14 @@ int np_lyrics_prepare(char *text, int len, bool *synced, long *offset)
         {
             n = text[p] == '<' ? time_tag(text, p, end, '<', '>', &ms) : 0;
             if (n)
+            {                       /* shorter than any tag */
                 p += n;
+                ms = ms / 10 < 0x1fffff ? ms / 10 : 0x1fffff;
+                text[out++] = 1;
+                text[out++] = (char)(0x80 | (ms >> 14));
+                text[out++] = (char)(0x80 | ((ms >> 7) & 0x7f));
+                text[out++] = (char)(0x80 | (ms & 0x7f));
+            }
             else
                 text[out++] = text[p++];
         }
@@ -314,6 +350,36 @@ int np_lyrics_at(const char *text, int len, const uint16_t *starts, int n,
         }
     }
     return best;
+}
+
+int np_lyrics_words(const char *text, int len, const uint16_t *starts, int n,
+                    int i, long ms, long *next)
+{
+    int end = np_lyrics_para_end(text, starts, n, i), p, k;
+    long t;
+
+    *next = -1;
+    end = end < n ? starts[end] : len;
+    for (p = i >= 0 && i < n ? starts[i] : end; p < end; p += k ? k : 1)
+        if ((k = mark(text, p, end, &t)) && t > ms)
+        {
+            *next = t;
+            return p;
+        }
+    return end;
+}
+
+int np_lyrics_copy(const char *text, int b, int e, char *buf, int size)
+{
+    int n = 0, k;
+
+    while (b < e && n < size - 1)
+        if ((k = mark(text, b, e, NULL)))
+            b += k;
+        else
+            buf[n++] = text[b++];
+    buf[n] = '\0';
+    return n;
 }
 
 int np_lyrics_para_end(const char *text, const uint16_t *starts, int n,

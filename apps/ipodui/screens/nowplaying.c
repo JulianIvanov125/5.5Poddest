@@ -352,6 +352,7 @@ struct np_scr {
     bool lyr_sync;
     int  lyr_cur;               /* the first line of the one sung, or -1 */
     bool lyr_sung;              /* ... and it has words (no pause) */
+    int  lyr_word;              /* its words before this byte are sung */
     int  lyr_px;                /* the page's scroll now, in pixels */
     int  lyr_top_set;           /* the top set here: another is the wheel's */
     long lyr_offset;            /* the file's own, ms */
@@ -2063,6 +2064,10 @@ static bool lyrics_load(struct np_mem *m)
                                        lyr_ms(sc), &next);
             top = np_lyrics_follow_top(text, len, starts, sc->lyr_lines,
                                        sc->lyr_cur, &sc->lyr_sung);
+            if (sc->lyr_cur >= 0)
+                sc->lyr_word = np_lyrics_words(text, len, starts,
+                                   sc->lyr_lines, sc->lyr_cur, lyr_ms(sc),
+                                   &next);
             sc->lyr_px = np_lyrics_y(text, len, starts, sc->lyr_lines, top,
                                      sc->lyr_lh, LYR_BIG_GAP);
         }
@@ -2169,13 +2174,22 @@ static bool lyrics_big(struct np_mem *m, struct frame_buffer_t *fb)
                 continue;           /* a pause takes no room */
             if (y + sc->lyr_lh > 0)
             {
-                if (e - b > (int)sizeof(buf) - 1)
-                    e = b + sizeof(buf) - 1;
-                memcpy(buf, text + b, e - b);
-                buf[e - b] = '\0';
-                lcd_set_foreground(i >= sc->lyr_cur && i < end
-                                   ? C_TITLE : C_LYR_DIM);
-                lcd_putsxy(LYR_BIG_X, y, (const unsigned char *)buf);
+                int x = LYR_BIG_X, w;
+                int to = i >= sc->lyr_cur && i < end
+                         ? MIN(MAX(sc->lyr_word, b), e) : b;
+
+                if (np_lyrics_copy(text, b, to, buf, sizeof(buf)))
+                {
+                    lcd_set_foreground(C_TITLE);
+                    lcd_putsxy(x, y, (const unsigned char *)buf);
+                    lcd_getstringsize((const unsigned char *)buf, &w, NULL);
+                    x += w;
+                }
+                if (np_lyrics_copy(text, to, e, buf, sizeof(buf)))
+                {
+                    lcd_set_foreground(C_LYR_DIM);
+                    lcd_putsxy(x, y, (const unsigned char *)buf);
+                }
             }
             y += sc->lyr_lh;
             if (np_lyrics_para_end(text, starts, n, i) == i + 1)
@@ -2320,8 +2334,8 @@ static int lyrics_follow(struct np_mem *m, bool *drew)
     struct np_scr *sc = m->sc;
     bool kept, sung = false;
     char *strip = ui_strip_claim(UI_STRIP_OWNER_NP, &kept);
-    int cur, to, d, wait = TIMEOUT_BLOCK;
-    long ms = lyr_ms(sc), next;
+    int cur, to, d, word = 0, wait = TIMEOUT_BLOCK;
+    long ms = lyr_ms(sc), next, next_word;
 
     if (strip && kept)
     {
@@ -2331,6 +2345,13 @@ static int lyrics_follow(struct np_mem *m, bool *drew)
 
         cur = np_lyrics_at(text, sc->lyr_len, starts, n, ms, &next);
         top = np_lyrics_follow_top(text, sc->lyr_len, starts, n, cur, &sung);
+        if (cur >= 0)
+        {
+            word = np_lyrics_words(text, sc->lyr_len, starts, n, cur, ms,
+                                   &next_word);
+            if (next_word >= 0 && (next < 0 || next_word < next))
+                next = next_word;
+        }
         if (m->st->lyrics_top != sc->lyr_top_set)
             sc->lyr_hold = current_tick + LYR_HOLD;
         else if (!TIME_BEFORE(current_tick, sc->lyr_hold))
@@ -2351,7 +2372,7 @@ static int lyrics_follow(struct np_mem *m, bool *drew)
     }
 
     d = to - sc->lyr_px;
-    if (d || cur != sc->lyr_cur)
+    if (d || cur != sc->lyr_cur || word != sc->lyr_word)
     {
         /* a third of the way each frame; a far jump (a seek) at once */
         if (d > LCD_HEIGHT || d < -LCD_HEIGHT)
@@ -2360,6 +2381,7 @@ static int lyrics_follow(struct np_mem *m, bool *drew)
             sc->lyr_px += d > 0 ? (d + 2) / 3 : (d - 2) / 3;
         sc->lyr_cur = cur;
         sc->lyr_sung = sung;
+        sc->lyr_word = word;
         boost(true);
         lyrics_big(m, NULL);
         boost(false);

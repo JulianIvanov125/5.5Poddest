@@ -30643,3 +30643,156 @@
     ipodui: "Центр: користуватися iPod"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_NEXT
+  desc: iPod UI shell, hold menu: the song or album after the one that plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Грати наступною"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Грати наступною"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PLAY_LAST
+  desc: iPod UI shell, hold menu: the song or album at the end of the queue
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Last"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Грати останньою"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Грати останньою"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT
+  desc: iPod UI shell, the songs that follow (title, and a row in Now Playing's hold menu)
+  user: core
+  <source>
+    *: none
+    ipodui: "Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Далі"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Далі"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_UP_NEXT_NONE
+  desc: iPod UI shell, Up Next: no song follows
+  user: core
+  <source>
+    *: none
+    ipodui: "Nothing Is Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Далі нічого немає"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Далі нічого немає"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BATT_PCT
+  desc: iPod UI shell, Settings, Appearance: the number in the battery
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery Percentage"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Заряд у %"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Заряд у %"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WHEEL
+  desc: iPod UI shell, Settings: how far the wheel turns for a row
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel Sensitivity"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Коліщатко"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Коліщатко"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTROL
+  desc: iPod UI shell, the Control Center's title
+  user: core
+  <source>
+    *: none
+    ipodui: "Control Center"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Центр керування"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Центр керування"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MORE
+  desc: iPod UI shell, Control Center: the tile that opens the Quick Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "More"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ще"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ще"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_VOLUME
+  desc: iPod UI shell, Control Center: the volume
+  user: core
+  <source>
+    *: none
+    ipodui: "Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Гучність"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Гучність"
+  </voice>
+</phrase>
