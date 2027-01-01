@@ -359,7 +359,8 @@ static void draw_tile(int i, bool on, bool change, int plus)
         }
         row = plus;
     }
-    name = row < 0 ? str(LANG_IPODUI_MORE) : ui_quick_row(row, &value);
+    name = row < 0 ? (const char *)str(LANG_IPODUI_MORE)
+                   : ui_quick_row(row, &value);
     if (change)
     {
         arrows(x, y, w, h);
