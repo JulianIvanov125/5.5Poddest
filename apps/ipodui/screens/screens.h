@@ -63,6 +63,8 @@ extern const struct ui_screen_ops ui_photogrid_screen;
 extern const struct ui_screen_ops ui_photo_screen;
 bool ui_photos_any(void);       /* some were synced (remembered) */
 void ui_photos_forget(void);    /* a computer had the disk */
+bool ui_photos_pane_part(void); /* reads a part of the menu panel's picture
+                                   into RAM; true while there is more */
 /* Smart playlists (smart.c); arg: the playlist's number + 1 as a pointer,
  * or NULL for a new one */
 extern const struct ui_screen_ops ui_smart_screen;

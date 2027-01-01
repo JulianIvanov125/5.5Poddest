@@ -65,6 +65,8 @@
 
 /* -- the index ------------------------------------------------------------- */
 
+static void pane_forget(void);
+
 #define WINDOW      8192                /* of the database, at a time */
 
 struct reader {
@@ -196,6 +198,7 @@ static int index_get(struct pdb_head *h)
     remove(INDEX_FILE);
     if (rename(INDEX_TMP, INDEX_FILE) < 0)
         return -1;
+    pane_forget();                      /* another first photo */
     return index_open(h);
 }
 
@@ -244,6 +247,7 @@ bool ui_photos_any(void)
 void ui_photos_forget(void)
 {
     any = -1;
+    pane_forget();
 }
 
 /* -- the albums ------------------------------------------------------------ */
@@ -778,35 +782,83 @@ const struct ui_screen_ops ui_photo_screen = {
 
 /* -- the main menu's panel ------------------------------------------------- */
 
-/* The middle of the first photo; the sun's tile until the index is made,
- * and while music plays from a sleeping disk */
+/* The middle of the first photo, kept in RAM: read at every arrival on the
+ * row (a hundred and twenty reads of two lines) it held the menu for a
+ * quarter of a second, and after a sleep till the card had its power. */
+#define PANE_PART   48                  /* lines a call: 30,720 B */
+
+static fb_data pane[UI_PANEL_W * UI_PANEL_H];
+static short pane_rows;                 /* read so far; -1: no photo */
+static int pane_file;
+static uint32_t pane_at;
+
+static void pane_forget(void)
+{
+    pane_rows = 0;
+}
+
+bool ui_photos_pane_part(void)
+{
+    /* whole sectors into a cache line's alignment: by DMA */
+    static fb_data part[PANE_PART * PDB_FULL_W] __attribute__((aligned(16)));
+    int fd, n, y;
+
+    if (pane_rows < 0 || pane_rows >= UI_PANEL_H)
+        return false;
+    if (pane_rows == 0)
+    {
+        struct pdb_photo ph;
+        struct pdb_head h;
+        bool ok;
+
+        fd = index_open(&h);
+        ok = fd >= 0 && h.photos > 0 && index_photos(fd, &h, 0, &ph, 1);
+        if (fd >= 0)
+            close(fd);
+        if (!ok)
+        {
+            pane_rows = -1;
+            return false;
+        }
+        pane_file = ph.full_file;
+        pane_at = ph.full;
+    }
+    n = MIN(PANE_PART, UI_PANEL_H - pane_rows);
+    fd = pictures_open(PDB_FULL, pane_file,
+                       pane_at + pane_rows * PDB_FULL_W * sizeof(fb_data));
+    if (fd < 0 || read(fd, part, n * PDB_FULL_W * sizeof(fb_data))
+                  != (ssize_t)(n * PDB_FULL_W * sizeof(fb_data)))
+        n = -1;
+    if (fd >= 0)
+        close(fd);
+    if (n < 0)
+    {
+        pane_rows = -1;
+        return false;
+    }
+    for (y = 0; y < n; y++)
+        memcpy(pane + (pane_rows + y) * UI_PANEL_W,
+               part + y * PDB_FULL_W + (PDB_FULL_W - UI_PANEL_W) / 2,
+               UI_PANEL_W * sizeof(fb_data));
+    pane_rows += n;
+    UPDATE_TRACE("photos pane rows=%d", pane_rows);
+    return pane_rows < UI_PANEL_H;
+}
+
+/* The sun's tile until the index is made, and while music plays from a
+ * sleeping disk */
 static int panel_draw(const struct ui_panel *p, const void *arg, long phase)
 {
-    fb_data px[2 * PDB_FULL_W];
-    struct pdb_photo ph;
-    struct pdb_head h;
-    int fd = -1, y = 0;
-
     (void)arg; (void)phase;
     if (!(audio_status() & AUDIO_STATUS_PLAY) || storage_disk_is_active())
-        fd = index_open(&h);
-    if (fd >= 0)
-    {
-        bool ok = h.photos > 0 && index_photos(fd, &h, 0, &ph, 1);
-
-        close(fd);
-        fd = ok ? pictures_open(PDB_FULL, ph.full_file, ph.full) : -1;
-    }
-    if (fd >= 0)
+        while (ui_photos_pane_part())
+            ;
+    if (pane_rows >= UI_PANEL_H)
     {
         lcd_set_viewport(p->vp);
-        for (; y < UI_PANEL_H && read(fd, px, sizeof(px)) == sizeof(px);
-             y += 2)
-            lcd_bitmap_part(px, (PDB_FULL_W - UI_PANEL_W) / 2, 0,
-                            PDB_FULL_W, 0, y, UI_PANEL_W, 2);
-        close(fd);
+        lcd_bitmap(pane, 0, 0, UI_PANEL_W, UI_PANEL_H);
     }
-    if (y < UI_PANEL_H)
+    else
         ui_panel_draw_tile(p, str(LANG_IPODUI_PHOTOS), PANELART_SUN, NULL);
     return TIMEOUT_BLOCK;
 }

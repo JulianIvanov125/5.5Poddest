@@ -60,6 +60,7 @@
 #include "stor_pwr.h"
 #endif
 #include "backlight.h"
+#include "button.h"
 #include "core_alloc.h"
 #include "logf.h"
 #include "panic.h"
@@ -75,6 +76,7 @@
 #include "ipodui/libfile.h"
 #include "ipodui/drift_pick.h"
 #include "ipodui/screens/panels.h"
+#include "ipodui/screens/screens.h"
 #include "ipodui/uilog.h"
 #include "ipodui/material.h"
 #include "ipodui/np_playback.h"
@@ -223,6 +225,8 @@ static struct {
     bool fresh;                     /* its slideshow owes another cover */
     long fresh_at;                  /* ... once the wheel rested till then */
     bool fresh_read;                /* ... and drift_tick() may read it */
+    bool fade_owed;                 /* a new cover in the slot: its fade
+                                       (the upload) begins next pass */
     bool np_sharp_wait;             /* np-sharp: the stand-in is up, its
                                        panel queued (artcache_npcover_queue()) */
     int np_sharp_seq;               /* artcache_npcover_seq() then */
@@ -1457,6 +1461,7 @@ static int drift_draw_set(const struct ui_panel *p, long phase, int set)
     int x, y;
 
     lcd_set_viewport(p->vp);
+    pv.fade_owed = false;           /* drawn here, no fade */
     if (pv.fresh && fresh_draw(set))
         phase = pv.phase.ticks;
 #ifdef HAVE_BCMFW_VIDEO
@@ -2378,6 +2383,8 @@ static bool panel_reads(void)
 
     if (pv.want_leaf)
         return false;
+    if (ops == &ui_preview_photos)
+        return ata_disk_isssd() && storage_ok() && ui_photos_pane_part();
     if (ops == &ui_preview_drift)
         set = ARTCACHE_PSET_MUSIC;
     else if (ops == &ui_preview_drift_books)
@@ -2478,6 +2485,11 @@ static int drift_tick(long phase, long now)
     }
     if (pv.df_k)
         return drift_fade_step(now);
+    if (pv.fade_owed)
+    {
+        pv.fade_owed = false;
+        return drift_begin_fade(&pos, now, "strip");
+    }
 
     in.cycle = pos.cycle;
     in.shown_cycle = pv.shown_cycle;
@@ -2542,7 +2554,8 @@ static int drift_tick(long phase, long now)
                 if (pv.cover < 0)
                     pv.cover = 0;   /* only a starting point for the pick */
                 ui_strip_put();
-                return drift_begin_fade(&pos, now, "strip");
+                pv.fade_owed = true;    /* the copy was enough for now */
+                return 1;
             }
             ui_strip_put();
             hold_begin(&pos);       /* lost after all: hold this cycle */
@@ -2899,7 +2912,7 @@ static int hl_start(void)
          * it arrives by the same fade */
         pv.anim_due = current_tick + NAV_PANEL_XFADE_TICKS;
     }
-    return hl_step();
+    return 1;                       /* the first frame: the next pass */
 }
 
 /* -- the scheduler API -------------------------------------------------- */
@@ -3183,6 +3196,10 @@ int ui_panel_tick(void)
 {
     int wake;
 
+    /* the list first: with the wheel's next step in the queue a cover's
+     * part, its upload or a fade's frame can wait for the pass after */
+    if (button_queue_count() > 0)
+        return 1;
     card_asked = false;
     wake = panel_tick();
     return card_asked && (wake < 0 || wake > HZ / 10) ? HZ / 10 : wake;
@@ -3206,6 +3223,12 @@ static int panel_tick(void)
     if (due == 0)
         ui_anim_begin();            /* the settle, the picture, the fade */
 #ifdef HAVE_DRIFT_JOBS
+    if (due == 0 && !pv.hl_k && dj_owned())
+    {
+        drift_settle();             /* a pass of its own: the whole panel */
+        if (!dj_owned())
+            return 1;
+    }
     /* (an arrival on the BCM reads nothing of the framebuffer) */
     if ((pv.hl_k && !pv.np_arrive) || due == 0)
 #else

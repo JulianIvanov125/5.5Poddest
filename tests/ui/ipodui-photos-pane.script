@@ -1,0 +1,42 @@
+# The Photos row's picture in the main menu's panel: read once, a part a
+# pass, and from RAM at every later arrival on the row (it was read anew
+# each time, two lines a read, and held the menu for a quarter of a second)
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-photos-pane.script
+# needs: library
+# needs: photos
+# golden: skip
+# drift: live
+# timeout: 120
+# logbetween: open first photos index photos=45
+# logbetween: first away photos pane rows=48
+# logbetween: first away photos pane rows=240
+# logbetween: first away panel arrive owner=photos
+# logbetween: again end panel arrive owner=photos
+# logbetween: again end no photos pane rows
+wait 1000
+wait_db 30000
+art_wait 100000
+battery 100
+wait 1500
+ab_mark open
+wheel +2 200
+wait 800
+key SELECT
+wait 1500
+reboot
+wait 3000
+battery 100
+wait 1500
+ab_mark first
+wheel +2 200
+wait 1500
+shot a_first
+ab_mark away
+wheel +1
+wait 1200
+ab_mark again
+wheel -1
+wait 1200
+shot b_again
+ab_mark end
+quit
