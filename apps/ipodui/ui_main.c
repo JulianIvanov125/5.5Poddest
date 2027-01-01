@@ -1743,8 +1743,8 @@ void ipodui_main(void)
 /* -- what a slow pass of the loop below spent its time on (the log) ------ */
 
 enum { PM_INPUT, PM_SERVICE, PM_SCREEN, PM_PANEL, PM_N };
-#define PASS_SLOW   (HZ * 8 / 100)  /* seen as a hitch */
-#define PASS_LINES  60              /* a boot: the log is small */
+#define PASS_SLOW   (HZ * 5 / 100)  /* seen as a hitch */
+#define PASS_LINES  90              /* a boot: the log is small */
 
 static long pass_at, pass_ticks[PM_N];
 static unsigned long pass_reads, pass_pio;
