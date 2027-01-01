@@ -4,7 +4,7 @@
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-control-tiles.script
 # golden: skip
 # log: control tile 0 row=6
-# log: control tile 0 row=9
+# log: control tile 0 row=14
 # log: control tile 1 row=6
 
 wait 3000
@@ -23,13 +23,13 @@ key SELECT
 wait 500
 hold SELECT 1000
 wait 400
-wheel -1            # back to its own, and on round the end: Clicker
+wheel -1            # back to its own, and on round the end: Battery Percentage
 wait 300
 wheel -1
 wait 300
 key MENU            # done too; the screen stays
 wait 500
-shot d_clicker
+shot d_battery
 wheel +1            # Repeat's tile
 wait 300
 hold SELECT 1000

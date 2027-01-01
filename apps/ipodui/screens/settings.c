@@ -1561,7 +1561,24 @@ static struct ui_menu_item quick_items[] = {
 #endif
     ROW(&choice_screen, &c_backlight, NULL, t_backl),
     VALUE(act_clicker, t_clicker),
+    /* append only: a tile is saved as its row, and 15 is the last */
+    ROW(&choice_screen, &c_accent, NULL, t_accent),
+    VALUE(act_cover, t_cover),
+    VALUE(act_sound_check, t_sound),
+    VALUE(act_mono, t_mono),
+    VALUE(act_batt_pct, t_batt),
 };
+_Static_assert(ARRAYLEN(quick_items) <= 15, "a tile's row has 4 bits");
+
+static int mono_lang(void)
+{
+    return mono_on() ? LANG_ON : LANG_OFF;
+}
+
+static int batt_pct_lang(void)
+{
+    return global_settings.ipodui_batt_pct ? LANG_ON : LANG_OFF;
+}
 
 static const struct {
     short name;
@@ -1579,6 +1596,11 @@ static const struct {
 #endif
     { LANG_BACKLIGHT, NULL },
     { LANG_IPODUI_CLICKER, clicker_lang },
+    { LANG_IPODUI_ACCENT, NULL },
+    { LANG_IPODUI_COVER_COLOURS, cover_lang },
+    { LANG_IPODUI_SOUND_CHECK, sound_check_lang },
+    { LANG_IPODUI_MONO, mono_lang },
+    { LANG_IPODUI_BATT_PCT, batt_pct_lang },
 };
 
 static char quick_label[ARRAYLEN(quick_items)][VALUE_LEN];

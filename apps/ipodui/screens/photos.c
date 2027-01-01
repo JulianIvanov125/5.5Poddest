@@ -252,7 +252,8 @@ static int ph_at;                       /* the photo of it seen last */
 
 static const char *album_name(const struct pdb_album *a)
 {
-    return a->name[0] ? a->name : str(LANG_IPODUI_ALL_PHOTOS);
+    return a->name[0] ? a->name
+                      : (const char *)str(LANG_IPODUI_ALL_PHOTOS);
 }
 
 static const char *al_label(int row, void *data, char *buf, size_t len)
