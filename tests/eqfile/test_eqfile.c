@@ -137,6 +137,38 @@ int main(void)
     eqten_parse(buf, g);
     for (i = 0; i < EQ_NUM_BANDS; i++)
         CHECK(g[i] == -EQTEN_MAX, "band %d %d of '%s'", i, g[i], buf);
+    {
+        struct eqten_at at, oct;
+        char text[EQTEN_AT_LEN];
+        signed char up[EQ_NUM_BANDS] = { 0, 0, 0, 0, 6, 6 };
+        int n;
+
+        eqten_at_octaves(&oct);
+        eqten_at_parse("", &at);
+        CHECK(!memcmp(&at, &oct, sizeof(at)), "empty: octaves%s", "");
+        eqten_at_parse("32 7 30 14 125 14 250 14 500 14 1000 14 2000 14 "
+                       "4000 14 8000 14 16000 7", &at);
+        CHECK(!memcmp(&at, &oct, sizeof(at)), "falling: octaves%s", "");
+        CHECK(eqten_precut(up, &oct) == 60, "octaves' precut %d",
+              eqten_precut(up, &oct));
+        at = oct;
+        for (n = 0; n < 40; n++)
+            at.hz[4] = eqten_hz_step(&at, 4, 1);
+        CHECK(at.hz[4] == 900, "500 up to %d", at.hz[4]);
+        CHECK(eqten_precut(up, &at) == 120, "moved together: precut %d",
+              eqten_precut(up, &at));
+        for (n = 0; n < 80; n++)
+            at.hz[4] = eqten_hz_step(&at, 4, -1);
+        CHECK(at.hz[4] == 280, "down to %d", at.hz[4]);
+        for (n = 0; n < EQ_NUM_BANDS; n++)
+        {
+            at.hz[n] = 20000 - EQ_NUM_BANDS + n;
+            at.q[n] = EQTEN_Q_MAX;
+        }
+        eqten_at_format(&at, text, sizeof(text));
+        eqten_at_parse(text, &oct);
+        CHECK(!memcmp(&at, &oct, sizeof(at)), "longest kept: '%s'", text);
+    }
     eqten_parse("3 -4 99 x 5", g);
     CHECK(g[0] == 3 && g[1] == -4 && g[2] == EQTEN_MAX && !g[3] && !g[4],
           "%d %d %d %d %d", g[0], g[1], g[2], g[3], g[4]);

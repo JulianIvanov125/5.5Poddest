@@ -57,8 +57,9 @@ void ui_eq_custom_select(int slot);
 #define EQ_FILE             27
 #define EQ_FILES_DIR        "/EQ"
 /* its gains, whole dB; set() plays them at once and doesn't save */
-void ui_eq_ten_get(signed char *gain);
-void ui_eq_ten_set(const signed char *gain);
+struct eqten_at;
+void ui_eq_ten_get(signed char *gain, struct eqten_at *at);
+void ui_eq_ten_set(const signed char *gain, const struct eqten_at *at);
 int  ui_eqten_open(void);
 /* "Custom 1" .. "Custom 3" (LANG_IPODUI_EQ_CUSTOM_1..3) */
 const char *ui_eq_custom_name(int slot);

@@ -30456,3 +30456,190 @@
     ipodui: "Вініл"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_RESTART_BODY
+  desc: iPod UI shell, Settings, Restart: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Your music and settings stay, and the song keeps its place."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Музика й налаштування залишаться, пісня запам'ятає місце."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Музика й налаштування залишаться, пісня запам'ятає місце."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_RESTART
+  desc: iPod UI shell, Settings, Restart: the panel's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Start the iPod again."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Запустити iPod заново."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Запустити iPod заново."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ALBUM
+  desc: iPod UI shell, Sort By: by album
+  user: core
+  <source>
+    *: none
+    ipodui: "Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Альбом"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Альбом"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_NEWEST
+  desc: iPod UI shell, Podcasts, Sort By: the newest episode first
+  user: core
+  <source>
+    *: none
+    ipodui: "Newest Episode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Новий випуск"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Новий випуск"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQED_CAP_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: a band's width, above its value
+  user: core
+  <source>
+    *: none
+    ipodui: "Width"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ширина"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ширина"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_LEVEL
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: level   Select: frequency   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Колесо: рівень   Центр: частота   Menu: назад"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Колесо: рівень   Центр: частота   Menu: назад"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_FREQ
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: frequency   Select: width   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Колесо: частота   Центр: ширина   Menu: назад"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Колесо: частота   Центр: ширина   Menu: назад"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: width   Select: done   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Колесо: ширина   Центр: готово   Menu: назад"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Колесо: ширина   Центр: готово   Menu: назад"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_ASK_ELSE
+  desc: iPod UI shell, USB, Connect As: under the time left
+  user: core
+  <source>
+    *: none
+    ipodui: "If nothing is chosen, it only charges."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Без вибору лише заряджається."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Без вибору лише заряджається."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_MENU
+  desc: iPod UI shell, USB, only charging: what Menu does
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu: connect to the computer"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menu: підключити до комп'ютера"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menu: підключити до комп'ютера"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_SELECT
+  desc: iPod UI shell, USB, only charging: what the centre button does
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: use the iPod"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Центр: користуватися iPod"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Центр: користуватися iPod"
+  </voice>
+</phrase>

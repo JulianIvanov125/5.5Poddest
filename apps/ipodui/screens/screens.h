@@ -106,6 +106,7 @@ extern const struct ui_screen_ops ui_book_page_screen;
 extern const struct ui_screen_ops ui_search_screen, ui_otg_screen,
     ui_checklist_screen, ui_datetime_menu_screen, ui_brightness_screen,
     ui_legal_screen, ui_reset_screen, ui_language_screen, ui_eq_screen,
+    ui_restart_screen,   /* newsw.c: Settings > Restart */
     ui_newsw_screen;     /* newsw.c: #68, pushed by ui_bootfile_changed() */
 
 /* #286 (screens/noplay.c): SELECT on a greyed row (the library's

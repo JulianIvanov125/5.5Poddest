@@ -776,6 +776,7 @@ struct user_settings
     /* ipodui_eq_preset 26, the 10 Bands EQ, and 27, the file in /EQ of
      * that name (ipodui/eqfile_core.h) */
     unsigned char ipodui_eq_ten[48];
+    unsigned char ipodui_eq_ten_at[96];
     unsigned char ipodui_eq_file[64];
     /* About page 3 (hidden; set in config.cfg; an empty one is hidden) */
     unsigned char ipodui_serial[17];
@@ -790,6 +791,8 @@ struct user_settings
     int ipodui_accent;
     bool ipodui_cover_colours;
     int ipodui_album_order;     /* enum lib_album_order (ipodui/library.h) */
+    int ipodui_song_order;      /* enum lib_song_order */
+    int ipodui_show_order;      /* enum lib_show_order */
     int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
     int  ipodui_wide;           /* Effects > Surround, enum wide_level */
     int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */

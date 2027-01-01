@@ -224,6 +224,16 @@ void lib_set_book_order(int order);
 enum lib_album_order { LIB_ALBUMS_BY_TITLE, LIB_ALBUMS_BY_ARTIST,
                        LIB_ALBUMS_BY_YEAR, LIB_ALBUM_ORDERS };
 void lib_set_album_order(int order);
+/* The same for the whole Songs list (ipodui_song_order) and the list of
+ * shows in Podcasts (ipodui_show_order: by the newest episode's file). An
+ * artist's songs by album, a show's episodes by date, whatever these say. */
+enum lib_song_order { LIB_SONGS_BY_TITLE, LIB_SONGS_BY_ARTIST,
+                      LIB_SONGS_BY_ALBUM, LIB_SONGS_BY_YEAR,
+                      LIB_SONG_ORDERS };
+enum lib_show_order { LIB_SHOWS_BY_TITLE, LIB_SHOWS_BY_NEWEST,
+                      LIB_SHOW_ORDERS };
+void lib_set_song_order(int order);
+void lib_set_show_order(int order);
 /* #67 (Phase 8b §3.2, owner 2026-10-11): the last-played book is row 0
  * of the unfiltered LIB_AUDIOBOOKS view, whatever the order; the other
  * rows keep it. The book comes from ab_store_pin_key() (RAM only); the

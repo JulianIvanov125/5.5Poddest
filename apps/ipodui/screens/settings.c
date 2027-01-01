@@ -756,6 +756,7 @@ CAPTION(sc, sc_label(sc_value(), buf, len))
 CAPTION(speed, sp_label(sp_index(), buf, len))
 #endif
 CAPTION(legal, str(LANG_IPODUI_CAP_LEGAL))
+CAPTION(restart, str(LANG_IPODUI_CAP_RESTART))
 CAPTION(reset, str(LANG_IPODUI_CAP_RESET))
 
 static const char *cap_backlight(char *buf, size_t len)
@@ -836,6 +837,7 @@ static const struct set_tile
 #endif
     t_language = { LANG_LANGUAGE, UI_TILE_WORDS, NULL },
     t_legal    = { LANG_IPODUI_LEGAL, UI_TILE_LOGO, cap_legal },
+    t_restart  = { LANG_IPODUI_NEWSW_RESTART, PANELART_RESET, cap_restart },
     t_reset    = { LANG_IPODUI_RESET_SETTINGS, PANELART_RESET, cap_reset };
 
 /* -- Backlight: a split value list ------------------------------------------ */
@@ -1335,6 +1337,7 @@ static struct ui_menu_item items[] = {
     ROW(&ui_menu_screen, &fx_menu, NULL, t_effects),
     ROW(&ui_language_screen, NULL, NULL, t_language),
     ROW(&ui_legal_screen, NULL, NULL, t_legal),
+    ROW(&ui_restart_screen, NULL, NULL, t_restart),
     ROW(&ui_reset_screen, NULL, NULL, t_reset),
 };
 
@@ -1349,7 +1352,8 @@ static const short item_lang[ARRAYLEN(items)] = {
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
     LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_IPODUI_EFFECTS,
-    LANG_LANGUAGE, LANG_IPODUI_LEGAL, LANG_IPODUI_RESET_SETTINGS,
+    LANG_LANGUAGE, LANG_IPODUI_LEGAL, LANG_IPODUI_NEWSW_RESTART,
+    LANG_IPODUI_RESET_SETTINGS,
 };
 
 /* the rows with an inline value, and its LANG id now */
@@ -1459,7 +1463,7 @@ void ui_quick_open(const struct ui_screen *s)
     static const char *const no[] = {
         "video", "lock", "lockset", "vlimit", "alarm-ring", "sdk", "game",
         "sys-charging", "sys-update", "devloader", "reset", "legal",
-        "moderr", "newsw", "brightness",
+        "moderr", "newsw", "restart", "brightness",
     };
     unsigned i;
 
@@ -1490,4 +1494,6 @@ void ui_settings_init(void)
     /* the saved Sort By, before any books list opens (#59) */
     lib_set_book_order(global_settings.ipodui_ab_sort);
     lib_set_album_order(global_settings.ipodui_album_order);
+    lib_set_song_order(global_settings.ipodui_song_order);
+    lib_set_show_order(global_settings.ipodui_show_order);
 }

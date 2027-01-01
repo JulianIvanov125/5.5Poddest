@@ -30,6 +30,7 @@ Choose **Settings** on the main menu. For the ones you change most, press **Sele
 | **Effects** | **Crossfeed** gives each ear a little of the other channel, which softens hard stereo on headphones. **Mono Audio** plays both channels in each ear. **Sound Check** evens out the volume by song, or by album, which keeps the difference between an album's own loud and quiet songs. **Song Speed** plays music from 50% to 200%; the pitch goes with it, as on a turntable. **Surround** makes the stereo wider and further away, and leaves voices in the middle as they are. **Analog Sound** plays music as from a **Cassette**, a studio **Reel**, a **Worn Tape** or **Vinyl**, with their warmth, slight wobble and quiet noise. Both make the sound a little quieter, and take some battery while they are on. |
 | **Language** | Choose the language. |
 | **Legal** | Reads the licence notice again. |
+| **Restart** | Starts the player again, after asking. Your music and settings stay. |
 | **Reset Settings** | Puts every setting back to how it started. Your music is not touched. |
 
 On a fresh set of settings, **Backlight** is 10 seconds and **Clicker** is on. These defaults apply only until you change them; settings you already have are not altered by an update.
@@ -44,7 +45,7 @@ Sliding the **Hold** switch on locks the buttons.
 
 ## Ten bands, and EQ files for headphones
 
-**Settings › EQ › 10 Bands** has a slider for each octave from 32 Hz to 16 kHz. The wheel picks one, **Select** takes it, and the wheel then sets its level. **Play** compares with the EQ off, and holding **Select** sets all of them to 0. You hear a change after a moment, when the sound already prepared has played.
+**Settings › EQ › 10 Bands** has a slider for each octave from 32 Hz to 16 kHz. The wheel picks one, **Select** takes it, and the wheel then sets its level; press **Select** again to set its frequency, and again for its width (a higher Q is narrower). **Menu** goes back to choosing a slider. **Play** compares with the EQ off, and holding **Select** puts all of them back to 0 and to their octaves. You hear a change after a moment, when the sound already prepared has played.
 
 To use an EQ made for your headphones, make a folder named `EQ` on the iPod's disk and copy the file into it. [AutoEq](https://autoeq.app) has them for many models: choose **EqualizerAPO ParametricEq** there. The file then shows at the end of **Settings › EQ** under its name. Files need a name ending in `.txt`, at most 63 bytes long, and the first 48 are listed.
 

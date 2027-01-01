@@ -944,6 +944,12 @@ static bool track_rows(const struct browse *b)
                && b->f.album != LIB_ANY);
 }
 
+static bool whole_list(const struct browse *b)
+{
+    return b->f.artist == LIB_ANY && b->f.album == LIB_ANY
+           && b->f.genre == LIB_ANY && b->f.composer == LIB_ANY;
+}
+
 /* Hold SELECT on library row i: the hold menu (P11). */
 static void open_hold(const struct browse *b, int i)
 {
@@ -957,7 +963,10 @@ static void open_hold(const struct browse *b, int i)
     a.tc_idx = (a.ctx == UI_HOLD_SONG && id >= 0) ? id + 1 : 0;
     a.db_gen = ui_hold_db_gen();
     a.spoken = b->cat == LIB_AUDIOBOOKS || b->cat == LIB_PODCASTS;
-    a.sort = b->cat == LIB_ALBUMS;
+    a.sort = b->cat == LIB_ALBUMS ? UI_SORT_ALBUMS
+             : !whole_list(b) ? UI_SORT_NONE
+             : b->cat == LIB_SONGS ? UI_SORT_SONGS
+             : b->cat == LIB_PODCASTS ? UI_SORT_SHOWS : UI_SORT_NONE;
     ui_hold_push(&a);
 }
 

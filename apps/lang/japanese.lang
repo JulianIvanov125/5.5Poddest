@@ -30030,3 +30030,190 @@
     ipodui: "レコード"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_RESTART_BODY
+  desc: iPod UI shell, Settings, Restart: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Your music and settings stay, and the song keeps its place."
+  </source>
+  <dest>
+    *: none
+    ipodui: "音楽と設定はそのままです。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "音楽と設定はそのままです。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_RESTART
+  desc: iPod UI shell, Settings, Restart: the panel's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Start the iPod again."
+  </source>
+  <dest>
+    *: none
+    ipodui: "iPodを再起動します。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "iPodを再起動します。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ALBUM
+  desc: iPod UI shell, Sort By: by album
+  user: core
+  <source>
+    *: none
+    ipodui: "Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アルバム"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アルバム"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_NEWEST
+  desc: iPod UI shell, Podcasts, Sort By: the newest episode first
+  user: core
+  <source>
+    *: none
+    ipodui: "Newest Episode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "新しいエピソード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "新しいエピソード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQED_CAP_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: a band's width, above its value
+  user: core
+  <source>
+    *: none
+    ipodui: "Width"
+  </source>
+  <dest>
+    *: none
+    ipodui: "幅"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "幅"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_LEVEL
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: level   Select: frequency   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイール：レベル　選択：周波数　Menu：戻る"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイール：レベル　選択：周波数　Menu：戻る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_FREQ
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: frequency   Select: width   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイール：周波数　選択：幅　Menu：戻る"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイール：周波数　選択：幅　Menu：戻る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: width   Select: done   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイール：幅　選択：完了　Menu：戻る"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイール：幅　選択：完了　Menu：戻る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_ASK_ELSE
+  desc: iPod UI shell, USB, Connect As: under the time left
+  user: core
+  <source>
+    *: none
+    ipodui: "If nothing is chosen, it only charges."
+  </source>
+  <dest>
+    *: none
+    ipodui: "選ばなければ充電だけします。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "選ばなければ充電だけします。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_MENU
+  desc: iPod UI shell, USB, only charging: what Menu does
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu: connect to the computer"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menu：コンピュータに接続"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menu：コンピュータに接続"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_SELECT
+  desc: iPod UI shell, USB, only charging: what the centre button does
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: use the iPod"
+  </source>
+  <dest>
+    *: none
+    ipodui: "選択：iPodを使う"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "選択：iPodを使う"
+  </voice>
+</phrase>

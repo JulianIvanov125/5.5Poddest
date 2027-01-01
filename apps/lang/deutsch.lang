@@ -30683,3 +30683,190 @@
     ipodui: "Vinyl"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_RESTART_BODY
+  desc: iPod UI shell, Settings, Restart: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Your music and settings stay, and the song keeps its place."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Musik und Einstellungen bleiben, der Titel behält seine Stelle."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Musik und Einstellungen bleiben, der Titel behält seine Stelle."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_RESTART
+  desc: iPod UI shell, Settings, Restart: the panel's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Start the iPod again."
+  </source>
+  <dest>
+    *: none
+    ipodui: "iPod neu starten."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "iPod neu starten."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ALBUM
+  desc: iPod UI shell, Sort By: by album
+  user: core
+  <source>
+    *: none
+    ipodui: "Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Album"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Album"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_NEWEST
+  desc: iPod UI shell, Podcasts, Sort By: the newest episode first
+  user: core
+  <source>
+    *: none
+    ipodui: "Newest Episode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Neueste Folge"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Neueste Folge"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQED_CAP_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: a band's width, above its value
+  user: core
+  <source>
+    *: none
+    ipodui: "Width"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Breite"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Breite"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_LEVEL
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: level   Select: frequency   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Rad: Pegel   Mitte: Frequenz   Menu: zurück"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Rad: Pegel   Mitte: Frequenz   Menu: zurück"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_FREQ
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: frequency   Select: width   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Rad: Frequenz   Mitte: Breite   Menu: zurück"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Rad: Frequenz   Mitte: Breite   Menu: zurück"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: width   Select: done   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Rad: Breite   Mitte: fertig   Menu: zurück"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Rad: Breite   Mitte: fertig   Menu: zurück"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_ASK_ELSE
+  desc: iPod UI shell, USB, Connect As: under the time left
+  user: core
+  <source>
+    *: none
+    ipodui: "If nothing is chosen, it only charges."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ohne Auswahl wird nur geladen."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ohne Auswahl wird nur geladen."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_MENU
+  desc: iPod UI shell, USB, only charging: what Menu does
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu: connect to the computer"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menu: mit dem Computer verbinden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menu: mit dem Computer verbinden"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_SELECT
+  desc: iPod UI shell, USB, only charging: what the centre button does
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: use the iPod"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mitte: iPod benutzen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mitte: iPod benutzen"
+  </voice>
+</phrase>

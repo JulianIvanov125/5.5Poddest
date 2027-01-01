@@ -56,5 +56,22 @@ void eqfile_shown(const char *file, char *buf, int len);
 #define EQTEN_TEXT_LEN  48
 void eqten_parse(const char *text, signed char *gain);
 void eqten_format(const signed char *gain, char *buf, int len);
+/* Each band's frequency and width, as the text "32 7 64 14 ..." (Hz, Q x
+ * 10); empty or not a whole one: the octaves. Frequencies rise. */
+#define EQTEN_AT_LEN    96
+#define EQTEN_Q_MIN     3
+#define EQTEN_Q_MAX     60
+struct eqten_at {
+    unsigned short hz[EQ_NUM_BANDS];
+    unsigned char q[EQ_NUM_BANDS];
+};
+void eqten_at_octaves(struct eqten_at *at);
+void eqten_at_parse(const char *text, struct eqten_at *at);
+void eqten_at_format(const struct eqten_at *at, char *buf, int len);
+/* The next frequency (d: 1 up, -1 down) of band i, short of its neighbours */
+int eqten_hz_step(const struct eqten_at *at, int i, int d);
+/* 0.1 dB to take off first: the largest boost, and where bands were moved
+ * together or widened, what they add up to */
+int eqten_precut(const signed char *gain, const struct eqten_at *at);
 
 #endif /* IPODUI_EQFILE_CORE_H */

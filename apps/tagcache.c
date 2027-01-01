@@ -1819,6 +1819,19 @@ static void tc_boost_hold(bool on, const char *why)
 
 static volatile int tc_way_wanted;
 
+/* Somebody turns the wheel or presses a button: short slices then, also in
+ * a build that is "waited on" (the one after USB held the processor 100 ms
+ * at a time for its 13 to 22 s), and the walk leaves them half the time
+ * and the disk in between */
+#define TC_USER_TICKS   (3*HZ/2)
+#define TC_USER_SLICE   (HZ/50)
+#define TC_USER_WORK    (HZ/10)
+#define TC_USER_REST    (HZ/10)
+static bool tc_user_active(void)
+{
+    return artcache_input_age() < TC_USER_TICKS;
+}
+
 void tagcache_ui_give_way(bool on)
 {
     tc_way_wanted += on ? 1 : -1;
@@ -1832,7 +1845,18 @@ static long tc_way_ticks;       /* this walk's, for its log line */
 static void tc_give_way(void)
 {
     static bool spent;
+    static long work_from;
     long t0 = current_tick;
+
+    if (!tc_user_active())
+        work_from = t0;
+    else if (TIME_AFTER(t0, work_from + TC_USER_WORK)
+             && !ui_commit_cancel && !tagcache_usb_quiescing)
+    {
+        sleep(TC_USER_REST);
+        tc_way_ticks += current_tick - t0;
+        t0 = work_from = current_tick;
+    }
 
     if (!tc_way_wanted && !audio_starting())
     {
@@ -1870,7 +1894,12 @@ static bool do_timed_yield(void)
     if (TIME_AFTER(current_tick, wakeup_tick))
     {
         yield();
+#ifdef HAVE_IPOD_UI
+        wakeup_tick = current_tick + (tc_user_active() ? TC_USER_SLICE
+                                                       : tc_yield_ticks);
+#else
         wakeup_tick = current_tick + tc_yield_ticks;
+#endif
         return true;
     }
     return false;

@@ -81,7 +81,7 @@ Songs synced with iTunes, Finder or the Music app keep the same stars, half ones
 
 ## Sorting albums
 
-In **Albums**, hold **Select** on any album and press **Select** on **Sort By** until it says what you want, then press **Menu**: **Title**, **Artist** (each artist's albums by year) or **Year**. An artist's own albums are by year too, unless the choice is Title. **Album Flow** has the same order.
+In **Albums**, hold **Select** on any album and press **Select** on **Sort By** until it says what you want, then press **Menu**: **Title**, **Artist** (each artist's albums by year) or **Year**. An artist's own albums are by year too, unless the choice is Title. **Album Flow** has the same order. **Songs** can be by **Title**, **Artist**, **Album** or **Year** in the same way, and plays on in that order; the shows in **Podcasts** by **Title** or with the **Newest Episode** first.
 
 ## On-The-Go playlists
 

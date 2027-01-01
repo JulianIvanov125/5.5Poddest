@@ -1,0 +1,56 @@
+# Hold SELECT in Songs > Sort By: title, artist, album, year; the song played
+# and the next one follow the order
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-song-order.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: lib songs order=artist
+# log: lib songs order=album
+# log: lib songs order=year
+wait 4000
+wait_db 45000
+key SELECT          # Music
+wait 700
+wheel +3 300        # Songs
+wait 400
+shot a_music
+key SELECT
+wait 1200
+shot b_title
+key SELECT 1200     # the hold menu
+wait 700
+wheel +3 300
+wait 300
+shot c_hold
+key SELECT          # Artist
+wait 600
+key MENU
+wait 1500
+shot d_artist
+key SELECT 1200
+wait 700
+wheel +3 300
+wait 300
+key SELECT          # Album
+wait 600
+key MENU
+wait 1500
+shot e_album
+key SELECT
+wait 2500
+shot f_playing
+key RIGHT
+wait 2000
+shot g_next
+key MENU
+wait 1200
+key SELECT 1200
+wait 700
+wheel +3 300
+wait 300
+key SELECT          # Year
+wait 600
+key MENU
+wait 1500
+shot h_year
+quit

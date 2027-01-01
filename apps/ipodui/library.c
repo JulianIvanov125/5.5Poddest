@@ -418,6 +418,8 @@ static volatile int pre_files;
 static int8_t book_order = LIB_BOOKS_BY_TITLE;
 static int book_order_gen;
 static int8_t album_order = LIB_ALBUMS_BY_TITLE;    /* lib_set_album_order() */
+static int8_t song_order = LIB_SONGS_BY_TITLE;
+static int8_t show_order = LIB_SHOWS_BY_TITLE;
 static struct {
     int tc_gen, files;          /* what 'state' was found for */
     int8_t state;               /* 1 usable, -1 not (no file, old, torn) */
@@ -2668,10 +2670,36 @@ void lib_set_album_order(int order)
     book_order_gen++;           /* open lists reopen */
 }
 
-/* An album row while it is sorted; 'idx' is its row by title */
+void lib_set_song_order(int order)
+{
+    if (order < 0 || order >= LIB_SONG_ORDERS)
+        order = LIB_SONGS_BY_TITLE;
+    if (order == song_order)
+        return;
+    song_order = order;
+    book_order_gen++;
+}
+
+void lib_set_show_order(int order)
+{
+    if (order < 0 || order >= LIB_SHOW_ORDERS)
+        order = LIB_SHOWS_BY_TITLE;
+    if (order == show_order)
+        return;
+    show_order = order;
+    book_order_gen++;
+}
+
+/* A row while it is sorted; 'idx' is its row by title */
 struct asort {
     uint32_t k1, k2, year;
     int32_t  idx;
+};
+
+struct asort_by {
+    int  group;                 /* G_ARTIST, G_ALBUM: first; G_NONE: no */
+    bool songs;                 /* in an album: disc, track */
+    const int32_t *rows;
 };
 
 static uint32_t album_year(int32_t rep)
@@ -2681,54 +2709,85 @@ static uint32_t album_year(int32_t rep)
     return s && s[tag_year] > 0 ? (uint32_t)s[tag_year] : UINT32_MAX;
 }
 
-static bool album_before(const struct asort *a, const struct asort *b,
-                         const int32_t *rows)
+static int asort_labels(const struct asort_by *by, int group, int32_t a,
+                        int32_t b)
 {
+    struct tagcache_context *ctx = tagcache_context_active();
+    const char *la = label_of(ctx, group, a), *lb = label_of(ctx, group, b);
+
+    (void)by;
+    return la == lb ? 0 : cmp_labels(la, lb);
+}
+
+static bool album_before(const struct asort *a, const struct asort *b,
+                         const struct asort_by *by)
+{
+    int32_t ra = by->rows[a->idx], rb = by->rows[b->idx];
     int r;
 
     if (a->k1 != b->k1)
         return a->k1 < b->k1;
     if (a->k2 != b->k2)
         return a->k2 < b->k2;
-    if (rows)
+    if (by->group != G_NONE && (r = asort_labels(by, by->group, ra, rb)))
+        return r < 0;
+    if (a->year != b->year && by->group != G_ALBUM)
+        return a->year < b->year;
+    if (by->songs)
     {
-        struct tagcache_context *ctx = tagcache_context_active();
+        /* two albums of one name: by their artists */
+        int then = by->group == G_ALBUM ? G_ARTIST : G_ALBUM;
 
-        r = cmp_labels(label_of(ctx, G_ARTIST, rows[a->idx]),
-                       label_of(ctx, G_ARTIST, rows[b->idx]));
-        if (r)
+        if ((r = asort_labels(by, then, ra, rb)))
+            return r < 0;
+        if ((r = cmp_track_no(tagcache_context_active(), ra, rb)))
             return r < 0;
     }
-    if (a->year != b->year)
-        return a->year < b->year;
     return a->idx < b->idx;
 }
 
-static void album_sift(struct asort *a, int i, int n, const int32_t *rows)
+static void album_sift(struct asort *a, int i, int n,
+                       const struct asort_by *by)
 {
     struct asort t = a[i];
     int k;
 
     for (; (k = 2 * i + 1) < n; i = k)
     {
-        if (k + 1 < n && album_before(&a[k], &a[k + 1], rows))
+        if (k + 1 < n && album_before(&a[k], &a[k + 1], by))
             k++;
-        if (!album_before(&t, &a[k], rows))
+        if (!album_before(&t, &a[k], by))
             break;
         a[i] = a[k];
     }
     a[i] = t;
 }
 
-/* Puts album view h, in title order, into album_order: the rows with
- * their counts and keys. RAM only, no yield after the allocation. */
-static void albums_sort(int h, bool by_artist)
+/* an extra of 'size' bytes a row, put in the rows' new order */
+static void asort_ext(struct view *v, uint32_t off, const struct asort *a,
+                      void *tmp, size_t size)
+{
+    char *col = view_ext(v, off), *out = tmp;
+    int i;
+
+    if (!off)
+        return;
+    for (i = 0; i < v->count; i++)
+        memcpy(out + i * size, col + a[i].idx * size, size);
+    memcpy(col, out, v->count * size);
+}
+
+/* Puts view h, in title order, by 'group' (albums or songs: then by year),
+ * or by year, or by k1 as 'newest' has it (a row each). RAM only, no yield
+ * after the allocation. */
+static void rows_sort(int h, int group, const uint32_t *newest)
 {
     int gen = tagcache_ui_generation();
     int n = slots[h - 1].count, th, i;
+    struct asort_by by;
     struct view *v;
     struct asort *a;
-    uint32_t *out, *col;
+    void *tmp;
 
     if (n < 2)
         return;
@@ -2742,52 +2801,96 @@ static void albums_sort(int h, bool by_artist)
         return;
     }
     a = (struct asort *)get_view(th);
-    out = (uint32_t *)(a + n);
+    tmp = a + n;
+    by.group = group;
+    by.songs = v->cat == LIB_SONGS;
+    by.rows = v->rows;
     cpu_boost(true);
     for (i = 0; i < n; i++)
     {
-        a[i].k1 = a[i].k2 = 0;
-        if (by_artist)
-            key_prefix(label_of(tagcache_context_active(), G_ARTIST,
+        a[i].k1 = newest ? newest[i] : 0;
+        a[i].k2 = 0;
+        if (group != G_NONE)
+            key_prefix(label_of(tagcache_context_active(), group,
                                 v->rows[i]), &a[i].k1, &a[i].k2);
-        a[i].year = album_year(v->rows[i]);
+        a[i].year = newest ? 0 : album_year(v->rows[i]);
         a[i].idx = i;
     }
     for (i = n / 2 - 1; i >= 0; i--)
-        album_sift(a, i, n, by_artist ? v->rows : NULL);
+        album_sift(a, i, n, &by);
     for (i = n - 1; i > 0; i--)
     {
         struct asort t = a[0];
 
         a[0] = a[i];
         a[i] = t;
-        album_sift(a, 0, i, by_artist ? v->rows : NULL);
+        album_sift(a, 0, i, &by);
     }
     cpu_boost(false);
-    for (i = 0; i < n; i++)
-        out[i] = v->rows[a[i].idx];
-    memcpy(v->rows, out, (size_t)n * 4);
-    if (v->off_cnt)
-    {
-        col = view_ext(v, v->off_cnt);
-        for (i = 0; i < n; i++)
-            out[i] = col[a[i].idx];
-        memcpy(col, out, (size_t)n * 4);
-    }
-    if (v->off_key)
-    {
-        col = view_ext(v, v->off_key);
-        for (i = 0; i < n; i++)
+    asort_ext(v, offsetof(struct view, rows), a, tmp, sizeof(int32_t));
+    asort_ext(v, v->off_prog, a, tmp, sizeof(int16_t));
+    asort_ext(v, v->off_unpl, a, tmp, 1);
+    asort_ext(v, v->off_cnt, a, tmp, sizeof(uint32_t));
+    asort_ext(v, v->off_key, a, tmp, 2 * sizeof(uint32_t));
+    for (i = 0; i < n && v->live_row >= 0; i++)
+        if (a[i].idx == v->live_row)
         {
-            out[2 * i] = col[2 * a[i].idx];
-            out[2 * i + 1] = col[2 * a[i].idx + 1];
+            v->live_row = i;
+            break;
         }
-        memcpy(col, out, (size_t)n * 8);
-    }
-    v->by_author = by_artist;           /* the letters are the artists' */
-    v->by_year = !by_artist;
+    v->by_author = group == G_ARTIST ? 1 : group == G_ALBUM ? 2 : 0;
+    v->by_year = group == G_NONE;       /* no letters */
     slot_free(th);
-    UPDATE_TRACE("lib albums order=%s n=%d", by_artist ? "artist" : "year", n);
+    UPDATE_TRACE("lib %s order=%s n=%d", cat_names[v->cat],
+                 group == G_ARTIST ? "artist" : group == G_ALBUM ? "album"
+                 : newest ? "newest" : "year", n);
+}
+
+#define SHOWS_SORTED 256        /* more stay by title */
+/* The shows by their newest episodes: each one's list has it first */
+static void shows_sort(int h)
+{
+    static uint32_t when[SHOWS_SORTED];
+    int gen = tagcache_ui_generation(), i, n = slots[h - 1].count;
+    struct lib_filter f = LIB_FILTER_ANY;
+
+    if (n < 2 || n > SHOWS_SORTED)
+        return;
+    for (i = 0; i < n; i++)
+    {
+        const int32_t *s;
+        const char *src;
+        struct view *v = get_view(h);
+        int eh;
+
+        if (!v || gen != tagcache_ui_generation())
+            return;
+        f.album = v->rows[i];
+        eh = build(LIB_PODCASTS, &f, &src);
+        v = eh > 0 ? get_view(eh) : NULL;
+        s = v && v->count > 0 ? tagcache_ui_seeks(v->rows[0], NULL) : NULL;
+        when[i] = ~(s ? (uint32_t)s[tag_mtime] : 0);
+        if (eh > 0)
+            slot_free(eh);
+    }
+    rows_sort(h, G_NONE, when);
+}
+
+/* The order the listener chose for this list (lib_set_*_order()) */
+static void chosen_order(int h, int cat, const struct lib_filter *f)
+{
+    if (cat == LIB_ALBUMS && album_order != LIB_ALBUMS_BY_TITLE)
+        rows_sort(h, album_order == LIB_ALBUMS_BY_ARTIST
+                     && (!f || f->artist == LIB_ANY) ? G_ARTIST : G_NONE,
+                  NULL);
+    else if (cat == LIB_SONGS && unfiltered(f)
+             && song_order != LIB_SONGS_BY_TITLE)
+        rows_sort(h, song_order == LIB_SONGS_BY_ARTIST ? G_ARTIST
+                     : song_order == LIB_SONGS_BY_ALBUM ? G_ALBUM : G_NONE,
+                  NULL);
+    else if (cat == LIB_PODCASTS && unfiltered(f)
+             && show_order == LIB_SHOWS_BY_NEWEST)
+        shows_sort(h);
 }
 
 /* #230: the filter's kind for the device's open timing line */
@@ -2992,9 +3095,8 @@ static int lib_open_held(enum lib_cat cat, const struct lib_filter *f)
     else
 #endif
     h = build(cat, f, &src);
-    if (h > 0 && cat == LIB_ALBUMS && album_order != LIB_ALBUMS_BY_TITLE)
-        albums_sort(h, album_order == LIB_ALBUMS_BY_ARTIST
-                       && (!f || f->artist == LIB_ANY));
+    if (h > 0)
+        chosen_order(h, cat, f);
     tagcache_ui_give_way(false);
 #ifdef HAVE_BCMFW_VIDEO
     if (h > 0 && MOVIE_CAT(cat) && !unfiltered(f))
@@ -3394,9 +3496,10 @@ char lib_letter(int view, int idx)
         return 0;
     if (v->by_year)
         return 0;
-    if (v->by_author)           /* #59: the author's letter */
+    if (v->by_author)           /* #59: the author's letter; 2: the album's */
         return ui_sortletter(ui_sort_of(label_of(tagcache_context_active(),
-                                                 G_ARTIST, v->rows[idx])));
+                                                 v->by_author == 2 ? G_ALBUM
+                                                 : G_ARTIST, v->rows[idx])));
 #ifdef HAVE_BCMFW_VIDEO
     if (v->group == G_SEASON)
         return 0;               /* a few numbered rows: no letters */
@@ -4501,6 +4604,8 @@ int lib_queue_around(enum lib_around what, int idx)
     else if (what == LIB_AROUND_ORIGIN)
         f = org.f;
     h = build(LIB_SONGS, &f, &src);
+    if (h > 0)
+        chosen_order(h, LIB_SONGS, &f);
     v = h > 0 ? get_view(h) : NULL;
     for (i = 0; v && i < v->count; i++)
         if (v->rows[i] == idx)

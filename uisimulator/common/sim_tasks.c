@@ -301,24 +301,38 @@ long usb_ask_left(void)
            ask_end - current_tick : 0;
 }
 
+static bool ask_charge;
+
+bool usb_ask_charging(void)
+{
+    return ask_charge && is_usb_inserted;
+}
+
 void usb_ask_answer(int how)
 {
-#ifdef HAVE_USB_DAC
     if (how == USB_ASK_AGAIN)
     {
-        if (!dac_on)
+#ifdef HAVE_USB_DAC
+        if (!dac_on && !ask_charge)
             return;
         dac_on = false;
+#else
+        if (!ask_charge)
+            return;
+#endif
+        ask_charge = false;
         ask_open = true;
         ask_end = current_tick + USB_ASK_TICKS;
         button_queue_post(SYS_USB_ASK, 0);
         return;
     }
-#endif
     if (!ask_open)
         return;
     ask_open = false;
     DEBUGF("USB asked: %d.\n", how);
+    ask_charge = how == USB_ASK_CHARGE;
+    if (ask_charge)
+        return;
 #ifdef HAVE_USB_DAC
     if (how == USB_ASK_DAC)
     {

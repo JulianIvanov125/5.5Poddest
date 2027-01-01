@@ -195,3 +195,96 @@ void eqten_format(const signed char *gain, char *buf, int len)
     for (i = 0; i < EQ_NUM_BANDS && n < len; i++)
         n += snprintf(buf + n, len - n, i ? " %d" : "%d", gain[i]);
 }
+
+void eqten_at_octaves(struct eqten_at *at)
+{
+    static const unsigned short hz[EQ_NUM_BANDS] = {
+        32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
+    int i;
+
+    for (i = 0; i < EQ_NUM_BANDS; i++)
+    {
+        at->hz[i] = hz[i];
+        at->q[i] = i == 0 || i == EQ_NUM_BANDS - 1 ? 7 : 14; /* an octave */
+    }
+}
+
+void eqten_at_parse(const char *text, struct eqten_at *at)
+{
+    int i, hz, q;
+
+    for (i = 0; i < EQ_NUM_BANDS; i++)
+    {
+        if (!text || !tenths(&text, &hz) || !tenths(&text, &q)
+            || hz < 200 || hz > 200000 || (i && hz / 10 <= at->hz[i - 1]))
+        {
+            eqten_at_octaves(at);
+            return;
+        }
+        at->hz[i] = hz / 10;
+        at->q[i] = clamp(q / 10, EQTEN_Q_MIN, EQTEN_Q_MAX);
+    }
+}
+
+void eqten_at_format(const struct eqten_at *at, char *buf, int len)
+{
+    int i, n = 0;
+
+    buf[0] = '\0';
+    for (i = 0; i < EQ_NUM_BANDS && n < len; i++)
+        n += snprintf(buf + n, len - n, i ? " %u %u" : "%u %u", at->hz[i],
+                      at->q[i]);
+}
+
+int eqten_hz_step(const struct eqten_at *at, int i, int d)
+{
+    /* the octaves' own, and about six between two of them */
+    static const unsigned short step[] = {
+        20, 22, 25, 28, 32, 36, 40, 45, 50, 57, 64, 72, 80, 90, 100, 112,
+        125, 140, 160, 180, 200, 225, 250, 280, 320, 360, 400, 450, 500,
+        560, 630, 710, 800, 900, 1000, 1100, 1250, 1400, 1600, 1800, 2000,
+        2200, 2500, 2800, 3200, 3600, 4000, 4500, 5000, 5600, 6300, 7100,
+        8000, 9000, 10000, 11000, 12500, 14000, 16000, 18000, 20000 };
+    int n = sizeof(step) / sizeof(step[0]), k, v = at->hz[i];
+
+    if (d > 0)
+    {
+        for (k = 0; k < n && step[k] <= v; k++)
+            ;
+        v = k < n ? step[k] : v;
+        return i < EQ_NUM_BANDS - 1 && v >= at->hz[i + 1] ? at->hz[i] : v;
+    }
+    for (k = n - 1; k >= 0 && step[k] >= v; k--)
+        ;
+    v = k >= 0 ? step[k] : v;
+    return i > 0 && v <= at->hz[i - 1] ? at->hz[i] : v;
+}
+
+int eqten_precut(const signed char *gain, const struct eqten_at *at)
+{
+    struct eqten_at oct;
+    int i, j, cut = 0;
+
+    eqten_at_octaves(&oct);
+    for (i = 0; i < EQ_NUM_BANDS; i++)
+    {
+        int sum = gain[i] * 10;
+
+        for (j = 0; j < EQ_NUM_BANDS; j++)
+        {
+            int lo = at->hz[i < j ? i : j], hi = at->hz[i < j ? j : i];
+
+            if (j == i || gain[j] <= 0
+                || (at->hz[i] == oct.hz[i] && at->hz[j] == oct.hz[j]
+                    && at->q[i] >= oct.q[i] && at->q[j] >= oct.q[j]))
+                continue;
+            if (hi * 2 < lo * 3)
+                sum += gain[j] * 10;
+            else if (hi < lo * 3 || (at->q[j] < 10 && hi < lo * 6))
+                sum += gain[j] * 5;
+        }
+        if (gain[i] > 0 && sum > cut)
+            cut = sum;
+    }
+    return cut > 240 ? 240 : cut;
+}

@@ -1328,6 +1328,7 @@ const struct settings_list settings[] = {
     TEXT_SETTING(0, ipodui_eq_custom2, "ipodui eq custom 2", "", NULL, NULL),
     TEXT_SETTING(0, ipodui_eq_custom3, "ipodui eq custom 3", "", NULL, NULL),
     TEXT_SETTING(0, ipodui_eq_ten, "ipodui eq ten", "", NULL, NULL),
+    TEXT_SETTING(0, ipodui_eq_ten_at, "ipodui eq ten at", "", NULL, NULL),
     TEXT_SETTING(0, ipodui_eq_file, "ipodui eq file", "", NULL, NULL),
     /* the first-boot notice's acknowledged build (ipodui/notice.h) */
     INT_SETTING(0, ipodui_notice_ack, LANG_IPODUI_LEGAL, 0,
@@ -1351,6 +1352,10 @@ const struct settings_list settings[] = {
                   "ipodui cover colours", NULL),
     INT_SETTING(0, ipodui_album_order, LANG_IPODUI_SORT_BY, 0,
                 "ipodui album order", UNIT_INT, 0, 2, 1, NULL, NULL, NULL),
+    INT_SETTING(0, ipodui_song_order, LANG_IPODUI_SORT_BY, 0,
+                "ipodui song order", UNIT_INT, 0, 3, 1, NULL, NULL, NULL),
+    INT_SETTING(0, ipodui_show_order, LANG_IPODUI_SORT_BY, 0,
+                "ipodui show order", UNIT_INT, 0, 1, 1, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_night_vol, LANG_IPODUI_NIGHT_VOL, 0,
                 "ipodui night volume", UNIT_INT, 0, 100, 10, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_wide, LANG_IPODUI_WIDE, 0,

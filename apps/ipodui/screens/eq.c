@@ -173,6 +173,8 @@ static int eq_get(void)
 /* -- 10 Bands and the files ---------------------------------------------- */
 _Static_assert(EQ_TEN == EQ_CUSTOM_FIRST + EQ_CUSTOM_SLOTS
                && EQ_FILE == EQ_TEN + 1, "eq_custom.h: after the slots");
+_Static_assert(sizeof(global_settings.ipodui_eq_ten_at) == EQTEN_AT_LEN,
+               "settings.h: the 10 Bands' frequencies");
 _Static_assert(sizeof(global_settings.ipodui_eq_ten) == EQTEN_TEXT_LEN,
                "settings.h: the 10 Bands EQ's text");
 #define EQ_FILES    48
@@ -232,9 +234,10 @@ static bool eq_file_load(struct eqfile *f)
     return ok;
 }
 
-void ui_eq_ten_get(signed char *gain)
+void ui_eq_ten_get(signed char *gain, struct eqten_at *at)
 {
     eqten_parse((const char *)global_settings.ipodui_eq_ten, gain);
+    eqten_at_parse((const char *)global_settings.ipodui_eq_ten_at, at);
 }
 
 static bool eq_is_custom(int v)
@@ -466,17 +469,18 @@ static void eq_apply_preset(int v)
     if (v == EQ_TEN)
     {
         signed char gain[EQ_NUM_BANDS];
+        struct eqten_at at;
 
-        ui_eq_ten_get(gain);
+        ui_eq_ten_get(gain, &at);
         for (i = 0; i < EQ_NUM_BANDS; i++)
         {
             struct eq_band_setting *b = &global_settings.eq_band_settings[i];
 
-            b->q = i == 0 || i == EQ_NUM_BANDS - 1 ? 7 : 14;    /* an octave */
+            b->cutoff = at.hz[i];
+            b->q = at.q[i];
             b->gain = gain[i] * 10;
-            global_settings.eq_precut = MAX(b->gain,
-                                            (int)global_settings.eq_precut);
         }
+        global_settings.eq_precut = eqten_precut(gain, &at);
         global_settings.eq_enabled = true;
     }
     else if (v == EQ_FILE)
@@ -681,9 +685,11 @@ void ui_eq_live(const struct dac_eq_band *b)
     eq_apply_preset(eq_get());
 }
 
-void ui_eq_ten_set(const signed char *gain)
+void ui_eq_ten_set(const signed char *gain, const struct eqten_at *at)
 {
     eqten_format(gain, (char *)global_settings.ipodui_eq_ten, EQTEN_TEXT_LEN);
+    eqten_at_format(at, (char *)global_settings.ipodui_eq_ten_at,
+                    EQTEN_AT_LEN);
     if (eq_get() == EQ_TEN)
         eq_apply_preset(EQ_TEN);
 }

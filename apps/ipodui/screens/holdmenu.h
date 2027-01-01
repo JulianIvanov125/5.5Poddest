@@ -38,12 +38,13 @@ enum ui_hold_item { UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
                     UI_HOLD_BUILD_ART, UI_HOLD_CANCEL, UI_HOLD_SORT, UI_HOLD_ITEMS };
 enum ui_hold_ctx  { UI_HOLD_NP, UI_HOLD_SONG, UI_HOLD_GROUP, UI_HOLD_IN_OTG,
                     UI_HOLD_MUSIC };
+enum ui_hold_sort { UI_SORT_NONE, UI_SORT_ALBUMS, UI_SORT_SONGS, UI_SORT_SHOWS };
 struct ui_hold_arg {                     /* copied by enter() */
     enum ui_hold_ctx ctx;
     long tc_idx;                         /* 1-based, 0 = none (identity) */
     int  db_gen;                         /* validity of tc_idx */
     int  view, idx;                      /* the row held (lists) */
-    bool sort;                           /* a list of albums: Sort By */
+    enum ui_hold_sort sort;              /* the list has a Sort By */
     int  otg_pos;                        /* UI_HOLD_IN_OTG */
     bool spoken;                         /* a book or podcast episode (track class
                                             or held view): no Browse Album/Artist */

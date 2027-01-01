@@ -90,6 +90,7 @@ struct hold {                   /* what the actions need of the arg */
     int32_t tc_idx, db_gen;     /* 0: no (valid) track */
     int32_t view, idx, otg_pos;
     unsigned char ctx;          /* enum ui_hold_ctx */
+    unsigned char sort;         /* enum ui_hold_sort */
     bool swallow;               /* the opening press's SELECT release */
     bool maintenance;           /* Rebuild Cache: persistent progress page */
     bool art_only;              /* Build Artwork: no library scan */
@@ -154,7 +155,8 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
         case UI_HOLD_NP:
         case UI_HOLD_SONG:
             m |= BIT(UI_HOLD_ADD_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
-                 | BIT(UI_HOLD_BROWSE_ARTIST);
+                 | BIT(UI_HOLD_BROWSE_ARTIST)
+                 | (a->sort ? BIT(UI_HOLD_SORT) : 0);
             break;
         case UI_HOLD_GROUP:
             m |= BIT(UI_HOLD_ADD_OTG) | (a->sort ? BIT(UI_HOLD_SORT) : 0);
@@ -224,21 +226,48 @@ void ui_hold_push(const struct ui_hold_arg *a)
     push(a);
 }
 
+/* The orders a list can have, and its setting */
+static int *sort_by(int sort, const short **names, int *n)
+{
+    static const short albums[LIB_ALBUM_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
+        LANG_IPODUI_ORDER_YEAR };
+    static const short songs[LIB_SONG_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
+        LANG_IPODUI_ORDER_ALBUM, LANG_IPODUI_ORDER_YEAR };
+    static const short shows[LIB_SHOW_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_NEWEST };
+
+    switch (sort)
+    {
+        case UI_SORT_SONGS:
+            *names = songs;
+            *n = LIB_SONG_ORDERS;
+            return &global_settings.ipodui_song_order;
+        case UI_SORT_SHOWS:
+            *names = shows;
+            *n = LIB_SHOW_ORDERS;
+            return &global_settings.ipodui_show_order;
+        default:
+            *names = albums;
+            *n = LIB_ALBUM_ORDERS;
+            return &global_settings.ipodui_album_order;
+    }
+}
+
 static const char *hold_label(int row, void *data, char *buf, size_t len)
 {
     const struct hold *h = data;
-
-    static const short order[LIB_ALBUM_ORDERS] = {
-        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
-        LANG_IPODUI_ORDER_YEAR };
 
     if (row < 0 || row >= h->list.count)
         return "";
     if (h->item[row] == UI_HOLD_SORT)
     {
+        const short *names;
+        int n, now = *sort_by(h->sort, &names, &n);
+
         snprintf(buf, len, "%s: %s", str(LANG_IPODUI_SORT_BY),
-                 str(order[global_settings.ipodui_album_order
-                           % LIB_ALBUM_ORDERS]));
+                 str(names[now % n]));
         return buf;
     }
     return str(item_lang[h->item[row]]);
@@ -290,6 +319,7 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     h->idx = a.idx;
     h->otg_pos = a.otg_pos;
     h->ctx = a.ctx;
+    h->sort = a.sort;
     h->swallow = true;
     s->title = hold_title ? hold_title : "";
     hold_title = NULL;
@@ -525,12 +555,18 @@ static enum ui_result hold_act(struct hold *h)
             browse(h, it == UI_HOLD_BROWSE_ARTIST);
             return UI_HANDLED;
         case UI_HOLD_SORT:
-            global_settings.ipodui_album_order =
-                (global_settings.ipodui_album_order + 1) % LIB_ALBUM_ORDERS;
+        {
+            const short *names;
+            int n, *now = sort_by(h->sort, &names, &n);
+
+            *now = (*now + 1) % n;
             lib_set_album_order(global_settings.ipodui_album_order);
+            lib_set_song_order(global_settings.ipodui_song_order);
+            lib_set_show_order(global_settings.ipodui_show_order);
             fe_settings_save();
             ui_invalidate(UI_DIRTY_BODY);
             return UI_HANDLED;
+        }
         case UI_HOLD_REBUILD:
             /* The tag database finishes first; artcache waits for its
              * fresh RAM generation, then continues at maintenance speed.

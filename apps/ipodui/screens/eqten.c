@@ -22,8 +22,9 @@
  ****************************************************************************/
 /* The 10 Bands EQ: ten sliders, 32 Hz to 16 kHz. Opened by its row in
  * Settings > EQ, which makes it the EQ in use. The wheel picks a band; the
- * centre button takes it, the wheel then sets its level, and the centre
- * button or Menu lets it go. Hold the centre button: all flat. Play compares
+ * centre button takes it, the wheel then sets its level, its frequency and
+ * its width (the centre button goes on to the next), and Menu lets it go.
+ * Hold the centre button: all flat, an octave each. Play compares
  * with all flat. A change is played as soon as the sound buffered before it
  * has passed; it is saved when the screen is left. */
 #include "config.h"
@@ -78,13 +79,13 @@
 #define COL_HINT    UI_DK(LCD_RGBPACK(0x8c, 0x8c, 0x8c), \
                         LCD_RGBPACK(0x84, 0x84, 0x84))
 
-static const unsigned short band_hz[BANDS] = {
-    32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
+enum { STEP_BAND, STEP_LEVEL, STEP_FREQ, STEP_WIDTH, STEPS };
 
 struct ten {
+    struct eqten_at at, at_stored;
     signed char gain[BANDS], stored[BANDS];
     int sel;
-    bool level;                 /* the wheel sets the level */
+    int step;                   /* what the wheel sets, STEP_* */
     bool cmp;                   /* Compare: all flat */
     /* to draw and push: the readout; the plot's columns x0..x1-1; the hint */
     bool d_read, d_hint;
@@ -113,6 +114,9 @@ static void draw_all(const struct ten *e)
 {
     const struct ui_theme *t = ui_theme;
     const char *sep = str(LANG_IPODUI_DECIMAL_SEP);
+    static const short hint[STEPS] = {
+        LANG_IPODUI_EQED_HINT_BAND, LANG_IPODUI_EQTEN_HINT_LEVEL,
+        LANG_IPODUI_EQTEN_HINT_FREQ, LANG_IPODUI_EQTEN_HINT_WIDTH };
     char buf[16];
     int i;
 
@@ -124,17 +128,27 @@ static void draw_all(const struct ten *e)
              t->font_title, COL_GREY, str(LANG_IPODUI_EQED_COMPARE));
     else
     {
-        text(LCD_WIDTH / 4, READ_Y, 150, t->font_small,
-             e->level ? COL_HINT : COL_BLUE, str(LANG_IPODUI_EQED_CAP_FREQ));
-        text(LCD_WIDTH * 3 / 4, READ_Y, 150, t->font_small,
-             e->level ? COL_BLUE : COL_HINT, str(LANG_IPODUI_EQED_CAP_LEVEL));
-        eqlab_fmt_hz(buf, sizeof(buf), band_hz[e->sel], sep);
-        text(LCD_WIDTH / 4, VALUE_Y, 150, t->font_title,
-             e->level ? t->list_fg : COL_BLUE, buf);
-        snprintf(buf, sizeof(buf), e->gain[e->sel] ? "%+d dB" : "%d dB",
-                 e->gain[e->sel]);
-        text(LCD_WIDTH * 3 / 4, VALUE_Y, 150, t->font_title,
-             e->level ? COL_BLUE : t->list_fg, buf);
+        static const short cap[3] = { LANG_IPODUI_EQED_CAP_LEVEL,
+                                      LANG_IPODUI_EQED_CAP_FREQ,
+                                      LANG_IPODUI_EQED_CAP_WIDTH };
+
+        for (i = 0; i < 3; i++)
+        {
+            int x = LCD_WIDTH * (2 * i + 1) / 6, q = e->at.q[e->sel];
+            bool on = e->step == STEP_LEVEL + i;
+
+            text(x, READ_Y, 104, t->font_small, on ? COL_BLUE : COL_HINT,
+                 str(cap[i]));
+            if (i == 0)
+                snprintf(buf, sizeof(buf), e->gain[e->sel] ? "%+d dB"
+                         : "%d dB", e->gain[e->sel]);
+            else if (i == 1)
+                eqlab_fmt_hz(buf, sizeof(buf), e->at.hz[e->sel], sep);
+            else
+                snprintf(buf, sizeof(buf), "Q %d%s%d", q / 10, sep, q % 10);
+            text(x, VALUE_Y, 104, t->font_title, on ? COL_BLUE : t->list_fg,
+                 buf);
+        }
     }
     lcd_set_foreground(COL_SEL);
     lcd_fillrect(e->sel * COL_W, PLOT_Y, COL_W, PLOT_H);
@@ -156,13 +170,12 @@ static void draw_all(const struct ten *e)
                      + 1);
         lcd_fillrect(x - 9, y - 3, 19, 7);
         lcd_fillrect(x - 8, y - 4, 17, 9);
-        eqlab_fmt_hz_short(buf, sizeof(buf), band_hz[i], sep);
+        eqlab_fmt_hz_short(buf, sizeof(buf), e->at.hz[i], sep);
         text(x, FREQ_Y, COL_W, on ? t->font_title : t->font_small,
              on ? COL_BLUE : COL_GREY, buf);
     }
     text(LCD_WIDTH / 2, HINT_Y, LCD_WIDTH - 4, t->font_small, COL_HINT,
-         str(e->level ? LANG_IPODUI_EQED_HINT_LEVEL
-                      : LANG_IPODUI_EQED_HINT_BAND));
+         str(hint[e->step]));
 }
 
 static void ten_draw(struct ui_screen *s, unsigned dirty)
@@ -213,9 +226,9 @@ static int ten_tick(struct ui_screen *s)
 }
 
 /* the hint, and the selected band's colours */
-static void ten_mode(struct ten *e, bool level)
+static void ten_mode(struct ten *e, int step)
 {
-    e->level = level;
+    e->step = step;
     e->d_hint = true;
     ten_dirty(e, e->sel, e->sel);
 }
@@ -224,7 +237,7 @@ static void ten_play(const struct ten *e)
 {
     static const signed char flat[BANDS];
 
-    ui_eq_ten_set(e->cmp ? flat : e->gain);
+    ui_eq_ten_set(e->cmp ? flat : e->gain, &e->at);
 }
 
 static int ten_enter(struct ui_screen *s, const void *arg)
@@ -235,7 +248,8 @@ static int ten_enter(struct ui_screen *s, const void *arg)
     if (!e)
         return -1;
     memset(e, 0, sizeof(*e));
-    ui_eq_ten_get(e->gain);
+    ui_eq_ten_get(e->gain, &e->at);
+    e->at_stored = e->at;
     memcpy(e->stored, e->gain, sizeof(e->stored));
     e->sel = 0;
     s->priv = e;
@@ -249,11 +263,42 @@ static void ten_leave(struct ui_screen *s)
     struct ten *e = s->priv;
 
     if (e->cmp)
-        ui_eq_ten_set(e->gain);
-    if (!memcmp(e->gain, e->stored, sizeof(e->gain)))
+        ui_eq_ten_set(e->gain, &e->at);
+    if (!memcmp(e->gain, e->stored, sizeof(e->gain))
+        && !memcmp(&e->at, &e->at_stored, sizeof(e->at)))
         return;
     fe_settings_save();
     ui_log("eqten", "saved %s", (const char *)global_settings.ipodui_eq_ten);
+    ui_log("eqten", "at %s", (const char *)global_settings.ipodui_eq_ten_at);
+}
+
+/* One detent on what the wheel sets. False: at its end. */
+static bool ten_turn(struct ten *e, int d)
+{
+    int i = e->sel, v;
+
+    if (e->step == STEP_LEVEL)
+    {
+        v = MIN(MAX(e->gain[i] + d, -EQTEN_MAX), EQTEN_MAX);
+        if (v == e->gain[i])
+            return false;
+        e->gain[i] = v;
+    }
+    else if (e->step == STEP_FREQ)
+    {
+        v = eqten_hz_step(&e->at, i, d);
+        if (v == e->at.hz[i])
+            return false;
+        e->at.hz[i] = v;
+    }
+    else
+    {
+        v = MIN(MAX(e->at.q[i] + d, EQTEN_Q_MIN), EQTEN_Q_MAX);
+        if (v == e->at.q[i])
+            return false;
+        e->at.q[i] = v;
+    }
+    return true;
 }
 
 static enum ui_result ten_input(struct ui_screen *s, const struct ui_input *in)
@@ -267,17 +312,16 @@ static enum ui_result ten_input(struct ui_screen *s, const struct ui_input *in)
         if (!in->wheel_steps)
             return UI_HANDLED;
         d = in->wheel_steps > 0 ? 1 : -1;       /* one step per detent */
-        if (!e->level)
+        if (e->step == STEP_BAND)
         {
             v = MIN(MAX(e->sel + d, 0), BANDS - 1);
             ten_dirty(e, MIN(v, e->sel), MAX(v, e->sel));
             e->sel = v;
             return UI_HANDLED;
         }
-        v = MIN(MAX(e->gain[e->sel] + d, -EQTEN_MAX), EQTEN_MAX);
-        if (v != e->gain[e->sel])
+        if (!ten_turn(e, d))
+            return UI_HANDLED;
         {
-            e->gain[e->sel] = v;
             if (e->cmp)
                 ten_dirty(e, 0, BANDS - 1);
             else
@@ -290,20 +334,21 @@ static enum ui_result ten_input(struct ui_screen *s, const struct ui_input *in)
         if (!in->release && in->long_press)
         {
             memset(e->gain, 0, sizeof(e->gain));
+            eqten_at_octaves(&e->at);
             e->cmp = false;
-            ten_mode(e, false);
+            ten_mode(e, STEP_BAND);
             ten_dirty(e, 0, BANDS - 1);
             ten_play(e);
         }
         else if (in->release && !in->long_press)
-            ten_mode(e, !e->level);
+            ten_mode(e, (e->step + 1) % STEPS);
         return UI_HANDLED;
     case UI_KEY_MENU:
         if (!in->release || in->long_press)
             return UI_HANDLED;
-        if (!e->level)
+        if (e->step == STEP_BAND)
             return UI_POP;
-        ten_mode(e, false);
+        ten_mode(e, STEP_BAND);
         return UI_HANDLED;
     case UI_KEY_PLAY:
         if (in->release && !in->long_press)

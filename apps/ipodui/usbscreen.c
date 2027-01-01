@@ -1042,6 +1042,10 @@ static void usb_ask_draw(int sel, int bar)
         ui_paint_text_centre(LCD_WIDTH / 2, y + ASK_ROW_H / 2 + 5,
                              ASK_ROW_W - 12, str(rows[i]));
     }
+    vp.font = ui_theme->font_small;
+    lcd_set_foreground(LCD_RGBPACK(0xb0, 0xb0, 0xb0));
+    ui_paint_text_centre(LCD_WIDTH / 2, ASK_BAR_Y + 26, USB_TEXT_W,
+                         str(LANG_IPODUI_USB_ASK_ELSE));
     lcd_set_viewport(NULL);
     usb_ask_bar(bar, false);
     ui_lcd_push("connect:ask", 0, 0, LCD_WIDTH, LCD_HEIGHT);
@@ -1160,6 +1164,110 @@ out:
     return btn;
 }
 
+/* Nothing was chosen: the player only charges, and says how far it is. Menu
+ * asks anew; Select goes back to the player, which charges on. */
+#define CHG_W       120
+#define CHG_H       56
+#define CHG_X       ((LCD_WIDTH - CHG_W) / 2)
+#define CHG_Y       62
+
+static void usb_charge_draw(const struct usb_hdr *h)
+{
+    int pct = MIN(MAX(h->pct, 0), 100), fill = (CHG_W - 12) * pct / 100;
+    struct viewport vp;
+    char s[8];
+
+    ui_dark_header(h->title, true);
+    ui_dark_body(USB_HDR_H, LCD_HEIGHT - USB_HDR_H);
+    memset(&vp, 0, sizeof(vp));
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT;
+    vp.flags = VP_DEFAULT_FLAGS;
+    vp.drawmode = DRMODE_FG;
+    vp.font = ui_theme->font_ui;
+    lcd_set_viewport(&vp);
+    lcd_set_drawmode(DRMODE_SOLID);
+    lcd_set_foreground(LCD_RGBPACK(0xb0, 0xb0, 0xb0));
+    lcd_fillrect(CHG_X, CHG_Y, CHG_W, 3);
+    lcd_fillrect(CHG_X, CHG_Y + CHG_H - 3, CHG_W, 3);
+    lcd_fillrect(CHG_X, CHG_Y, 3, CHG_H);
+    lcd_fillrect(CHG_X + CHG_W - 3, CHG_Y, 3, CHG_H);
+    lcd_fillrect(CHG_X + CHG_W, CHG_Y + CHG_H / 2 - 10, 6, 20);
+    lcd_set_foreground(LCD_RGBPACK(0x4c, 0xb8, 0x38));
+    if (fill > 0)
+        lcd_fillrect(CHG_X + 6, CHG_Y + 6, fill, CHG_H - 12);
+    lcd_set_drawmode(DRMODE_FG);
+    lcd_set_foreground(LCD_WHITE);
+    snprintf(s, sizeof(s), "%d%%", pct);
+    ui_paint_text_centre(LCD_WIDTH / 2, CHG_Y + CHG_H / 2 + 5, CHG_W, s);
+    ui_paint_text_centre(LCD_WIDTH / 2, CHG_Y + CHG_H + 28, USB_TEXT_W,
+                         str(h->charging || pct < 100 ? LANG_IPODUI_CHARGING
+                                                      : LANG_IPODUI_CHARGED));
+    vp.font = ui_theme->font_small;
+    lcd_set_foreground(LCD_RGBPACK(0xb0, 0xb0, 0xb0));
+    ui_paint_text_centre(LCD_WIDTH / 2, 196, USB_TEXT_W,
+                         str(LANG_IPODUI_USB_CHG_MENU));
+    ui_paint_text_centre(LCD_WIDTH / 2, 216, USB_TEXT_W,
+                         str(LANG_IPODUI_USB_CHG_SELECT));
+    lcd_set_viewport(NULL);
+    ui_lcd_push("connect:charge", 0, 0, LCD_WIDTH, LCD_HEIGHT);
+}
+
+static long usb_charge_run(void)
+{
+    struct usb_hdr now, was;
+    unsigned long was_hash = 0;
+    bool draw = true;
+    int wake;
+
+    UPDATE_TRACE("usb charge on%s", "");
+#if defined(HAVE_USB_CHARGING_ENABLE) && !defined(SIMULATOR)
+    ui_log("usb", "charge only ma=%d batt=%d", usb_charging_maxcurrent(),
+           battery_level());
+#endif
+    memset(&was, 0, sizeof(was));
+    while (usb_inserted())
+    {
+        long btn;
+
+        if (is_backlight_on(true))
+        {
+            usb_hdr_poll(&now, true, &wake);
+            if (draw || !usb_hdr_same(&now, &was, usb_text_hash(now.title),
+                                      was_hash))
+                usb_charge_draw(&now);
+            was = now;
+            was_hash = usb_text_hash(now.title);
+            draw = false;
+        }
+        else
+            draw = true;
+        btn = button_get_w_tmo(HZ);
+        bcmjob_owner_event(btn);
+        if (btn == SYS_USB_CONNECTED || btn == SYS_POWEROFF ||
+            btn == SYS_REBOOT)
+            return btn;
+        if (btn & SYS_EVENT)
+        {
+            if (btn != SYS_TIMEOUT)
+            {
+                default_event_handler(btn);
+                draw = true;
+            }
+            continue;
+        }
+        if (btn == BUTTON_MENU)
+        {
+            usb_ask_answer(USB_ASK_AGAIN);      /* SYS_USB_ASK follows */
+            break;
+        }
+        if (btn == BUTTON_SELECT)
+            break;
+    }
+    UPDATE_TRACE("usb charge off%s", "");
+    return BUTTON_NONE;
+}
+
 /* the choice made: this long for the computer to take the disk */
 #define ASK_WAIT    (8 * HZ)
 
@@ -1181,11 +1289,11 @@ long ui_usb_choose(void)
         {
             if (left < 0 && !usb_inserted())
                 break;                  /* the cable is out */
-            sel = 0;                    /* moved to but not chosen */
+            /* a row moved to is not a choice */
             if (left == 0)
-                usb_ask_answer(USB_ASK_SYNC);
-            given = current_tick | 1;
+                usb_ask_answer(USB_ASK_CHARGE);
             UPDATE_TRACE("usb ask timeout%s", "");
+            return usb_charge_run();
         }
         if (given && (!usb_inserted() ||
                       TIME_AFTER(current_tick, given + ASK_WAIT)))
