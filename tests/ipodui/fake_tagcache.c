@@ -445,6 +445,18 @@ int lib_shuffle_start(enum np_shuffle mode, uint32_t first)
 }
 /* the persisted book flag (P3): records the last note */
 int fake_shuf_book = -1;
+/* Settings > Shuffle is Off here: a list starts in its order */
+enum np_shuffle lib_shuffle_lists(bool album)
+{
+    (void)album;
+    return NP_SHUFFLE_OFF;
+}
+
+void lib_shuffle_started(enum np_shuffle mode, bool random)
+{
+    (void)mode; (void)random;
+}
+
 void lib_shuffle_note_book(bool book)
 {
     fake_shuf_book = book;
