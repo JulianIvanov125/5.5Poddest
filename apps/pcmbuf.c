@@ -348,6 +348,16 @@ static unsigned long underrun_lines;        /* lines written (sim check) */
    underrun line may go out; 0: none yet) and the restarts' quiet */
 #define PCM_UNDERRUN_LINE_TICKS (10 * HZ)
 static long mid_line_tick;
+
+/* What the sound goes through, for the lines about a dry buffer */
+static unsigned effects_on(void)
+{
+    return (global_settings.crossfeed ? 1 : 0)
+           | (global_settings.eq_enabled ? 2 : 0)
+           | (global_settings.ipodui_wide ? 4 : 0)
+           | (global_settings.ipodui_tape ? 8 : 0)
+           | (global_settings.ipodui_song_speed != 100 ? 16 : 0);
+}
 static bool starts_quiet;
 static unsigned long starts_quieted;        /* "pcm start" lines held back */
 
@@ -364,8 +374,9 @@ static void underrun_say_held(const char *why)
         mid_line_tick = current_tick + PCM_UNDERRUN_LINE_TICKS;
         underrun_lines++;
         starts_quiet = false;
-        ui_log("pcm", "underrun mid n=%lu all=%lu level_ms=0 new=%lu at=%s",
-               mid_underruns_seen, pcm_underruns, add, why);
+        ui_log("pcm", "underrun mid n=%lu all=%lu level_ms=0 new=%lu at=%s"
+               " fx=%x", mid_underruns_seen, pcm_underruns, add, why,
+               effects_on());
     }
 }
 #endif
@@ -806,8 +817,8 @@ void * pcmbuf_request_buffer(int *count)
                     underrun_lines++;
                     starts_quiet = false;
                     ui_log("pcm", "underrun mid n=%lu all=%lu level_ms=0"
-                           " new=%lu", mid_underruns_seen, pcm_underruns,
-                           add);
+                           " new=%lu fx=%x", mid_underruns_seen,
+                           pcm_underruns, add, effects_on());
                 }
                 else
                     starts_quiet = true;    /* counted, said later */

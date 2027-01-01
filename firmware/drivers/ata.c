@@ -167,6 +167,7 @@ static bool udma_fell_back;
 static int ata_power_on(void);
 #endif
 static int perform_soft_reset(void);
+struct ata_stalls ata_stalls;
 static int set_multiple_mode(int sectors);
 static int set_features(void);
 
@@ -759,7 +760,14 @@ static int ata_transfer_sectors(uint64_t start,
 #ifdef HAVE_ATA_DMA
         if (usedma) {
             if (!ata_dma_finish())
+            {
                 ret = -7;
+                ata_stalls.n++;
+                ata_stalls.sector = start;
+                ata_stalls.count = incount;
+                ata_stalls.write = write;
+                ata_stalls.woken = ata_state == ATA_SPINUP;
+            }
 
             if (ret != 0) {
                 perform_soft_reset();
@@ -855,6 +863,8 @@ static int ata_transfer_sectors(uint64_t start,
 
   error:
     ata_led(false);
+    if (ret == -7)
+        ata_stalls.lost++;
 
     if (ret < 0 && ata_state == ATA_SPINUP) {
         /* bailed out before updating */

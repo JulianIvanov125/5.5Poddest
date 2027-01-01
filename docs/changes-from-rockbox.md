@@ -2640,3 +2640,5 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui podcast speed`, `ipodui song notes`; `ipodui audiobook speed` up to 2x | speed from Now Playing's hold menu; the comment as a page (RockWheel's ideas) | `HAVE_IPOD_UI` | No (shell) |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui tone` (0..2) | the Sepia, Amber and Black themes | `HAVE_IPOD_UI` | No (shell) |
 | `apps/SOURCES` | `photos.c`, `photodb_core.c` | the synced photos (RockWheel's idea; the record layouts as libgpod documents them) | `HAVE_IPOD_UI` | No (shell) |
+| `firmware/drivers/ata.c`, `firmware/export/ata.h`, `firmware/target/arm/pp/ata-pp5020.c` | a DMA read from a solid drive is given up after 3 s, not 10; `ata_stalls` counts the transfers that never ended | the 10 s wait outlasted `READWRITE_TIMEOUT` (5 s), so the command was never sent again: the shell stood still for 10 s and the read failed | pp5020 DMA | Yes |
+| `apps/pcmbuf.c` | the lines about a dry buffer name the effects that are on (`fx=`) | to tell which effect asks too much | `HAVE_IPOD_UI` | No (shell) |

@@ -193,12 +193,21 @@ static bool ata_usb_spin(void)
 }
 #endif
 
+/* How long a transfer may take. A read from a card that has not ended by
+ * then does not end at all (seen on a 512 GB flash adapter): it is given up
+ * while ata_transfer_sectors() still has time to send the command again. A
+ * disk may be turning up or reading a bad spot, a card may be clearing
+ * blocks for a write: they keep the 10 s. */
+#define DMA_WAIT        (10 * HZ)
+#define DMA_WAIT_CARD   (3 * HZ)
+static long ata_intrq_wait = DMA_WAIT;
+
 /* This waits for an ATA interrupt using polling.
    In ATA_CONTROL, CONTROL_nIEN must be cleared.
  */
 static ICODE_ATTR int ata_wait_intrq(void)
 {
-    long timeout = current_tick + HZ*10;
+    long timeout = current_tick + ata_intrq_wait;
 
 #if defined(HAVE_USB_PREFETCH) && !defined(BOOTLOADER)
     if (ata_usb_spin())
@@ -330,6 +339,7 @@ bool ata_dma_setup(void *addr, unsigned long bytes, bool write) {
         IDE_DMA_CONTROL |= IDE_DMA_CONTROL_READ;
 
     IDE0_CFG |= 0x8000;
+    ata_intrq_wait = !write && ata_is_ssd ? DMA_WAIT_CARD : DMA_WAIT;
 
     return true;
 }
