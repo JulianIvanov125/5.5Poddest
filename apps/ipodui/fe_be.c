@@ -399,9 +399,10 @@ static void stall_service(void)
     if (ata_stalls.n == said)
         return;
     said = ata_stalls.n;
-    ui_log("ata", "stall n=%u lost=%u sector=%lu count=%d write=%d woken=%d",
+    ui_log("ata", "stall n=%u lost=%u sector=%lu count=%d write=%d woken=%d "
+           "reset=%u",
            said, ata_stalls.lost, ata_stalls.sector, ata_stalls.count,
-           ata_stalls.write, ata_stalls.woken);
+           ata_stalls.write, ata_stalls.woken, ata_stalls.reset_ms);
 #endif
 }
 

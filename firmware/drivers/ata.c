@@ -590,6 +590,7 @@ static int ata_transfer_sectors(uint64_t start,
     long spinup_start = spinup_start;
 #ifdef HAVE_ATA_DMA
     bool usedma = false;
+    bool again = false;
 #endif
 #ifdef HAVE_DEVSTATS
     bool woke = ata_state < ATA_ON;     /* M0: who wakes the disk */
@@ -770,7 +771,17 @@ static int ata_transfer_sectors(uint64_t start,
             }
 
             if (ret != 0) {
+                long t0 = current_tick;
+
                 perform_soft_reset();
+                ata_stalls.reset_ms = MIN((current_tick - t0) * (1000 / HZ),
+                                          0xffff);
+                /* the reset can outlast the time for retries (7 s seen on
+                 * a card): one try more in any case */
+                if (!again) {
+                    again = true;
+                    timeout = current_tick + READWRITE_TIMEOUT;
+                }
                 goto retry;
             }
 
@@ -1543,6 +1554,9 @@ static int set_features(void)
         if (!solid ||
             (!identify_info[76] && !(identify_info[93] & (1<<13)))) /* w93b13 is only valid for PATA, w76 is 0 PATA */
             max_udma = 2;
+        /* transfers that never ended: perhaps too fast for this adapter */
+        if (ata_stalls.n >= 2)
+            max_udma = MIN(max_udma, 2);
 #endif
 #ifdef HAVE_ATA_UDMA_FORCE
         /* C7: only a mode the adapter lists as supported, and only on a
