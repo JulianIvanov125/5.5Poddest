@@ -234,6 +234,7 @@ ipodui/np_pbcore.c
 ipodui/np_info.c
 #endif
 ipodui/np_playback.c
+ipodui/lrc_index.c
 ipodui/viz_tap.c
 ipodui/viz_tap_core.c
 ipodui/viz.c

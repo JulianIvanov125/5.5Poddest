@@ -188,6 +188,9 @@ bool np_pb_refresh_length(struct np_track *t);
  * poll from tick() with the seq. */
 bool np_pb_entry_moved(const struct np_track *t);
 
+/* /Lyrics was read after the snapshot looked there (once): snapshot again */
+bool np_pb_lyrics_moved(const struct np_track *t);
+
 /* Elapsed ms of the current file (id3->elapsed, or the pinned value in
  * the sim). 0 before the position has loaded (owner note: a brief 0:00
  * before a resume position loads matches stock). */

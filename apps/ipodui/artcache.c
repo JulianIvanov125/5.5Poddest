@@ -59,6 +59,7 @@
 #include "logf.h"
 #include "debug.h"
 #include "crc32.h"
+#include "ipodui/lrc_index.h"
 #include "ipodui/anim.h"
 #include "ipodui/sortkey.h"
 #include "ipodui/artcache.h"
@@ -3158,6 +3159,7 @@ static int pump(int ticks)
         for (int i = 0; i < ART_Q_N; i++)
             q_posted[i] = false;    /* the wait may have taken them */
         usb_quiescing = false;
+        lrc_index_stale();
         bw->pidx_ok = false;        /* #100: the host may have changed it */
         memset(npr_fail, 0, sizeof(npr_fail));  /* np-sharp: or the art */
         /* review L1: the host may have replaced a cover: the Now Playing
@@ -7503,10 +7505,28 @@ static bool every_window(void)
                && TIME_AFTER(current_tick, (long)EVERY_BOOT_TICKS));
 }
 
+/* One pass a window for a regroup owed, however it ended (with a cable in
+ * it stops at once): still owed, it ran pass after pass, each to the same
+ * end, 2 s of copying at a time */
+static long regroup_try_input = -1, regroup_try_pause = -2;
+
+static bool regroup_window_used(void)
+{
+    return usb_inserted() || (last_input == regroup_try_input
+                              && maint_paused_since() == regroup_try_pause);
+}
+
+static void regroup_window_use(void)
+{
+    regroup_try_input = last_input;
+    regroup_try_pause = maint_paused_since();
+}
+
 /* a job's window is open and it has work */
 static bool work_due(void)
 {
-    return ((regroup_owed || pool_owed) && regroup_window())
+    return ((pool_owed || (regroup_owed && !regroup_window_used()))
+            && regroup_window())
            || (every_owed && every_window());
 }
 
@@ -8137,7 +8157,7 @@ static int run_panels(struct bwork *w)
         UPDATE_TRACE("art panel regroup held %s", "set unchanged");
     }
     ART_PACE();
-    if ((regroup_owed || pool_owed) && regroup_window())
+    if ((regroup_owed || pool_owed) && !usb_inserted() && regroup_window())
         panel_regroup(w);
     ART_PACE();
     ev = run_pool(w, n);            /* #100 */
@@ -10240,6 +10260,8 @@ static void art_thread(void)
         bool fast;
 
         hang_beat(HANG_ART);
+        if (!stopped && !usb_owns_disk())
+            lrc_index_service(art_q_stops);     /* the names in /Lyrics */
 
         if (stopped && TIME_AFTER(current_tick, stopped_tick + STOP_HOLD))
         {
@@ -10267,6 +10289,8 @@ static void art_thread(void)
             /* work kept for the stop (H1): a pass does it (the albums
              * are up to date: no source I/O) */
             want = true;
+            if (regroup_owed)
+                regroup_window_use();
             /* npfix: why a pass follows (device log) */
             ui_log("art", "again owed gc=%d chl=%d rg=%d pool=%d ev=%d sig=%d "
                    "ch=%d bk=%d", (int)gc_owed, (int)chap_later,
