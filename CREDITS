@@ -46,7 +46,8 @@ RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   by words, the battery percentage, the wheel's sensitivity, Start Mix, the
   pages of Smart Mixes, Shuffle Albums, Wake Screen, USB Mode, the Highlights,
   the Song Speed and Notes pages, the page of a playlist and Add to Playlist,
-  Sepia, Amber and Black, and Photos follow
+  Sepia, Amber and Black, Photos, a playlist's length and covers in the
+  list, and the half dot of an episode or film left part way follow
   features of its. The Surround and Analog Sound effects
   (lib/rbcodec/dsp/wide.c, tape.c and tape_arm.S) are its code. The H.264
   decoder (bcmfw/h264, bcmfw/video/disp.c) began here, was made faster there, and came back with its work.

@@ -116,7 +116,7 @@ To put songs into a playlist on the player, hold **Select** on a song, an album 
 
 To take a song out of such a playlist, open it, hold **Select** on the song and choose **Remove from Playlist**. Hold **Select** on the playlist itself for **Rename Playlist** and **Delete Playlist**; the songs stay on the player. To write a name, turn the wheel to a letter and press **Select** (hold it for a capital); **Next** is a space, **Previous** deletes, **Play/Pause** is **Done**, and **Menu** leaves the name as it was. What is playing from the playlist plays on.
 
-Each playlist shows the cover of its first song and the number of its songs. To give it a picture of its own, put a BMP of 55 × 55 pixels, 24 bits, into the **Playlists** folder, named like the playlist: `Road trip.bmp`. In the name of a synced playlist, write `%3A` for a colon and `%3F` for a question mark.
+Each playlist shows the covers of its first albums, up to four side by side, the number of its songs and how long they last. The lengths and covers are worked out while the wheel rests, once for each playlist, and remembered until the playlist changes. To give it a picture of its own, put a BMP of 55 × 55 pixels, 24 bits, into the **Playlists** folder, named like the playlist: `Road trip.bmp`. In the name of a synced playlist, write `%3A` for a colon and `%3F` for a question mark.
 
 Hold **Select** on a playlist for its menu. **Sort By** puts the playlists by **Title** or the **Newest** first (by the date of their files). **Album Flow** shows your playlists side by side: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.
 
