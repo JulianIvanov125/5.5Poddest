@@ -265,6 +265,8 @@ static void test_rules(void)
     CHECK_EQ(ab_speed_factor(AB_SPEED_SLOWER), 7500);
     CHECK_EQ(ab_speed_factor(AB_SPEED_NORMAL), 10000);
     CHECK_EQ(ab_speed_factor(AB_SPEED_FASTER), 12500);
+    CHECK_EQ(ab_speed_factor(AB_SPEED_150), 15000);
+    CHECK_EQ(ab_speed_factor(AB_SPEED_200), 20000);
     CHECK_EQ(ab_speed_factor(7), 10000);
     CHECK_EQ(ab_speed_for_track(AB_SPEED_FASTER, true, false), 12500);
     CHECK_EQ(ab_speed_for_track(AB_SPEED_FASTER, true, true), 10000);

@@ -1286,11 +1286,16 @@ const struct settings_list settings[] = {
     INT_SETTING(0, ipodui_shuffle_lists, LANG_SHUFFLE, 0,
                 "ipodui shuffle lists", UNIT_INT, 0, 3, 1,
                 NULL, NULL, NULL),
+    INT_SETTING(0, ipodui_pod_speed, LANG_IPODUI_SPEED, 1,
+                "ipodui podcast speed", UNIT_INT, 0, 4, 1,
+                NULL, NULL, NULL),
+    OFFON_SETTING(0, ipodui_notes, LANG_IPODUI_NOTES, true,
+                  "ipodui song notes", NULL),
     INT_SETTING(0, ipodui_usb_mode, LANG_IPODUI_USB_MODE, 0,
                 "ipodui usb mode", UNIT_INT, 0, 4, 1, NULL, NULL, NULL),
     /* P6 D14: 0 Slower, 1 Normal, 2 Faster (enum ab_speed in ab_book.h) */
     INT_SETTING(0, ipodui_ab_speed, LANG_IPODUI_AUDIOBOOKS, 1,
-                "ipodui audiobook speed", UNIT_INT, 0, 2, 1,
+                "ipodui audiobook speed", UNIT_INT, 0, 4, 1,
                 NULL, NULL, NULL),
     /* #59: 0 Title, 1 Author (enum lib_book_order in ipodui/library.h) */
     INT_SETTING(0, ipodui_ab_sort, LANG_IPODUI_SORT_BY, 0,

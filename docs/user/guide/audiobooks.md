@@ -52,3 +52,7 @@ Close the book, play music, switch the player off: your place in each book is ke
 2. Choose **Slower**, **Normal** or **Faster**.
 
 The voice speeds up or slows down without changing pitch, so it does not sound squeaky or deep.
+
+## Speed while you listen
+
+Hold **Select** in Now Playing. The first row is **Speed**: press **Select** to go through 1x, 1.25x, 1.5x, 2x and 0.75x. You hear the change at once, and the pitch stays the same. Podcasts keep a speed of their own, apart from audiobooks.

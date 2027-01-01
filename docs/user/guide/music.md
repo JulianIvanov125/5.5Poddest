@@ -44,8 +44,9 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
   5. **Brightness** of the screen. Turn the wheel.
   6. **Song Speed**, from 50% to 200%; the middle of the bar is the song's own speed. To leave this page out, turn off **Settings › Effects › Speed Page**.
   7. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
-  8. **Visualiser** (see below).
-  9. Back to normal.
+  8. **Notes**, only if the file has a comment: the same page, with the comment. To leave it out, turn off **Settings › Appearance › Song Notes**.
+  9. **Visualiser** (see below).
+  10. Back to normal.
 
   If you do nothing for a few seconds, it returns to the normal view by itself.
 

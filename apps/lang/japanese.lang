@@ -30744,3 +30744,54 @@
     ipodui: "接続時の動作。Selectを押したまま接続すると選択できます"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SPEED
+  desc: iPod UI shell, Now Playing, hold menu of a podcast or a book: "Speed: 1.25x"
+  user: core
+  <source>
+    *: none
+    ipodui: "Speed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生速度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生速度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NOTES
+  desc: iPod UI shell, Settings > Appearance: the song's comment as a page of Now Playing; inline On/Off
+  user: core
+  <source>
+    *: none
+    ipodui: "Song Notes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "曲のメモ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "曲のメモ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_NOTES
+  desc: iPod UI shell, Settings > Appearance > Song Notes: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "The Song's Comment, after the Lyrics in Now Playing"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生画面で歌詞の次に曲のコメントを表示"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生画面で歌詞の次に曲のコメントを表示"
+  </voice>
+</phrase>

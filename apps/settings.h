@@ -739,6 +739,8 @@ struct user_settings
     /* Settings > Audiobooks speed (enum ab_speed: 0 Slower 0.75x, 1 Normal,
      * 2 Faster 1.25x); audiobooks only (P6 D14) */
     int ipodui_ab_speed;
+    int ipodui_pod_speed;       /* the same for podcasts */
+    bool ipodui_notes;          /* the song's comment, after the lyrics */
     /* Settings > Audiobooks > Sort By: 0 Title, 1 Author (enum
      * lib_book_order, library.h; #59) */
     int ipodui_ab_sort;

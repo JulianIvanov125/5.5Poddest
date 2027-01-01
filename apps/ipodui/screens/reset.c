@@ -89,6 +89,8 @@ static void *const reset_vars[] = {
     &global_settings.playlist_shuffle,
     &global_settings.ipodui_shuffle_lists,
     &global_settings.ipodui_usb_mode,
+    &global_settings.ipodui_pod_speed,
+    &global_settings.ipodui_notes,
     &global_settings.repeat_mode,
     &global_settings.ipodui_main_menu,
     &global_settings.ipodui_music_menu,

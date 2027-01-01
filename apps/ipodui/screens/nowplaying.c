@@ -2103,14 +2103,22 @@ static bool lyrics_load(struct np_mem *m)
     sc->lyr_vis = (LCD_HEIGHT - lyr_top()) / sc->lyr_lh;
     if (!strip)
         return false;
-    len = np_pb_read_lyrics(m->t->seq, strip + NP_STRIP_LYRICS_OFF,
-                            NP_LYRICS_MAX, &trunc);
+    if (m->st->notes)
+    {
+        len = np_pb_read_notes(m->t->seq, strip + NP_STRIP_LYRICS_OFF,
+                               NP_LYRICS_MAX);
+        UPDATE_TRACE("np notes len=%d", len);
+    }
+    else
+        len = np_pb_read_lyrics(m->t->seq, strip + NP_STRIP_LYRICS_OFF,
+                                NP_LYRICS_MAX, &trunc);
     if (trunc)
         logf("np: lyrics cut at %d B", NP_LYRICS_MAX);
     if (len >= 0)
     {
-        len = np_lyrics_prepare(strip + NP_STRIP_LYRICS_OFF, len,
-                                &sc->lyr_sync, &sc->lyr_offset);
+        if (!m->st->notes)
+            len = np_lyrics_prepare(strip + NP_STRIP_LYRICS_OFF, len,
+                                    &sc->lyr_sync, &sc->lyr_offset);
         if (sc->lyr_sync)
         {
             sc->lyr_lh = font_get(lyr_big_font())->height;
@@ -3361,6 +3369,7 @@ static bool track_sync(struct np_mem *m)
 #ifdef HAVE_PITCHCONTROL
         np_set_speed(m->st, global_settings.ipodui_np_speed);
 #endif
+        np_set_notes(m->st, t->has_notes);
         r = np_set_track(m->st, t->is_audiobook, t->has_lyrics, 0, 0,
                          scrub_ctx(m), current_tick);
         if (sc->have_track)

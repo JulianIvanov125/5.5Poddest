@@ -247,14 +247,16 @@ static int sort_lang(void)
 static int speed_value(void)
 {
     int v = global_settings.ipodui_ab_speed;
-    return (v >= 0 && v < AB_SPEED_COUNT) ? v : AB_SPEED_DEFAULT;
+    /* 1.5x and 2x, set in Now Playing, show as Faster */
+    return v >= 0 && v < AB_SPEED_COUNT ? MIN(v, AB_SPEED_FASTER)
+                                        : AB_SPEED_DEFAULT;
 }
 
 /* the Playback Speed panel caption follows the value (⚠️14); the
  * Settings row says what the submenu sets (owner, 2026-10-10) */
 static int speed_cap_lang(void)
 {
-    static const short ids[AB_SPEED_COUNT] = {
+    static const short ids[AB_SPEED_SEGS] = {
         LANG_IPODUI_CAP_SLOWER, LANG_IPODUI_CAP_NORMAL,
         LANG_IPODUI_CAP_FASTER };
     return ids[speed_value()];
@@ -507,6 +509,12 @@ static const char *wake_label(int i, char *buf, size_t len)
 {
     (void)buf; (void)len;
     return str(wake_lang[i]);
+}
+
+static void act_notes(void)
+{
+    global_settings.ipodui_notes = !global_settings.ipodui_notes;
+    changed();
 }
 
 /* UI_USB_MODE_*, in its order */
@@ -852,6 +860,12 @@ static const char *cap_format(char *buf, size_t len)
     return "";
 }
 
+static const char *cap_notes(char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(LANG_IPODUI_CAP_NOTES);
+}
+
 static const char *cap_usb(char *buf, size_t len)
 {
     (void)buf; (void)len;
@@ -906,6 +920,7 @@ static const struct set_tile
     t_batt     = { LANG_IPODUI_BATT_PCT, PANELART_SUN, cap_format },
     t_wheel    = { LANG_IPODUI_WHEEL, PANELART_CLICKER, cap_format },
     t_wake     = { LANG_IPODUI_WAKE, PANELART_SUN, cap_wake },
+    t_notes    = { LANG_IPODUI_NOTES, PANELART_BOOK, cap_notes },
     t_usb      = { LANG_IPODUI_USB_MODE, PANELART_MENU, cap_usb },
     t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
     t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
@@ -1128,7 +1143,7 @@ static const struct ui_screen_ops choice_screen = {
  * segment; SELECT or MENU saves and returns (⚠️ the 7G may apply on the
  * move: owner round). The prompt and the control are shared
  * (setwidgets.h, P11). The segment lives in s->priv: no allocation. */
-static const short sp_seg_lang[AB_SPEED_COUNT] = {
+static const short sp_seg_lang[AB_SPEED_SEGS] = {
     LANG_IPODUI_SLOWER, LANG_IPODUI_NORMAL, LANG_IPODUI_FASTER };
 
 static int sp_get(const struct ui_screen *s)
@@ -1149,17 +1164,17 @@ static void speed_draw(struct ui_screen *s, unsigned dirty)
     if (dirty & UI_DIRTY_BODY)
     {
         ui_prompt_draw(LANG_IPODUI_AB_SPEED_HEADING, LANG_IPODUI_AB_SPEED_BODY);
-        ui_seg_draw(sp_seg_lang, AB_SPEED_COUNT, sp_get(s), true);
+        ui_seg_draw(sp_seg_lang, AB_SPEED_SEGS, sp_get(s), true);
     }
     else if (dirty & UI_DIRTY_BAND)
-        ui_seg_draw(sp_seg_lang, AB_SPEED_COUNT, sp_get(s), false);
+        ui_seg_draw(sp_seg_lang, AB_SPEED_SEGS, sp_get(s), false);
 }
 
 static void speed_commit(struct ui_screen *s)
 {
     int v = sp_get(s);
 
-    if (v == global_settings.ipodui_ab_speed)
+    if (v == speed_value())
         return;
     global_settings.ipodui_ab_speed = v;
     fe_settings_save();
@@ -1192,7 +1207,7 @@ static enum ui_result speed_input(struct ui_screen *s,
             return UI_IGNORED;
     }
     v += d;
-    v = v < 0 ? 0 : v >= AB_SPEED_COUNT ? AB_SPEED_COUNT - 1 : v;
+    v = v < 0 ? 0 : v >= AB_SPEED_SEGS ? AB_SPEED_SEGS - 1 : v;
     if (v != sp_get(s))
     {
         s->priv = (void *)(intptr_t)v;
@@ -1336,9 +1351,10 @@ static struct ui_menu_item look_items[] = {
     VALUE(act_format, t_format),
     VALUE(act_half, t_half),
     VALUE(act_batt_pct, t_batt),
+    VALUE(act_notes, t_notes),
 };
 
-static char look_value[5][48];
+static char look_value[6][48];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1368,6 +1384,10 @@ static void look_refresh(void)
              str(LANG_IPODUI_BATT_PCT), UI_VALUE_SEP,
              str(global_settings.ipodui_batt_pct ? LANG_ON : LANG_OFF));
     look_items[6].label = look_value[4];
+    snprintf(look_value[5], sizeof(look_value[5]), "%s%c%s",
+             str(LANG_IPODUI_NOTES), UI_VALUE_SEP,
+             str(global_settings.ipodui_notes ? LANG_ON : LANG_OFF));
+    look_items[7].label = look_value[5];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */

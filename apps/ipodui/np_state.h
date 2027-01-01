@@ -174,6 +174,10 @@ struct np_state {
     int lyrics_top;             /* first line shown */
     int lyrics_max;             /* max(0, lines - visible lines) */
     bool lyrics_back;           /* the lyrics again at the next track */
+    /* The song's notes: a page after the lyrics, in their view
+     * (NP_LYRICS with 'notes' set) */
+    bool has_notes;
+    bool notes;
 };
 
 /* hz: ticks per second (HZ). shuffle: the current setting. */
@@ -205,6 +209,9 @@ void np_set_bright(struct np_state *st, bool ok);
 
 /* The screen offers the Song Speed page (off after np_init()) */
 void np_set_speed(struct np_state *st, bool ok);
+
+/* The track has notes: before np_set_track() (off after np_init()) */
+void np_set_notes(struct np_state *st, bool ok);
 
 /* The settings as they are now: at the start, and after a commit (one
  * shelf's choice can change the other: a repeated album plays in order) */

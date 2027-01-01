@@ -784,9 +784,43 @@ static void test_speed(void)
     CHECK_EQ(SELECT().mode, NP_NORMAL);
 }
 
+/* The notes: a page after the lyrics, or alone; the next track's lyrics
+ * come back, its notes don't */
+static void test_notes(void)
+{
+    struct np_result r;
+
+    np_init(&st, HZ, NP_SHUFFLE_OFF);
+    np_set_notes(&st, true);
+    track(false, true, 0, &music);
+    SELECT(); SELECT(); SELECT();
+    CHECK_EQ(SELECT().mode, NP_LYRICS);
+    CHECK(!st.notes);
+    r = SELECT();
+    CHECK_EQ(r.mode, NP_LYRICS);
+    CHECK(r.mode_changed);
+    CHECK(st.notes);
+    track(false, true, 0, &music);
+    CHECK_EQ(st.mode, NP_NORMAL);
+    SELECT(); SELECT(); SELECT(); SELECT();
+    track(false, true, 0, &music);
+    CHECK_EQ(st.mode, NP_LYRICS);
+    CHECK(!st.notes);
+    SELECT();
+    CHECK(st.notes);
+    CHECK_EQ(SELECT().mode, NP_NORMAL);
+    track(false, false, 0, &music);
+    SELECT(); SELECT(); SELECT();
+    CHECK_EQ(SELECT().mode, NP_LYRICS);
+    CHECK(st.notes);
+    np_set_lyrics(&st, -1);             /* it was no page after all */
+    CHECK_EQ(SELECT().mode, NP_NORMAL);
+}
+
 int main(void)
 {
     test_speed();
+    test_notes();
     test_cycles();
     test_timeout();
     test_volume();
