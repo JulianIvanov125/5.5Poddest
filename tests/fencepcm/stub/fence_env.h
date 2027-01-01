@@ -127,6 +127,8 @@ enum { CROSSFADE_ENABLE_OFF = 0, CROSSFADE_ENABLE_AUTOSKIP,
        CROSSFADE_ENABLE_MANSKIP, CROSSFADE_ENABLE_SHUFFLE,
        CROSSFADE_ENABLE_SHUFFLE_OR_MANSKIP, CROSSFADE_ENABLE_ALWAYS };
 struct user_settings {
+    int crossfeed, ipodui_wide, ipodui_tape, ipodui_song_speed;
+    bool eq_enabled;
     int crossfade_fade_out_delay, crossfade_fade_out_duration;
     int crossfade_fade_in_delay, crossfade_fade_in_duration;
     int crossfade_fade_out_mixmode;
