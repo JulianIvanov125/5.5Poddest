@@ -188,6 +188,18 @@ enum ui_quick { UI_QUICK_BRIGHTNESS, UI_QUICK_SHUFFLE, UI_QUICK_REPEAT,
     (UI_QUICK_SHUFFLE | UI_QUICK_REPEAT << 4 | UI_QUICK_NIGHT << 8 \
      | UI_QUICK_THEME << 12 | UI_QUICK_EQ << 16)
 int  ui_quick_rows(void);       /* how many rows there are */
+/* The second page has a tile for each bit of ipodui_tiles2, UI_QUICK_PAGE2 at
+ * most, in the order of the rows: the Quick Menu's and, after them, more that
+ * only this page can have (ui_quick_all() in all). The default: Crossfeed,
+ * Backlight, Sound Check, Mono, Wake Screen, USB Mode. */
+#define UI_QUICK_PAGE2  9
+#define UI_QUICK_PAGE2_DEFAULT \
+    (1 << 6 | 1 << 8 | 1 << 12 | 1 << 13 | 1 << 17 | 1 << 18)
+int  ui_quick_all(void);
+/* A menu's row held: opens the Control Center at its tile, which it gets on
+ * the second page if it has none. False: not a row a tile can have. */
+struct ui_menu_item;
+bool ui_quick_add(const struct ui_menu_item *it);
 const char *ui_quick_row(enum ui_quick row, const char **value);
 void ui_quick_act(enum ui_quick row);
 void ui_quick_list(void);

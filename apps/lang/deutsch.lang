@@ -31550,3 +31550,37 @@
     ipodui: "Fotos: %d"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_REMOVE
+  desc: iPod UI shell, Control Center header: holding the centre button takes this tile away
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold to Remove"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Halten: entfernen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Halten: entfernen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_FULL
+  desc: iPod UI shell, Control Center header: no room for the setting just held; take a tile away
+  user: core
+  <source>
+    *: none
+    ipodui: "No Room: Hold to Remove"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Voll: eine entfernen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Voll: eine entfernen"
+  </voice>
+</phrase>

@@ -804,6 +804,7 @@ struct user_settings
     int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
     int ipodui_pl_order;        /* UI_PL_BY_*: screens/screens.h */
     int ipodui_tiles;           /* UI_QUICK_TILES: screens/screens.h */
+    int ipodui_tiles2;          /* ... its second page: a bit a row */
     int ipodui_wake;            /* UI_WAKE_*: ipodui/input.h */
     int ipodui_wheel;           /* UI_WHEEL_*: ipodui/input.h */
     bool ipodui_batt_pct;       /* the number in the header's battery */

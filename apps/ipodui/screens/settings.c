@@ -1567,8 +1567,26 @@ static struct ui_menu_item quick_items[] = {
     VALUE(act_sound_check, t_sound),
     VALUE(act_mono, t_mono),
     VALUE(act_batt_pct, t_batt),
+    /* not in the menu, only on the Control Center's second page, whose tiles
+     * are saved as bits: append only too */
+    ROW(&choice_screen, &c_wide, NULL, t_wide),
+    ROW(&choice_screen, &c_tape, NULL, t_tape),
+    ROW(&choice_screen, &c_wake, NULL, t_wake),
+    ROW(&choice_screen, &c_usb, NULL, t_usb),
+    ROW(&choice_screen, &c_wheel, NULL, t_wheel),
+    ROW(&ui_vlimit_screen, NULL, NULL, t_volume),
+    VALUE(act_format, t_format),
+    VALUE(act_half, t_half),
+    VALUE(act_notes, t_notes),
+    VALUE(act_warm, t_night),
 };
-_Static_assert(ARRAYLEN(quick_items) <= 15, "a tile's row has 4 bits");
+#define QUICK_MORE  10                  /* those */
+#define QUICK_LIST  ((int)ARRAYLEN(quick_items) - QUICK_MORE)
+_Static_assert(ARRAYLEN(quick_items) - QUICK_MORE <= 15,
+               "a tile's row has 4 bits");
+_Static_assert(ARRAYLEN(quick_items) <= 25, "settings_list.c: the limit");
+_Static_assert(UI_QUICK_PAGE2_DEFAULT == 0x63140,
+               "settings_list.c: ipodui control page");
 
 static int mono_lang(void)
 {
@@ -1578,6 +1596,26 @@ static int mono_lang(void)
 static int batt_pct_lang(void)
 {
     return global_settings.ipodui_batt_pct ? LANG_ON : LANG_OFF;
+}
+
+static int format_lang(void)
+{
+    return global_settings.ipodui_format ? LANG_ON : LANG_OFF;
+}
+
+static int half_lang(void)
+{
+    return global_settings.ipodui_half_stars ? LANG_ON : LANG_OFF;
+}
+
+static int notes_lang(void)
+{
+    return global_settings.ipodui_notes ? LANG_ON : LANG_OFF;
+}
+
+static int warm_lang(void)
+{
+    return global_settings.ipodui_night_warm ? LANG_ON : LANG_OFF;
 }
 
 static const struct {
@@ -1601,20 +1639,31 @@ static const struct {
     { LANG_IPODUI_SOUND_CHECK, sound_check_lang },
     { LANG_IPODUI_MONO, mono_lang },
     { LANG_IPODUI_BATT_PCT, batt_pct_lang },
+    { LANG_IPODUI_WIDE, NULL },
+    { LANG_IPODUI_TAPE, NULL },
+    { LANG_IPODUI_WAKE, NULL },
+    { LANG_IPODUI_USB_MODE, NULL },
+    { LANG_IPODUI_WHEEL, NULL },
+    { LANG_IPODUI_VOLUME_LIMIT, NULL },
+    { LANG_IPODUI_FORMAT, format_lang },
+    { LANG_IPODUI_HALF_STARS, half_lang },
+    { LANG_IPODUI_NOTES, notes_lang },
+    { LANG_IPODUI_NIGHT_WARM, warm_lang },
 };
 
-static char quick_label[ARRAYLEN(quick_items)][VALUE_LEN];
+static char quick_label[ARRAYLEN(quick_items) - QUICK_MORE][VALUE_LEN];
 
 static struct ui_menu quick_menu = {
-    NULL, quick_items, ARRAYLEN(quick_items), true, false, quick_refresh
+    NULL, quick_items, ARRAYLEN(quick_items) - QUICK_MORE, true, false,
+    quick_refresh
 };
 
 static void quick_refresh(void)
 {
-    unsigned i;
+    int i;
 
     quick_menu.title = str(LANG_IPODUI_QUICK);
-    for (i = 0; i < ARRAYLEN(quick_items); i++)
+    for (i = 0; i < QUICK_LIST; i++)
     {
         if (quick_rows[i].value)
             snprintf(quick_label[i], VALUE_LEN, "%s%c%s",
@@ -1630,12 +1679,41 @@ static void quick_refresh(void)
 
 int ui_quick_rows(void)
 {
+    return QUICK_LIST;
+}
+
+int ui_quick_all(void)
+{
     return ARRAYLEN(quick_rows);
+}
+
+bool ui_quick_add(const struct ui_menu_item *it)
+{
+    unsigned i;
+
+    if (it >= quick_items && it < quick_items + ARRAYLEN(quick_items))
+        return false;                   /* the Control Center is below */
+    for (i = 0; i < ARRAYLEN(quick_items); i++)
+        if (it->target ? (it->target == quick_items[i].target
+                          && it->arg == quick_items[i].arg)
+                         || (it->arg == &night_menu && i == UI_QUICK_NIGHT)
+                       : it->action && it->action == quick_items[i].action)
+            return ui_push(&ui_control_screen,
+                           (void *)(intptr_t)(i + 1)) >= 0;
+    return false;
 }
 
 const char *ui_quick_row(enum ui_quick row, const char **value)
 {
+    static char now[24];
+
     *value = quick_rows[row].value ? str(quick_rows[row].value()) : NULL;
+    if (quick_items[row].target == &choice_screen)
+    {
+        const struct set_choice *c = quick_items[row].arg;
+
+        *value = c->label(c->get(), now, sizeof(now));
+    }
     return str(quick_rows[row].name);
 }
 

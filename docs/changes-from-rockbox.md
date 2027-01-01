@@ -2632,6 +2632,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `firmware/drivers/button.c`, `firmware/export/button.h`, `firmware/target/arm/ipod/button-clickwheel.c`, `firmware/target/hosted/sdl/button-sdl.c`; `uisimulator/common/sim_script.c`, `sim_cmd_p11.c` | `button_set_dark_keys()`, `button_stays_dark()`: the keys the shell names act without lighting a dark screen | Settings > Wake Screen, Select & Menu (RockWheel's idea) |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui wake screen` | the same |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui control tiles` | which Quick Menu rows the Control Center's tiles are | `HAVE_IPOD_UI` | No (shell) |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui control page` | the Control Center's second page (RockWheel's idea) | `HAVE_IPOD_UI` | No (shell) |
 | `apps/tagcache.c` (+12 -2) | `ui_classify()` asks `itdb_is_podcast()` first; a podcast an older version listed as music is read again | podcasts synced by iTunes often have no genre; its song database has the media type | `UI_COMMIT` and `HAVE_IPOD_UI` | No (shell) |
 | `lib/rbcodec/metadata/metadata.h`, `mp4.c`, `id3tags.c`, `metadata_common.c` | `mp3entry.is_explicit`, from MP4 `rtng` and `ITUNESADVISORY` | the small E in Now Playing (RockWheel's idea) | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui speed page`, `ipodui history`; `ipodui song speed` by single per cents | Song Speed in Now Playing; Keep History (RockWheel's ideas) | `HAVE_IPOD_UI` | No (shell) |
