@@ -60,6 +60,7 @@
 #include "bcmjob_pp.h"              /* P19: bcmjob_owner_event() */
 #include "ipodui/art_bcm.h"         /* art_bcm_pass_note() */
 #include "ipodui/screens/video.h"   /* ui_video_hold_changed() (#184) */
+#include "ipodui/screens/screens.h"
 
 #define LONG_PRESS_TICKS (HZ/2)
 
@@ -378,6 +379,7 @@ bool ui_input_get(struct ui_input *in, int timeout)
             }
             if (default_event_handler(btn) == SYS_USB_CONNECTED)
             {
+                ui_photos_forget();
                 ui_invalidate(UI_DIRTY_ALL);  /* the USB screen drew over us */
                 ui_unlit_foreign_draw();
                 /* #157/#237: the library page while the work the session

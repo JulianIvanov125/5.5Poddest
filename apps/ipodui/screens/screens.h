@@ -61,7 +61,8 @@ extern const struct ui_screen_ops ui_history_screen;    /* Listening History */
 extern const struct ui_screen_ops ui_photos_screen;
 extern const struct ui_screen_ops ui_photogrid_screen;
 extern const struct ui_screen_ops ui_photo_screen;
-bool ui_photos_any(void);       /* some were synced */
+bool ui_photos_any(void);       /* some were synced (remembered) */
+void ui_photos_forget(void);    /* a computer had the disk */
 /* Smart playlists (smart.c); arg: the playlist's number + 1 as a pointer,
  * or NULL for a new one */
 extern const struct ui_screen_ops ui_smart_screen;
@@ -164,7 +165,10 @@ void  ui_row_text(const char *text, int x, int h, unsigned fg);
 #define UI_PL_ITDIR ROCKBOX_DIR "/itpl"
 /* the name to show for a file name of that list */
 void  ui_pl_label(const char *file, char *buf, size_t len);
-int   ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
+/* (sig: room for 'max' too, or NULL: a number that is another one once the
+ * file is changed) */
+int   ui_pl_read_dir(short *off, char *names, uint32_t *when,
+                     uint32_t *sig, int max,
                      int bytes);
 enum { UI_PL_BY_TITLE, UI_PL_BY_NEWEST, UI_PL_ORDERS };  /* ipodui_pl_order */
 /* Rename or Delete the playlist at the open list's row, one of /Playlists

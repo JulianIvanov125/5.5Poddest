@@ -229,9 +229,21 @@ static int pictures_open(int format, int file, uint32_t at)
     return fd;
 }
 
+/* The main menu asks at every redraw, the first one after a sleep too,
+ * with the card's power cut: the card is asked once, and again after a
+ * computer had it */
+static signed char any = -1;
+
 bool ui_photos_any(void)
 {
-    return file_exists(PHOTO_DIR "/" PHOTO_DB);
+    if (any < 0)
+        any = file_exists(PHOTO_DIR "/" PHOTO_DB);
+    return any;
+}
+
+void ui_photos_forget(void)
+{
+    any = -1;
 }
 
 /* -- the albums ------------------------------------------------------------ */
