@@ -103,7 +103,10 @@ static bool pl_stale;           /* ui_pl_changed(): re-read on the next
                                    full draw */
 
 static bool page_stale;                 /* ui_pl_changed(), for the page */
-static char page_name[MAX_PATH];        /* the file the page is of */
+static char page_name[MAX_PATH];        /* the file the page is of, or
+                                           Rename or Delete (plname.c) */
+static char go_to[MAX_PATH];            /* ui_pl_renamed(), or "" */
+static int  page_songs;                 /* the open page's (-1: no page) */
 static const struct ui_screen_ops ui_plsongs_screen;
 
 static struct playlists *state(struct ui_screen *s)
@@ -461,8 +464,11 @@ static void pl_again(struct playlists *p)
 
     pl_stale = false;
     name[0] = '\0';
-    if (sel > 0 && sel <= p->n)
+    if (go_to[0])
+        strlcpy(name, go_to, sizeof(name));
+    else if (sel > 0 && sel <= p->n)
         strlcpy(name, p->names + p->off[sel - 1], sizeof(name));
+    go_to[0] = '\0';
     pl_read(p);
     for (i = 0; name[0] && i < p->n; i++)
         if (!strcmp(name, p->names + p->off[i]))
@@ -481,6 +487,33 @@ void ui_pl_flow_open(void)
                 (void *)(intptr_t)(shown->list.selected - 1));
 }
 
+void ui_pl_edit_open(bool del)
+{
+    int i = shown ? shown->list.selected - 1 : -1;
+
+    if (i < 0 || i >= shown->n)
+        return;
+    strlcpy(page_name, shown->names + shown->off[i], sizeof(page_name));
+    if (!is_synced(page_name))
+        ui_push(del ? &ui_pldel_screen : &ui_plname_screen, page_name);
+}
+
+void ui_pl_renamed(const char *name)
+{
+    strlcpy(go_to, name, sizeof(go_to));
+    ui_pl_changed();
+}
+
+int ui_pl_song_remove(int pos)
+{
+    int rc = -1;
+
+    if (page_songs > 0 && !is_synced(page_name))
+        rc = otg_file_remove(page_name, pos, page_songs);
+    ui_pl_changed();                    /* or else it is another file now */
+    return rc;
+}
+
 static int pl_enter(struct ui_screen *s, const void *arg)
 {
     const struct ui_theme *t = ui_theme;
@@ -495,6 +528,7 @@ static int pl_enter(struct ui_screen *s, const void *arg)
     }
     s->title = arg;
     pl_stale = false;
+    go_to[0] = '\0';
     pl_read(p);
     p->gen = lib_generation();
     shown = p;
@@ -589,6 +623,8 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
                 a.idx = p->list.selected - 1;
                 a.sort = UI_SORT_PLAYLISTS;
                 a.to_sort = in->key == UI_KEY_GO;
+                a.own_pl = a.idx >= 0
+                           && !is_synced(p->names + p->off[a.idx]);
                 ui_hold_push(&a);
             }
             if (!in->release || in->long_press)
@@ -702,6 +738,7 @@ static void ps_open(struct plsongs *p)
     p->view = otg_open_file(is_synced(page_name) ? UI_PL_ITDIR : UI_PL_DIR,
                             page_name);
     p->n = p->view > 0 ? MAX(lib_count(p->view), 0) : 0;
+    page_songs = p->n;
     p->secs = 0;
     p->key = 0;
     for (i = 0; i < p->n; i++)
@@ -837,16 +874,18 @@ static enum ui_result ps_input(struct ui_screen *s, const struct ui_input *in)
         i = p->list.selected - 1;
         if (in->release && !in->long_press)
             ps_select(p);
-        else if (in->long_press && !in->release && i >= 0
-                 && (id = lib_id(p->view, i)) >= 0
+        else if (in->long_press && !in->release && i >= 0 && i < p->n
+                 && ((id = lib_id(p->view, i)) >= 0
+                     || !is_synced(page_name))
                  && p->gen == lib_generation())
         {
             memset(&a, 0, sizeof(a));
             a.ctx = UI_HOLD_SONG;
             a.view = p->view;
             a.idx = i;
-            a.tc_idx = id + 1;
+            a.tc_idx = MAX(id, -1) + 1; /* 0: gone, it can be removed */
             a.db_gen = ui_hold_db_gen();
+            a.own_pl = !is_synced(page_name);
             ui_hold_push(&a);
         }
         return UI_HANDLED;

@@ -167,6 +167,13 @@ void  ui_pl_label(const char *file, char *buf, size_t len);
 int   ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
                      int bytes);
 enum { UI_PL_BY_TITLE, UI_PL_BY_NEWEST, UI_PL_ORDERS };  /* ipodui_pl_order */
+/* Rename or Delete the playlist at the open list's row, one of /Playlists
+ * (plname.c; arg: its file name, which has to outlast the screen) */
+void  ui_pl_edit_open(bool del);
+extern const struct ui_screen_ops ui_plname_screen, ui_pldel_screen;
+void  ui_pl_renamed(const char *name);  /* the list goes to that row */
+/* song 'pos' off the open playlist page's playlist; < 0: not done */
+int   ui_pl_song_remove(int pos);
 /* Album Flow over the open Playlists list, at its row */
 void  ui_pl_flow_open(void);
 /* Album Flow over Now Playing (on top), at the album that plays */

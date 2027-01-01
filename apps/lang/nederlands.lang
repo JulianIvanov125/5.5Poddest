@@ -31607,3 +31607,139 @@
     ipodui: "Nieuwe afspeellijst"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_REMOVE_FROM_PL
+  desc: iPod UI shell, hold menu: take the song off the open playlist
+  user: core
+  <source>
+    *: none
+    ipodui: "Remove from Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verwijder uit afspeellijst"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verwijder uit afspeellijst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RENAME_PL
+  desc: iPod UI shell, hold menu: give a playlist another name; also the title of that page
+  user: core
+  <source>
+    *: none
+    ipodui: "Rename Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Wijzig naam afspeellijst"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Wijzig naam afspeellijst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PL
+  desc: iPod UI shell, hold menu: delete a playlist
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verwijder afspeellijst"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verwijder afspeellijst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PL_ASK
+  desc: iPod UI shell, Delete Playlist: the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete this playlist?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Deze afspeellijst verwijderen?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Deze afspeellijst verwijderen?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PL_BODY
+  desc: iPod UI shell, Delete Playlist: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Its songs stay on your iPod."
+  </source>
+  <dest>
+    *: none
+    ipodui: "De nummers blijven op je iPod."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "De nummers blijven op je iPod."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PL_NAME_TAKEN
+  desc: iPod UI shell, Rename Playlist: another one has the name
+  user: core
+  <source>
+    *: none
+    ipodui: "Another playlist has this name."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Er is al een afspeellijst met deze naam."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Er is al een afspeellijst met deze naam."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_KEY_SPACE
+  desc: iPod UI shell, Rename Playlist: the button that types a space
+  user: core
+  <source>
+    *: none
+    ipodui: "Space"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Spatie"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Spatie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_KEY_DONE
+  desc: iPod UI shell, Rename Playlist: the button that keeps the name
+  user: core
+  <source>
+    *: none
+    ipodui: "Done"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Gereed"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Gereed"
+  </voice>
+</phrase>

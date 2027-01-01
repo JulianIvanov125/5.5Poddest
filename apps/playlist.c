@@ -4845,6 +4845,84 @@ error:
 }
 
 #ifdef HAVE_IPOD_UI
+static int pl_copy(const char *from, const char *to, char *buf, size_t size)
+{
+    int in = open(from, O_RDONLY), out = -1;
+    ssize_t n = -1;
+
+    if (in >= 0 && safefile_remove(to, from))
+        out = open(to, O_CREAT|O_WRONLY|O_TRUNC, 0666);
+    while (out >= 0 && (n = read(in, buf, size)) > 0)
+        if (write(out, buf, n) != n)
+        {
+            n = -1;
+            break;
+        }
+    if (in >= 0)
+        close(in);
+    if (out >= 0 && close(out) < 0)
+        n = -1;
+    return n < 0 ? -1 : 0;
+}
+
+/* The queue reads its songs' names out of the playlist file, by place, so
+ * a file about to change is copied to PLAYLIST_LEFT beside it (the same
+ * places, and the same folder for relative names) and the queue goes on
+ * with the copy. The control file names the file too, in its first line:
+ * the new one is made as long with slashes after the folder, so that
+ * nothing behind it moves (queued songs are read from there by place). */
+int playlist_leave_file_ipodui(const char *path, char *buf, size_t size)
+{
+    struct playlist_info* playlist = &current_playlist;
+    const char *name = strrchr(path, '/'), *ext = strrchr(path, '.');
+    int dirlen = name ? name - path : 0;
+    char left[MAX_PATH], line[MAX_PATH + 24], want[MAX_PATH + 24];
+    bool mine, kept = false;
+    int fd = -1, len, n, rc = 0;
+
+    if (dirlen <= 0 || !ext || ext <= name + 1)
+        return -1;
+    snprintf(left, sizeof(left), "%.*s/%s", dirlen, path, ext);
+
+    dc_thread_stop(playlist);
+    playlist_write_lock(playlist);
+    mine = !pl_video_session() && !strcmp(playlist->filename, path);
+    if (!mine || playlist->control_created)
+    {
+        /* a queue not loaded yet, or put aside for a video, too */
+        len = snprintf(want, sizeof(want), "P:%d:%.*s:%s\n",
+                       PLAYLIST_CONTROL_FILE_VERSION, dirlen, path, name + 1);
+        fd = open(PLAYLIST_CONTROL_FILE, O_RDWR);
+        kept = fd >= 0 && read(fd, line, len) == len
+               && !memcmp(line, want, len);
+    }
+    if (mine && playlist->control_created && !kept)
+        rc = -1;
+    else if (mine || kept)
+        rc = pl_copy(path, left, buf, size);
+    if (rc == 0 && kept)
+    {
+        n = snprintf(line, sizeof(line), "P:%d:%.*s",
+                     PLAYLIST_CONTROL_FILE_VERSION, dirlen, path);
+        memset(line + n, '/', len - n);
+        n = strlen(ext) + 2;                    /* ":.m3u8\n" */
+        snprintf(want, sizeof(want), ":%s\n", ext);
+        memcpy(line + len - n, want, n);
+        if (lseek(fd, 0, SEEK_SET) != 0 || write(fd, line, len) != len)
+            rc = -1;
+    }
+    if (fd >= 0)
+        close(fd);
+    if (rc == 0 && mine)
+    {
+        pl_close_playlist(playlist);
+        strmemccpy(playlist->filename, left, sizeof(playlist->filename));
+    }
+    playlist_write_unlock(playlist);
+    dc_thread_start(playlist, true);
+    return rc;
+}
+
 /* #109: indices[] of at least n words (H3; keep: the words in use move
  * over, H4). The capacity, or -1 with indices[] unchanged. */
 int playlist_reserve_ipodui(int n, bool keep)

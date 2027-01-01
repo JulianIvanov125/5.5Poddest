@@ -283,6 +283,7 @@ void     ui_arena_reset(uint16_t mark); /* mark <= top, else logged and
                                            the list's unplayable; +1,040:
                                            the rows' covers and counts */
 #define UI_ARENA_B_PLSONGS      448     /* ... a playlist's songs */
+#define UI_ARENA_B_PLNAME       192     /* screens/plname.c: Rename */
 #define UI_ARENA_B_UPNEXT       640     /* screens/upnext.c */
 #define UI_ARENA_B_MIXES        768     /* screens/mixes.c */
 #define UI_ARENA_B_MIXSONGS     320     /* ... a mix's songs */

@@ -77,6 +77,15 @@ int  otg_add_to(const char *name, int view, int idx, long tc_idx);
                                             the track) to /Playlists/name, or
                                             to a new "New Playlist N" (NULL);
                                             returns added or < 0 */
+int  otg_file_remove(const char *name, int pos, int n);
+                                         /* song 'pos' out of /Playlists/name,
+                                            which has n as otg_open_file()
+                                            counts them (else it changed) */
+int  otg_file_rename(const char *from, const char *to);
+                                         /* and its picture; 1: 'to' is taken */
+int  otg_file_delete(const char *name);  /* and its picture */
+                                         /* (a queue playing from the file
+                                            plays on: playlist.h) */
 int  otg_play(int pos);                  /* a fresh current playlist built from the
                                             store's paths (playlist_insert_context_*,
                                             as play_view(), capped OTG_MAX), then

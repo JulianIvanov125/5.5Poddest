@@ -114,6 +114,8 @@ Press **Select** on a playlist to open it: its first row, **Shuffle**, shows how
 
 To put songs into a playlist on the player, hold **Select** on a song, an album or an artist, or in Now Playing, choose **Add to Playlist**, then **New Playlist** or one of yours. The list shows the .m3u8 files of the **Playlists** folder; playlists from iTunes are changed on the computer.
 
+To take a song out of such a playlist, open it, hold **Select** on the song and choose **Remove from Playlist**. Hold **Select** on the playlist itself for **Rename Playlist** and **Delete Playlist**; the songs stay on the player. To write a name, turn the wheel to a letter and press **Select** (hold it for a capital); **Next** is a space, **Previous** deletes, **Play/Pause** is **Done**, and **Menu** leaves the name as it was. What is playing from the playlist plays on.
+
 Each playlist shows the cover of its first song and the number of its songs. To give it a picture of its own, put a BMP of 55 × 55 pixels, 24 bits, into the **Playlists** folder, named like the playlist: `Road trip.bmp`. In the name of a synced playlist, write `%3A` for a colon and `%3F` for a question mark.
 
 Hold **Select** on a playlist for its menu. **Sort By** puts the playlists by **Title** or the **Newest** first (by the date of their files). **Album Flow** shows your playlists side by side: turn the wheel to go through their covers, press **Select** to play the one in front, or **Menu** for the list.

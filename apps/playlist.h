@@ -202,6 +202,10 @@ int playlist_insert_dbq_ipodui(struct playlist_info *pl, uint32_t first_k,
 int playlist_play_video_ipodui(const char *path, unsigned long elapsed,
                                unsigned long offset);
 void playlist_end_video_ipodui(void);
+/* Before playlist file 'path' is changed, renamed or deleted: a queue made
+ * from it goes on with a copy, a hidden file in the same folder. 'buf' is
+ * for the copying. < 0: leave the file alone. */
+int playlist_leave_file_ipodui(const char *path, char *buf, size_t size);
 #endif
 bool playlist_modified(const struct playlist_info* playlist);
 void playlist_set_modified(struct playlist_info* playlist, bool modified);
