@@ -21,7 +21,7 @@
 # log: ipodui: alarms panel row=2
 # log: ipodui: stopwatch log total=
 # log: eqedit name 4 x=
-# log: np mode shuffle -> info
+# log: np mode bright -> info
 # nolog: np mode info -> visualizer
 # Every text cut with "..." is traced ("ipodui: fit cut ..."): none may be.
 
@@ -116,7 +116,7 @@ key SELECT
 wait 1500
 wheel +40            # Reset Settings, the last row
 wait 600
-wheel -3             # Sort By
+wheel -5             # Sort By
 wait 600
 shot sortby
 key SELECT           # the other value: Last Name
@@ -155,6 +155,10 @@ wait 400
 key SELECT           # Rating
 wait 400
 key SELECT           # Shuffle
+wait 400
+key SELECT           # Repeat
+wait 400
+key SELECT           # Brightness
 wait 400
 key SELECT           # Info
 wait 900

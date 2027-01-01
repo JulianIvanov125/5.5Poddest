@@ -40,6 +40,9 @@ DSP_PROC_DB_START
     DSP_PROC_DB_ITEM(TIMESTRETCH)   /* time-stretching */
 #endif
     DSP_PROC_DB_ITEM(RESAMPLE)      /* resampler providing output frequency */
+#ifdef HAVE_IPOD_UI
+    DSP_PROC_DB_ITEM(TAPE)          /* tape or record (tape.c) */
+#endif
     DSP_PROC_DB_ITEM(CROSSFEED)     /* stereo crossfeed */
     DSP_PROC_DB_ITEM(EQUALIZER)     /* n-band equalizer */
 #ifdef HAVE_SW_TONE_CONTROLS
@@ -48,6 +51,9 @@ DSP_PROC_DB_START
     DSP_PROC_DB_ITEM(PBE)           /* perceptual bass enhancement */
     DSP_PROC_DB_ITEM(AFR)           /* auditory fatigue reduction */
     DSP_PROC_DB_ITEM(SURROUND)      /* haas surround */
+#ifdef HAVE_IPOD_UI
+    DSP_PROC_DB_ITEM(WIDE)          /* Effects > Surround (wide.c) */
+#endif
     DSP_PROC_DB_ITEM(CHANNEL_MODE)  /* channel modes */
     DSP_PROC_DB_ITEM(COMPRESSOR)    /* dynamic-range compressor */
 DSP_PROC_DB_STOP

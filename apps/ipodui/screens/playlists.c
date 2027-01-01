@@ -26,9 +26,11 @@
  * On-The-Go is its own store since P11 (otg.h): adding to it never
  * touches what plays (⚠️ H3).
  *
- * A row's art box is the cover of the playlist's first song, its second
- * line the number of songs. Both come from the playlist file, read once per
- * playlist, at rest, for the rows in view (pl_look()).
+ * A row's art box is the playlist's own picture, "<its file name without
+ * the extension>.bmp" in /Playlists (pl_pictures()), or else the cover of
+ * its first song; its second line is the number of songs. Songs and cover
+ * come from the playlist file, read once per playlist, at rest, for the
+ * rows in view (pl_look()).
  *
  * State: the screen arena (P11, screen_stack.h).
  *
@@ -69,6 +71,7 @@
 #include "ipodui/otg.h"
 #include "ipodui/rowart.h"
 #include "tagcache.h"
+#include "crc32.h"
 
 #define PL_MAX      64          /* files listed */
 #define PL_BYTES    2048        /* their names */
@@ -81,10 +84,13 @@ struct playlists {
     struct pl_look {            /* a file's songs and cover (pl_look()) */
         uint64_t key;           /* art key of the first song, 0: none */
         short    songs;         /* -1: not read yet */
+        uint32_t pic;           /* its picture file, by name and time, or 0 */
     } look[PL_MAX];
     int  gen;                   /* lib_generation() of the keys */
     long next_art_poll;         /* tick of the next art builder check */
 };
+static struct playlists *shown; /* the open list (pl_picture_path()) */
+
 /* P11 screen arena bound (screen_stack.h) */
 _Static_assert(sizeof(struct playlists) <= UI_ARENA_B_PLAYLISTS, "playlists: arena bound");
 
@@ -233,6 +239,83 @@ static int pl_scan(const char *name, char *first, size_t len)
     return n;
 }
 
+/* A playlist file's name without the extension (".it.m3u8" is one). */
+static int pl_stem(const char *file)
+{
+    int len = strlen(file), it = sizeof(ITDB_PL_EXT) - 1;
+
+    return is_synced(file) && len > it ? len - it
+                                       : strrchr(file, '.') - file;
+}
+
+/* The playlists' own pictures: one pass over /Playlists. A picture copied
+ * over an old one has another time, so another key. */
+static void pl_pictures(struct playlists *p)
+{
+    DIR *dir = opendir(UI_PL_DIR);
+    struct dirent *e;
+    int i;
+
+    if (!dir)
+        return;
+    while ((e = readdir(dir)))
+    {
+        const char *dot = strrchr(e->d_name, '.');
+        uint32_t when;
+
+        if (e->d_name[0] == '.' || !dot || strcasecmp(dot, ".bmp"))
+            continue;
+        when = dir_get_info(dir, e).mtime;
+        for (i = 0; i < p->n; i++)
+        {
+            const char *name = p->names + p->off[i];
+            int len = pl_stem(name);
+
+            if (len == dot - e->d_name
+                && !strncasecmp(name, e->d_name, len))
+                p->look[i].pic = crc_32(name, strlen(name), when) | 1;
+        }
+    }
+    closedir(dir);
+}
+
+static bool pl_picture_path(uint64_t key, char *buf, size_t len)
+{
+    int i;
+
+    for (i = 0; shown && i < shown->n; i++)
+    {
+        const char *name = shown->names + shown->off[i];
+
+        if (shown->look[i].pic && ROWART_FILE_KEY(shown->look[i].pic) == key)
+            return snprintf(buf, len, UI_PL_DIR "/%.*s.bmp", pl_stem(name),
+                            name) < (int)len;
+    }
+    return false;
+}
+
+/* Reads playlist i, a small file, and its first song's place in the
+ * library. False: it was read before. */
+static bool look_at(struct playlists *p, int i)
+{
+    struct pl_look *l = &p->look[i];
+    struct tagcache_search tcs;
+    char first[MAX_PATH];
+
+    if (l->songs >= 0)
+        return false;
+    l->key = 0;
+    l->songs = MAX(pl_scan(p->names + p->off[i], first, sizeof(first)), 0);
+    if (l->pic)
+        l->key = ROWART_FILE_KEY(l->pic);
+    else if (first[0] && tagcache_find_index(&tcs, first))
+    {
+        l->key = lib_track_art_key(tcs.idx_id);
+        tagcache_search_finish(&tcs);
+    }
+    return true;
+}
+
 /* Reads one playlist in view that was not read yet (a small file, and the
  * song's place in the library). Returns true while there may be more. */
 static bool pl_look(struct playlists *p)
@@ -249,25 +332,12 @@ static bool pl_look(struct playlists *p)
             p->look[i].songs = -1;
     }
     for (i = MAX(p->list.top, 1); i <= end && i <= p->n; i++)
-    {
-        struct pl_look *l = &p->look[i - 1];
-        struct tagcache_search tcs;
-        char first[MAX_PATH];
-
-        if (l->songs >= 0)
-            continue;
-        l->key = 0;
-        l->songs = MAX(pl_scan(p->names + p->off[i - 1], first,
-                               sizeof(first)), 0);
-        if (first[0] && tagcache_find_index(&tcs, first))
+        if (look_at(p, i - 1))
         {
-            l->key = lib_track_art_key(tcs.idx_id);
-            tagcache_search_finish(&tcs);
+            if (ui_list_row_band(&p->list, i, &y, &h))
+                ui_invalidate_band(y, h);
+            return true;
         }
-        if (ui_list_row_band(&p->list, i, &y, &h))
-            ui_invalidate_band(y, h);
-        return true;
-    }
     return false;
 }
 
@@ -292,6 +362,44 @@ static bool pl_thumb(int row, void *data, int size, bool fetch)
                           0, 0, size, fetch);
 }
 
+/* -- for Album Flow over this list (coverflow.c) -- */
+
+int ui_pl_flow_count(void) { return shown ? shown->n : 0; }
+
+uint64_t ui_pl_flow_key(int i, char *path, size_t len)
+{
+    uint64_t key;
+
+    path[0] = '\0';
+    if (!shown || i < 0 || i >= shown->n)
+        return 0;
+    look_at(shown, i);
+    key = shown->look[i].key;
+    if (ROWART_IS_FILE(key) && !pl_picture_path(key, path, len))
+        path[0] = '\0';
+    return key;
+}
+
+const char *ui_pl_flow_name(int i)
+{
+    return shown && i >= 0 && i < shown->n ? shown->names + shown->off[i]
+                                           : "";
+}
+
+int ui_pl_flow_songs(int i)
+{
+    return shown && i >= 0 && i < shown->n ? shown->look[i].songs : -1;
+}
+
+/* Back in the list at the playlist left in the flow */
+void ui_pl_flow_left(int i)
+{
+    if (!shown || i < 0 || i >= shown->n)
+        return;
+    shown->list.selected = i + 1;
+    ui_list_set_count(&shown->list, shown->n + 1);  /* keeps it visible */
+}
+
 static void pl_read(struct playlists *p)
 {
     int i;
@@ -301,7 +409,9 @@ static void pl_read(struct playlists *p)
     {
         p->look[i].key = 0;
         p->look[i].songs = -1;
+        p->look[i].pic = 0;
     }
+    pl_pictures(p);
 }
 
 static int pl_enter(struct ui_screen *s, const void *arg)
@@ -320,6 +430,8 @@ static int pl_enter(struct ui_screen *s, const void *arg)
     pl_stale = false;
     pl_read(p);
     p->gen = lib_generation();
+    shown = p;
+    ui_rowart_set_files(pl_picture_path);
 
     memset(&vp, 0, sizeof(vp));
     vp.y = t->header_h;
@@ -340,6 +452,8 @@ static int pl_enter(struct ui_screen *s, const void *arg)
 
 static void pl_leave(struct ui_screen *s)
 {
+    ui_rowart_set_files(NULL);
+    shown = NULL;
     ui_screen_free(s);
 }
 
@@ -400,8 +514,10 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
             return UI_HANDLED;
 
         case UI_KEY_SELECT:
-            /* a hold does nothing here: a playlist file has no "Add to
-             * On-The-Go" until the store can take a file (otg.h) */
+            /* a hold: the playlists' covers side by side */
+            if (in->long_press && !in->release && p->list.selected > 0)
+                ui_push(&ui_plflow_screen,
+                        (void *)(intptr_t)(p->list.selected - 1));
             if (!in->release || in->long_press)
                 return UI_HANDLED;
             if (p->list.selected == 0)

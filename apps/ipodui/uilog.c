@@ -70,6 +70,7 @@
 #include "core_alloc.h"             /* the bench session's ring */
 #include "timefuncs.h"
 #include "version.h"
+#include "ipodui/history.h"
 #include "ipodui/uilog.h"
 #include "ipodui/safefile.h"
 #include "ipodui/fe_be.h"           /* P19 S2/S7: routing, the drain kick */
@@ -574,6 +575,7 @@ void ui_log_flush(void)              /* UI thread (power-off) */
             ui_log("fat", "empty slot total=%lu", f.count);
     }
 #endif
+    history_flush();                /* the songs heard since */
     flush(true);
 }
 

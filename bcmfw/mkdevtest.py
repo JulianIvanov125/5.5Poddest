@@ -91,6 +91,7 @@ sys.path.insert(0, HERE)
 import build as B  # noqa: E402
 
 VERIFIED = os.path.join(HERE, 'verified.txt')
+TRIAL = os.path.join(HERE, 'trial.txt')
 OUT_C = os.path.join(ROOT, 'firmware', 'target', 'arm', 'ipod', 'video',
                      'bcm-devtest-images.c')
 OUT_OVL = os.path.join(HERE, 'video', 'viz-ovl.bin')
@@ -184,18 +185,23 @@ def images():
     return out, ovl
 
 
-def verified():
-    """(name, fnv, note) from verified.txt: images passed on a device"""
+def lines():
+    """verified.txt's lines, then trial.txt's (images on trial: not verified,
+    see that file's head), without comments: [(name, fnv, note)]"""
     out = []
-    if os.path.exists(VERIFIED):
-        for line in open(VERIFIED):
-            line = line.split('#', 1)[0].strip()
-            if line:
-                f = line.split(None, 2)
-                if f[0] in TOKENS:
-                    continue        # a clock token, not a boot image
-                out.append((f[0], int(f[1], 16), f[2] if len(f) > 2 else ''))
+    for path in (VERIFIED, TRIAL):
+        if os.path.exists(path):
+            for line in open(path):
+                f = line.split('#', 1)[0].strip().split(None, 2)
+                if f:
+                    out.append((f[0], int(f[1], 16), f[2] if len(f) > 2 else ''))
     return out
+
+
+def verified():
+    """(name, fnv, note): images passed on a device, or on trial"""
+    # a clock token is not a boot image
+    return [x for x in lines() if x[0] not in TOKENS]
 
 
 # verified.txt's token lines (mkvideo.py: apps/video/bcmvideo_clock.h)
@@ -203,14 +209,8 @@ TOKENS = ('clock150',)
 
 
 def tokens(name):
-    """[(fnv, note)] of verified.txt's lines named name (a token)"""
-    out = []
-    if os.path.exists(VERIFIED):
-        for line in open(VERIFIED):
-            f = line.split('#', 1)[0].strip().split(None, 2)
-            if f and f[0] == name:
-                out.append((int(f[1], 16), f[2] if len(f) > 2 else ''))
-    return out
+    """[(fnv, note)] of the lines named name (a token)"""
+    return [(v, note) for n, v, note in lines() if n == name]
 
 
 def render(imgs, ovl):

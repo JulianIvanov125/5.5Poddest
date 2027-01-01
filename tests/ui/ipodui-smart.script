@@ -1,0 +1,49 @@
+# A smart playlist: made in Smart Mixes, played, kept, deleted
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-smart.script
+# needs: library
+# log: smart saved n=1 ok=1
+# log: lib smart n=35 rc=0
+# log: smart saved n=0 ok=1
+wait 4000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +40 20
+wheel -1 300
+wait 400
+key SELECT          # Smart Mixes
+wait 1200
+wheel +40 20
+wait 400
+shot mixes
+key SELECT          # New Smart Playlist
+wait 1000
+key SELECT          # Genre
+wait 1200
+wheel +2 300
+wait 300
+shot genres
+key SELECT
+wait 1200
+shot set
+key MENU
+wait 1000
+wheel -40 20
+wait 1200
+shot listed
+key SELECT
+wait 1000
+wheel -40 20
+wait 300
+key SELECT          # Play
+wait 2500
+expect_playing 500
+shot playing
+key MENU
+wait 1000
+wheel +40 20
+wait 400
+shot page
+key SELECT          # Delete Playlist
+wait 1200
+shot deleted

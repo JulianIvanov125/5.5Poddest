@@ -10,7 +10,7 @@ apps/ipodui/fonts/gen-source.sh <dir with SourceSans3-{Semibold,Regular}.otf> ap
 
 The faces are in `OTF-source-sans-3.052R.zip` (SHA-256 a4ebbdea20b08ccbd7bf3665a9462454eefdd01d9a6307129d3b3d4672981074) from <https://github.com/adobe-fonts/source-sans/releases/tag/3.052R>. `CONVTTF_ALT=g` takes the single-storey g. No other face is mixed in, so the files are under the OFL alone; six characters Source Sans lacks take its nearest glyph (`own_same[]` in `convttf-shell.c`).
 
-`35-ShellSans-Letters` is still TeX Gyre Heros. **The rest of this file describes the Heros set** made by `gen.sh`, which can be installed instead of the three files above (with its GUST and DejaVu notices).
+`35-ShellSans-Letters` is still TeX Gyre Heros. `37-ShellLyrics-Bold` (synchronised lyrics) is Inter Bold (SIL OFL 1.1, `OFL-INTER.txt`), cut by `gen-lyrics.py` out of RockWheel's `37-Inter-Bold-Lyrics.fnt`; only a cache of 96 glyphs is kept in RAM (~75 KB). **The rest of this file describes the Heros set** made by `gen.sh`, which can be installed instead of the three files above (with its GUST and DejaVu notices).
 
 Bitmap fonts for the iPod UI shell, installed to `/.rockbox/fonts/` by `make install` (simulator) and `make zip` (firmware) when the build has `HAVE_IPOD_UI` (hook in `tools/buildzip.pl`). Loaded by `ui_theme_init()` in `apps/ipodui/theme.c`; if a file is missing the shell logs it and uses `FONT_UI`.
 

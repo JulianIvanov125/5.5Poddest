@@ -26,6 +26,7 @@
 #define _IPODUI_ROWART_H_
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* The art boxes of two-line list rows (docs/phase4b-brief.md, agent C).
@@ -55,7 +56,8 @@ enum ui_rowart_glyph { UI_GLYPH_NOTE, UI_GLYPH_PODCAST, UI_GLYPH_BOOK,
 #endif
 };
 
-bool ui_rowart_init(void);              /* once, at shell start */
+bool ui_rowart_init(void);
+void ui_rowart_recolour(void);           /* after ui_theme_colours() */              /* once, at shell start */
 
 /* Draws the art box for 'key' (0: no art, the glyph) at x, y of the
  * current viewport, 'size' px square: the thumbnail (the art cache's
@@ -64,6 +66,17 @@ bool ui_rowart_init(void);              /* once, at shell start */
  * might find art), true otherwise. May yield when 'fetch' is set. */
 bool ui_rowart_draw(uint64_t key, enum ui_rowart_glyph glyph, int x, int y,
                     int size, bool fetch);
+
+/* A list's own pictures: a key with this tag is a BMP file of the box's
+ * size, whose name 'path' gives (false: not one of its keys, which are
+ * looked up as any other). Set by the list while it is open, NULL after. */
+#define ROWART_FILE_KEY(n)  (0x504cULL << 48 | (uint32_t)(n))
+#define ROWART_IS_FILE(key) ((key) >> 32 == 0x504cULL << 16)
+void ui_rowart_set_files(bool (*path)(uint64_t key, char *buf, size_t len));
+
+/* What is known of 'key' in RAM: 1 its thumbnail, 0 it has none (or none
+ * built yet, or no block), -1 not looked up. Reads nothing. */
+int ui_rowart_known(uint64_t key);
 
 /* Thumbnails held at most (0: no block). */
 int ui_rowart_capacity(void);

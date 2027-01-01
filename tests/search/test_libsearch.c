@@ -202,6 +202,31 @@ static void test_search(void)
 
     v = search("h", -1, &capped);
     CHECK(v > 0 && !capped, "search h: %d", v);
+    {
+        /* the letters after "h": the same from the rows found as from
+         * every source, and one that is there finds something */
+        struct srch_set got, all;
+        struct srch_query q;
+        char next[4] = "h";
+        int k, n = 0;
+
+        srch_fold_query("h", &q);
+        CHECK(lib_search_letters(&q, false, v, &got, NULL) == 0
+              && lib_search_letters(&q, false, -1, &all, NULL) == 0
+              && !memcmp(&got, &all, sizeof(got)), "letters after h");
+        for (k = 0; k < SRCH_ALPHABET_N; k++)
+        {
+            int w;
+
+            srch_letter_utf8(k, next + 1);
+            w = search(next, -1, &capped);
+            CHECK((lib_count(w) > 0) == srch_has(&got, k), "%s: %d", next,
+                  lib_count(w));
+            n += srch_has(&got, k);
+        }
+        CHECK(n > 0, "no letter after h");
+        v = search("h", -1, &capped);
+    }
     expect_rows(v, "h", h_labels, h_kinds, 9);
     CHECK(strstr(last_search, "kind_n=1,2,4,1,1 n=9")
           && strstr(last_search, "refine=0 cap=0"), "trace: %s",

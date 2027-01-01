@@ -164,6 +164,8 @@ enum lib_cat {
     /* as LIB_MOVIES (which leaves them out): videos under 15 minutes */
     LIB_MUSICVIDEOS,            /* filter.artist = an artist: only theirs */
     LIB_MVARTISTS,              /* the artists of LIB_MUSICVIDEOS */
+    LIB_VCONTINUE,              /* films and episodes left part-way, the
+                                 * one watched last first; no filter */
 #endif
 };
 #define LIB_ANY (-1)
@@ -214,6 +216,24 @@ char lib_letter(int view, int idx);      /* quick-scroll letter */
  * selection through lib_find()). */
 enum lib_book_order { LIB_BOOKS_BY_TITLE, LIB_BOOKS_BY_AUTHOR };
 void lib_set_book_order(int order);
+/* The order of album lists (hold SELECT on an album > Sort By;
+ * global_settings.ipodui_album_order): by title; by artist, each one's
+ * albums by year; by year. An artist's albums are by year in the last two.
+ * Sorted at lib_open(); an album without a year goes last. Album Flow
+ * follows. As lib_set_book_order() otherwise. */
+enum lib_album_order { LIB_ALBUMS_BY_TITLE, LIB_ALBUMS_BY_ARTIST,
+                       LIB_ALBUMS_BY_YEAR, LIB_ALBUM_ORDERS };
+void lib_set_album_order(int order);
+/* The same for the whole Songs list (ipodui_song_order) and the list of
+ * shows in Podcasts (ipodui_show_order: by the newest episode's file). An
+ * artist's songs by album, a show's episodes by date, whatever these say. */
+enum lib_song_order { LIB_SONGS_BY_TITLE, LIB_SONGS_BY_ARTIST,
+                      LIB_SONGS_BY_ALBUM, LIB_SONGS_BY_YEAR,
+                      LIB_SONG_ORDERS };
+enum lib_show_order { LIB_SHOWS_BY_TITLE, LIB_SHOWS_BY_NEWEST,
+                      LIB_SHOW_ORDERS };
+void lib_set_song_order(int order);
+void lib_set_show_order(int order);
 /* #67 (Phase 8b §3.2, owner 2026-10-11): the last-played book is row 0
  * of the unfiltered LIB_AUDIOBOOKS view, whatever the order; the other
  * rows keep it. The book comes from ab_store_pin_key() (RAM only); the
@@ -251,6 +271,81 @@ int  lib_queue_around(enum lib_around what, int idx);
  * yield; any thread); 0: no album tag, a video, or no library */
 uint64_t lib_track_art_key(int idx);
 int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
+/* The Smart Mixes: songs that have something in common, played shuffled.
+ * Forgotten: played LIB_MIX_PLAYS times or more, but not among the last
+ * LIB_MIX_RECENT plays (the database counts plays, it has no dates).
+ * Never: no play counted. Then the largest genres and decades, the more
+ * songs the earlier. None has fewer than LIB_MIX_LEAST songs.
+ * Added: the LIB_MIX_ADDED_N songs with the newest files.
+ * Top: the LIB_MIX_ADDED_N songs played most, each at least twice. */
+enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
+                    LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP };
+#define LIB_MIX_ADDED_N 100
+#define LIB_MIX_PLAYS   3
+#define LIB_MIX_RECENT  500
+#define LIB_MIX_LEAST   50
+#define LIB_MIX_MAX     12              /* the newest, the two kinds of
+                                           plays and 8 */
+struct lib_mix {
+    uint8_t kind;
+    int songs;
+    int value;                          /* a decade's first year; the oldest
+                                           file time of the newest songs;
+                                           the fewest plays of the top */
+    int rep;                            /* a song of it (its cover, genre):
+                                           the one played most */
+};
+/* Fills m[] (LIB_MIX_MAX) and returns how many; 0 also with no library.
+ * One pass over the database in RAM: no I/O, no yield. */
+int  lib_mixes(struct lib_mix *m);
+/* A genre mix's genre; "" if the library changed */
+const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len);
+/* Replaces the playlist with the mix, shuffled. 0, or < 0. */
+int  lib_mix_play(const struct lib_mix *m);
+/* Listening History (history.h): what was played most in a year (0: ever),
+ * the most plays first. Returns how many rows, 0 with nothing, < 0 without
+ * memory or a library; tot counts every play, of songs gone since too.
+ * May block (reads the year's file). */
+enum lib_played_kind { LIB_PLAYED_SONGS, LIB_PLAYED_ARTISTS,
+                       LIB_PLAYED_ALBUMS };
+#define LIB_PLAYED_MAX  50
+struct lib_played {
+    int idx;                            /* a song of it, played most */
+    int plays;
+};
+struct lib_played_total {
+    int  plays;
+    long secs;
+};
+int  lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
+                 int max, struct lib_played_total *tot);
+/* A row's name (its song's title, artist or album); "" if gone */
+const char *lib_played_label(int idx, enum lib_played_kind kind, char *buf,
+                             size_t len);
+/* Plays the songs of the rows in their order, from row 'start' */
+int  lib_played_play(const struct lib_played *row, int n, int start);
+
+/* A smart playlist of the user's: songs that meet every condition set (0
+ * or "": any), the first 'limit' of them in the order 'by'. */
+enum lib_smart_by { LIB_SMART_RANDOM, LIB_SMART_MOST, LIB_SMART_LEAST,
+                    LIB_SMART_NEWEST, LIB_SMART_RATED, LIB_SMART_BY_N };
+enum { LIB_SMART_LATELY = 1, LIB_SMART_NOT_LATELY };
+#define LIB_SMART_LIMIT 200
+struct lib_smart {
+    char     genre[56];
+    uint16_t decade;                    /* its first year */
+    uint8_t  stars;                     /* as many or more */
+    uint8_t  plays;                     /* as many or more; 255: none */
+    uint8_t  last;                      /* LATELY, NOT_LATELY */
+    uint8_t  by;
+    uint16_t days;                      /* file as new as that */
+    uint8_t  limit;                     /* up to LIB_SMART_LIMIT, 0: all */
+    uint8_t  spare;
+};
+/* How many songs it has now; *rep: the first of them (its cover) */
+int  lib_smart_count(const struct lib_smart *m, int *rep);
+/* Replaces the playlist with it: in its order, or at random. 0, or < 0 */
+int  lib_smart_play(const struct lib_smart *m);
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume
  * position, or -1 if unknown/never played. Book and show rows are
  * computed once, all together, by lib_open() (two passes over the
@@ -509,6 +604,9 @@ bool lib_is_video(int view, int idx);
  * same kind of sequence counter (written on the tagcache thread, read on
  * the UI thread, no lock, no I/O). false before any precompute. */
 bool lib_vstats(struct libfile_vstats *out);
+/* A film's or episode's minutes to its end (rounded up) if it was left
+ * part-way, the rule of LIB_VCONTINUE; else -1. As lib_progress(). */
+int  lib_minutes_left(int view, int idx);
 #endif
 
 /* #286: why row idx of a view can't play (enum unplayable_reason,

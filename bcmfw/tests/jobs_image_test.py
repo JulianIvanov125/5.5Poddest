@@ -1987,11 +1987,7 @@ class Suite(H.Suite):
             row.check(b.r32(BELLS) == 0 and near(r0, 1000),
                       'no doorbell: %.0f ticks/s, want 1000' % r0)
             row.check(not b.r32(T.MB_INFO) & SLOW, 'no doorbell: INFO says slow')
-            # vc2sim's sleep runs time on to the next timer event before it
-            # takes an interrupt, and takes the tick (vector 49) before the
-            # doorbell (55): a ring can wait many ticks in the sim (on
-            # silicon a pending source ends the sleep at once).  Wait for
-            # the handler's count; the period is what is measured here
+            # wait for the handler's count; the period is what is measured
             bell.ring()
             for _ in range(200):
                 if b.r32(BELLS):

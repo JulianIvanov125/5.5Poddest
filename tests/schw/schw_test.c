@@ -46,6 +46,7 @@ static int fails;
 
 /* ---- stubs ------------------------------------------------------------ */
 struct user_settings global_settings = { 6 };
+int ui_volume_limit(void) { return global_settings.volume_limit; }
 static void (*track_cb)(unsigned short, void *);
 static int status;                      /* audio_status() */
 static struct mp3entry *current;        /* audio_current_track() */

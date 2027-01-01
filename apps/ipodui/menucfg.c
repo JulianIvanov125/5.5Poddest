@@ -30,6 +30,8 @@
  * always shown. */
 #include "config.h"
 #include "settings.h"
+#include "ipodui/fe_be.h"
+#include "ipodui/anim.h"
 #include "ipodui/menucfg.h"
 
 #ifdef HAVE_BCMFW_VIDEO
@@ -53,4 +55,15 @@ bool ui_mu_visible(enum ui_mu_bit b)
 {
     return (((unsigned)global_settings.ipodui_music_menu & UI_MU_OFFERED)
             >> b) & 1u;
+}
+
+void ui_menucfg_boot(void)
+{
+    if (global_settings.ipodui_menu_rows >= UI_MENU_ROWS_NOW)
+        return;
+    global_settings.ipodui_music_menu |= UI_MU_ROWS_1;
+    global_settings.ipodui_menu_rows = UI_MENU_ROWS_NOW;
+    fe_settings_save();
+    UPDATE_TRACE("menu rows=%d music=0x%x", UI_MENU_ROWS_NOW,
+                 (unsigned)global_settings.ipodui_music_menu);
 }

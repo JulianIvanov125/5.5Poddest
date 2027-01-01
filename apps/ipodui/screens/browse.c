@@ -117,6 +117,7 @@ struct browse {
     bool art;                   /* rows have an art box */
     bool dot;                   /* rows have the unplayed dot */
     bool empty;                 /* video lists: the one "No ..." row shows */
+    bool stale;                 /* Continue Watching: one was played */
     bool vmark;                 /* Podcasts: some episode is a video */
     int  all_count;             /* "All Songs": tracks under it, -1 unknown */
     long next_art_poll;         /* tick of the next art builder check */
@@ -160,7 +161,8 @@ static const char *shown_label(const char *l, bool show)
 #ifdef HAVE_BCMFW_VIDEO
 static bool is_movies(const struct browse *b)
 {
-    return b->cat == LIB_MOVIES || b->cat == LIB_MUSICVIDEOS;
+    return b->cat == LIB_MOVIES || b->cat == LIB_MUSICVIDEOS
+           || b->cat == LIB_VCONTINUE;
 }
 static bool is_mvartists(const struct browse *b)
 {
@@ -242,6 +244,10 @@ static const char *browse_label(int row, void *data, char *buf, size_t len)
 #ifdef HAVE_BCMFW_VIDEO
     if (empty_state(b) && (b->cat == LIB_MUSICVIDEOS || is_mvartists(b)))
         return str(LANG_IPODUI_NO_MUSIC_VIDEOS);
+#endif
+#ifdef HAVE_BCMFW_VIDEO
+    if (empty_state(b) && b->cat == LIB_VCONTINUE)
+        return str(LANG_IPODUI_NO_CONTINUE);
 #endif
     if (empty_state(b))
         return str(is_movies(b) ? LANG_IPODUI_NO_MOVIES
@@ -387,6 +393,29 @@ static const char *count_label(int n, bool episodes, char *buf, size_t len)
     return buf;
 }
 
+#ifdef HAVE_BCMFW_VIDEO
+/* "1:52:03 - 40 min left" of a film or episode left part-way; 's' (the
+ * duration, or in Continue Watching the show) is in buf */
+static const char *time_left(const struct browse *b, int i, const char *s,
+                             char *buf, size_t len)
+{
+    int m = lib_minutes_left(b->view, i);
+    size_t n = s ? strlen(s) : 0;
+
+    if (m < 0 || (n > 0 && s != buf))
+        return s;
+    if (n > 0 && n + 4 < len)
+    {
+        strcpy(buf + n, " - ");
+        n += 3;
+    }
+    snprintf(buf + n, len - n, str(LANG_IPODUI_MIN_LEFT), m);
+    return buf;
+}
+#else
+#define time_left(b, i, s, buf, len) (s)
+#endif
+
 /* The second line: the artist (song and unfiltered album lists, from
  * the library), else the count under the row, else the show's name under
  * an episode. */
@@ -402,7 +431,7 @@ static const char *browse_sublabel(int row, void *data, char *buf,
                ? count_label(b->all_count, false, buf, len) : NULL;
     s = lib_sublabel(b->view, i, buf, len);
     if (is_movies(b) || is_vepisodes(b))
-        return s;                       /* the duration (V3), or none */
+        return time_left(b, i, s, buf, len);  /* the duration (V3) or show */
     if (is_seasons(b))
         return count_label(lib_child_count(b->view, i), true, buf, len);
     if (s)
@@ -426,6 +455,18 @@ static bool browse_thumb(int row, void *data, int size, bool fetch)
     /* no poster (or none built yet): the film tile, pre-rendered once */
     if (is_movies(b) || is_tvshows(b))
         g = UI_GLYPH_FILM;
+    if (i >= 0 && is_movies(b) && lib_minutes_left(b->view, i) >= 0)
+    {
+        bool done = ui_rowart_draw(key, g, 0, 0, size, fetch);
+        int w = size * lib_progress(b->view, i) / 1000;
+
+        /* how far it was watched, along the poster's foot */
+        lcd_set_foreground(LCD_RGBPACK(0x30, 0x30, 0x30));
+        lcd_fillrect(0, size - 4, size, 4);
+        lcd_set_foreground(ui_theme->sel_bg);
+        lcd_fillrect(0, size - 4, MAX(w, 2), 4);
+        return done;
+    }
 #endif
     return ui_rowart_draw(key, g, 0, 0, size, fetch);
 }
@@ -627,6 +668,7 @@ static void reopen(struct ui_screen *s)
     view = lib_open(cat, &f);
     b->view = view;
     b->ready = true;
+    b->stale = false;
     b->generation = lib_generation();
     ui_qscroll_reset(&b->qs);
 
@@ -660,7 +702,8 @@ static bool reopen_due(const struct browse *b)
            && (!b->ready || lib_generation() != b->generation
                /* #67: the pinned book changed (books only, RAM only) */
                || (b->cat == LIB_AUDIOBOOKS
-                   && lib_pin_generation() != b->pin_gen));
+                   && lib_pin_generation() != b->pin_gen)
+               || b->stale);    /* Continue Watching after a video */
 }
 
 /* reopen_due(), checked once per STATE_POLL at most, and not while gliding
@@ -901,6 +944,12 @@ static bool track_rows(const struct browse *b)
                && b->f.album != LIB_ANY);
 }
 
+static bool whole_list(const struct browse *b)
+{
+    return b->f.artist == LIB_ANY && b->f.album == LIB_ANY
+           && b->f.genre == LIB_ANY && b->f.composer == LIB_ANY;
+}
+
 /* Hold SELECT on library row i: the hold menu (P11). */
 static void open_hold(const struct browse *b, int i)
 {
@@ -914,6 +963,10 @@ static void open_hold(const struct browse *b, int i)
     a.tc_idx = (a.ctx == UI_HOLD_SONG && id >= 0) ? id + 1 : 0;
     a.db_gen = ui_hold_db_gen();
     a.spoken = b->cat == LIB_AUDIOBOOKS || b->cat == LIB_PODCASTS;
+    a.sort = b->cat == LIB_ALBUMS ? UI_SORT_ALBUMS
+             : !whole_list(b) ? UI_SORT_NONE
+             : b->cat == LIB_SONGS ? UI_SORT_SONGS
+             : b->cat == LIB_PODCASTS ? UI_SORT_SHOWS : UI_SORT_NONE;
     ui_hold_push(&a);
 }
 
@@ -985,6 +1038,7 @@ static enum ui_result browse_input(struct ui_screen *s,
                     ui_video_play(path, lib_id(b->view, i));
                     if (b->dot)
                         lib_progress_refresh(b->view);
+                    b->stale = b->cat == LIB_VCONTINUE;
                 }
                 else
                     logf("ipodui: browse: video has no path");

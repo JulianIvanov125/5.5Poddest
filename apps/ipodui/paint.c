@@ -146,12 +146,12 @@ unsigned ui_paint_selection_row(int r, int h)
     const uint16_t *t = ui_mat_rows(UI_MAT_GEL_SKY, h);
 
     if (h <= 0)
-        return ui_mat_color(UI_MAT_GEL_SKY, 0, 1);
+        return ui_accent(ui_mat_color(UI_MAT_GEL_SKY, 0, 1));
     if (r < 0)
         r = 0;
     if (r >= h)
         r = h - 1;
-    return t ? t[r] : ui_mat_color(UI_MAT_GEL_SKY, r, h);
+    return ui_accent(t ? t[r] : ui_mat_color(UI_MAT_GEL_SKY, r, h));
 }
 
 void ui_paint_selection(int x, int y, int w, int h)
@@ -163,7 +163,8 @@ void ui_paint_selection(int x, int y, int w, int h)
         return;
     for (i = 0; i < h; i++)
     {
-        lcd_set_foreground(t ? t[i] : ui_mat_color(UI_MAT_GEL_SKY, i, h));
+        lcd_set_foreground(ui_accent(t ? t[i]
+                                       : ui_mat_color(UI_MAT_GEL_SKY, i, h)));
         lcd_hline(x, x + w - 1, y + i);
     }
 }

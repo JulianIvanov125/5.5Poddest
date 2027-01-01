@@ -25,6 +25,26 @@ Fonts
   GUST Font License (LPPL-based, free); the quick-scroll letters
   (35-ShellSans-Letters, licence text GUST-FONT-LICENSE.txt) and the drawn
   search and calendar characters.
+  Inter, (c) The Inter Project Authors, under the SIL Open Font License
+  1.1; the large lyrics (37-ShellLyrics-Bold, licence text OFL-INTER.txt),
+  cut from the lyrics font of RockWheel.
+  PT Sans, (c) ParaType, under the SIL Open Font License 1.1, as RockWheel
+  Sans; the Cyrillic letters of Search (apps/ipodui/srchcyr.h, licence
+  text apps/ipodui/art/OFL-ROCKWHEEL-SANS.txt).
+
+RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
+  Sergei Sarkisian's fork of Rockbox: the look of the large lyrics and the
+  letters Search leaves out are after it, and the two fonts above come
+  from its files. The USB DAC (firmware/usbstack/usb_dac.c) is after its
+  usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
+  and on work by Anthony Fletcher (PodBox) and John Harvey. Smart Mixes,
+  Album Flow, the themes, the ten-band equaliser, the Effects page, Night
+  Mode, the Quick Menu, Continue Watching, Sort By on album lists, the
+  Listening History, the smart playlists, the Sleep Timer that waits for the
+  end of a chapter, the audio format line, half stars and the volume at
+  night follow features of its. The Surround and Analog Sound effects
+  (lib/rbcodec/dsp/wide.c, tape.c and tape_arm.S) are its code. The H.264
+  decoder (bcmfw/h264, bcmfw/video/disp.c) began here, was made faster there, and came back with its work.
 
 Other third-party components
   The codec libraries and helpers under lib/ (for example the libraries in

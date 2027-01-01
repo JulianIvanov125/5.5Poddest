@@ -44,11 +44,19 @@ This is optional, and tried so far on one 5.5G with macOS only. The player can a
 
 3. Copy `usbident.dat` into the `.rockbox` folder on the player and restart it.
 
-From then on the player asks **Connect As** when a computer is connected: **Sync with Computer** or **Disk**. Turn the wheel and press the centre button; after 10 seconds it chooses Sync. Until then it only charges. Without the file nothing changes: the player is a drive, as above.
+From then on the player asks **Connect As** when a computer is connected: **Sync with Computer**, **Disk** or **USB DAC**. Turn the wheel and press the centre button; after 10 seconds without a choice it only charges, and shows how full the battery is. **Menu** there asks again, and **Select** goes back to your music while it charges. Without the file nothing changes: the player is a drive, as above.
 
 - The file holds your player's serial numbers. Keep it to yourself, and use it only on the player it came from.
 - If the computer offers to **restore** or **update** the player, refuse: a restore erases it.
 - A sync manages the `iPod_Control` folder. Keep the music you copy yourself outside it.
+
+## Use the player as a sound card
+
+Choose **USB DAC** when the player asks how to connect, then choose the player as the sound output on your computer. What the computer plays comes out of the player's headphone jack, at 44.1 or 48 kHz, 16 bits. Music on the player stops first.
+
+- The wheel sets the player's volume. The computer's own volume only makes it quieter than that.
+- **Menu** ends it, and the player asks again how to connect.
+- The computer doesn't see the player's disk meanwhile, so there is nothing to eject.
 
 ## Good habits
 

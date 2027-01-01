@@ -27,6 +27,7 @@
  ****************************************************************************/
 #include "h264_int.h"
 
+#if !H264_VC2_CAVLC || H264_CAVLC_REF
 /* h264_vlc_coeff_token0: 62 codes, Kraft sum 0.999969 */
 static const uint16_t h264_vlc_coeff_token0_e[66] = {
     0x01ff, 0x0100, 0x0205, 0x030a, 0x0609, 0x0604, 0x050f, 0x050f, 0x0717, 0x070e,
@@ -204,3 +205,4 @@ const uint32_t h264_tzd_row[18] = {
     0x601a, 0x681a, 0x701a, 0x781b, 0x7c1c, 0x7e1c,
     0x801d, 0x811e, 0x819f, 0x81dd, 0x82de, 0x835f,
 };
+#endif

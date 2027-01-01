@@ -4,7 +4,7 @@ weight: 60
 description: "The main settings and what each one does."
 ---
 
-Choose **Settings** on the main menu. Turn the wheel to pick a row; the right side of the screen shows a short description or the current value.
+Choose **Settings** on the main menu. For the ones you change most, press **Select** and **Menu** together, briefly, on almost any screen: the **Quick Menu** has brightness, shuffle, repeat, Night Mode, the theme, the equaliser, crossfeed and song speed. (Held for several seconds, the same two buttons restart the player.) Turn the wheel to pick a row; the right side of the screen shows a short description or the current value.
 
 ![Settings](../images/settings-settings.png)
 <!-- screenshot: scripts/docs_shots.sh; generator in tests/ui/docs/images.tsv -->
@@ -20,14 +20,17 @@ Choose **Settings** on the main menu. Turn the wheel to pick a row; the right si
 | **Backlight** | How long the screen stays lit: Off, 2, 5, 10, 20 or 30 seconds, or Always On. |
 | **Brightness** | Turn the wheel to make the screen brighter or dimmer. |
 | **Audiobooks** | Playback speed: Slower, Normal or Faster. |
-| **EQ** | Choose a sound preset, or one of your own: **Custom 1** to **Custom 3**. To shape your own, open **Extras › Custom EQ**. While music plays at 88.2 kHz or higher, the presets pause. |
+| **EQ** | Choose a sound preset, or one of your own: **Custom 1** to **Custom 3**, **10 Bands**, or a file for your headphones (below). To shape your own, open **Extras › Custom EQ**. While music plays at 88.2 kHz or higher, the presets pause. |
 | **Sound Check** | Evens out loudness between songs. |
 | **Audiophile** | **Hi-Res** plays 88.2 and 96 kHz music at its own rate, after asking first and testing your player; **Hi-Res 128x** goes one step further at those rates, after its own test; **Stereo Width** makes the sound wider. Hi-Res and Hi-Res 128x are off until you turn them on. |
 | **Clicker** | The small tick you feel and hear as you scroll. On or Off. |
 | **Date & Time** | Set the clock. |
 | **Sort By** | How lists such as artists and albums are ordered. |
+| **Appearance** | **Theme**: light, or dark with light text on near black. **Accent Color**: the colour of the selection, of values and of the bars in Now Playing. **Cover Colors**: Now Playing takes the main colour of the cover, with dark or light text to suit. **Night Mode**: a dark theme, a low light and a silent wheel, always on or by the hours you set; your own settings come back in the morning. Its **Warm Colors** make text amber on black, and its **Max Volume** keeps the sound down at night, up to a part of the volume bar: in the morning the volume goes back to what it was, unless you changed it meanwhile. **Audio Format**: Now Playing says what is playing, such as AAC 256 kbps or FLAC 44.1 kHz. **Half Stars**: rate songs by half stars. |
+| **Effects** | **Crossfeed** gives each ear a little of the other channel, which softens hard stereo on headphones. **Mono Audio** plays both channels in each ear. **Sound Check** evens out the volume by song, or by album, which keeps the difference between an album's own loud and quiet songs. **Song Speed** plays music from 50% to 200%; the pitch goes with it, as on a turntable. **Surround** makes the stereo wider and further away, and leaves voices in the middle as they are. **Analog Sound** plays music as from a **Cassette**, a studio **Reel**, a **Worn Tape** or **Vinyl**, with their warmth, slight wobble and quiet noise. Both make the sound a little quieter, and take some battery while they are on. |
 | **Language** | Choose the language. |
 | **Legal** | Reads the licence notice again. |
+| **Restart** | Starts the player again, after asking. Your music and settings stay. |
 | **Reset Settings** | Puts every setting back to how it started. Your music is not touched. |
 
 On a fresh set of settings, **Backlight** is 10 seconds and **Clicker** is on. These defaults apply only until you change them; settings you already have are not altered by an update.
@@ -39,3 +42,11 @@ Video options are under **Videos › Settings** (see [Video](video.md)).
 When the backlight turns off, the screen switches to a plain black-and-white clock you can read in daylight, with a battery symbol and a play or pause mark. Press any button to wake it. After about a minute of that, the screen goes fully dark to save power.
 
 Sliding the **Hold** switch on locks the buttons.
+
+## Ten bands, and EQ files for headphones
+
+**Settings › EQ › 10 Bands** has a slider for each octave from 32 Hz to 16 kHz. The wheel picks one, **Select** takes it, and the wheel then sets its level; press **Select** again to set its frequency, and again for its width (a higher Q is narrower). **Menu** goes back to choosing a slider. **Play** compares with the EQ off, and holding **Select** puts all of them back to 0 and to their octaves. You hear a change after a moment, when the sound already prepared has played.
+
+To use an EQ made for your headphones, make a folder named `EQ` on the iPod's disk and copy the file into it. [AutoEq](https://autoeq.app) has them for many models: choose **EqualizerAPO ParametricEq** there. The file then shows at the end of **Settings › EQ** under its name. Files need a name ending in `.txt`, at most 63 bytes long, and the first 48 are listed.
+
+These two run on the player's processor, not on its sound chip like the other presets, so they use more of the battery.

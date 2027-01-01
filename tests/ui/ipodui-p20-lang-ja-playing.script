@@ -56,11 +56,11 @@ wheel +3             # Settings (4th main-menu row)
 wait 500
 key SELECT
 wait 1500
-wheel +5             # Settings rows: About 0 ... Language 15 of 18
+wheel +5             # Settings rows: About 0 ... Language 17 of 20
 wait 500
 wheel +5
 wait 500
-wheel +5             # Language
+wheel +7             # Language
 wait 800
 key SELECT
 wait 1500

@@ -88,8 +88,9 @@ struct np_track {
     bool is_audiobook;          /* book or podcast: the audiobook cycle
                                    (NP-2: no Shuffle step) */
     bool is_podcast;            /* the queue counter, never chapters */
-    bool has_lyrics;            /* embedded lyrics located (no I/O) */
-    int  stars;                 /* 0..5 from the database at the snapshot
+    bool has_lyrics;            /* embedded lyrics located, or an
+                                   .lrc file (looked up once a track) */
+    int  stars;                 /* half stars, 0..10 from the database at the snapshot
                                    (np_rating_from_tag(id3->rating)); the
                                    screen applies its np_rating_ovr */
     int  queue_index;           /* 0-based position in the play queue */
@@ -115,6 +116,9 @@ struct np_track {
                                    snapshot is of (np_pb_entry_moved()) */
     int  db_gen;                /* tagcache_ui_generation() at the copy */
     int32_t bind;               /* id3->tagcache_bind: tc_idx's snapshot */
+    uint8_t  codec;             /* id3->codectype */
+    uint16_t kbps;
+    uint32_t hz;
     struct np_book_pos book;    /* P6: whole-book bar/counter (book queue) */
 };
 
@@ -142,6 +146,8 @@ uint32_t      np_pb_track(void);
 /* Copies the current track (audio_current_track(), the playlist position,
  * the chapter column) under the seqlock. No I/O, no yield. */
 enum np_snap  np_pb_snapshot(struct np_track *t);
+/* The same without looking for an .lrc file: has_lyrics may be false */
+enum np_snap  np_pb_snapshot_ram(struct np_track *t);
 
 /* Whether id3 is a book, as the snapshot's is_audiobook has it: the
  * parser's flag (M4B, chapters), or the scan's audiobook or podcast class

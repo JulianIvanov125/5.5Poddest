@@ -52,6 +52,14 @@
 #ifndef H264_VPU_INTRA
 #define H264_VPU_INTRA H264_VPU
 #endif
+/* the residual's reading in the core's own code (cavlc_vc2.S) */
+#ifndef H264_VC2_CAVLC
+#define H264_VC2_CAVLC H264_VPU
+#endif
+/* with cavlc.c's as h264_residual_c beside it, for the tests */
+#ifndef H264_CAVLC_REF
+#define H264_CAVLC_REF 0
+#endif
 #ifndef H264_VPU_REF
 #define H264_VPU_REF 0
 #endif
@@ -83,19 +91,22 @@ extern uint32_t h264_vpu_off, h264_vpu_bad;
 #endif
 
 #if H264_VPU_IDCT
-/* the vector transforms are called directly (c must be 32-byte aligned) */
+/* the vector transforms are called directly (c and dq must be 32-byte
+ * aligned) */
 #define h264_idct4_add    h264_vidct4_add
 #define h264_idct4_dc_add h264_vidct4_dc_add
 #endif
 
 /* ---- Inverse transform (8.5.12), file idct.c --------------------------
- * c: 16 dequantised coefficients in raster order (c[4*y + x]); they are
- * cleared to zero after use, so the buffer is ready for the next block. */
-void h264_idct4_add(uint8_t *dst, int stride, int16_t *c);
-/* Only c[0] is non-zero: every residual sample is (c[0] + 32) >> 6. */
+ * c: 16 levels in raster order (c[4*y + x]), scaled by dq here, whose
+ * products wrap at 16 bits; they are cleared to zero after use, so the
+ * buffer is ready for the next block. */
+void h264_idct4_add(uint8_t *dst, int stride, int16_t *c, const int16_t *dq);
+/* Only c[0] is non-zero, and scaled: every residual sample is
+ * (c[0] + 32) >> 6. */
 void h264_idct4_dc_add(uint8_t *dst, int stride, int16_t *c);
 #if H264_VPU_IDCT && H264_VPU_REF
-void h264_idct4_add_c(uint8_t *dst, int stride, int16_t *c);
+void h264_idct4_add_c(uint8_t *dst, int stride, int16_t *c, const int16_t *dq);
 void h264_idct4_dc_add_c(uint8_t *dst, int stride, int16_t *c);
 #endif
 /* Intra_16x16 DC (8.5.10): inverse Hadamard of the 16 DC levels dc[16]
@@ -132,6 +143,10 @@ int h264_pred_chroma8x8_c(uint8_t *dst, int stride, int mode, int avail);
  * fx, fy in 0..3.  src points at the integer sample; the kernel reads
  * src[-2 .. w+2] if fx != 0 (else src[0 .. w-1]), on rows -2 .. h+2 if
  * fy != 0 (else rows 0 .. h-1): the 6-tap footprint. */
+void h264_mc_chroma2(uint8_t *u, uint8_t *v, int dstride, const uint8_t *su,
+                     const uint8_t *sv, int sstride, int w, int h, int fx, int fy);
+void h264_mc_copy(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
+                  int w, int h);
 void h264_mc_luma(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
                   int w, int h, int fx, int fy);
 /* Chroma: w x h (2, 4, 8) at eighth-sample phase (fx, fy) in 0..7;
@@ -140,6 +155,8 @@ void h264_mc_luma(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
 void h264_mc_chroma(uint8_t *dst, int dstride, const uint8_t *src,
                     int sstride, int w, int h, int fx, int fy);
 #if H264_VPU_MC && H264_VPU_REF
+void h264_mc_copy_c(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
+                    int w, int h);
 void h264_mc_luma_c(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
                     int w, int h, int fx, int fy);
 void h264_mc_chroma_c(uint8_t *dst, int dstride, const uint8_t *src,
@@ -147,30 +164,25 @@ void h264_mc_chroma_c(uint8_t *dst, int dstride, const uint8_t *src,
 #endif
 
 /* ---- Deblocking (8.7.2), file deblock.c -------------------------------
- * One edge of 16 luma samples (or 8 chroma samples).  pix points at q0
- * of the first line; xs steps across the edge (from p to q: 1 for a
- * vertical edge, the stride for a horizontal one) and ys along it.
- * bs[k] is the strength of lines 4k..4k+3 (luma) or 2k..2k+1 (chroma);
- * tc0[k] the clipping value for bs[k] < 4.  bs = 0 lines are untouched.
- * The vector luma filter loads and stores whole 16-byte rows for a
- * horizontal edge, so pix must then be 16-byte aligned (it is: plane
- * bases and widths are multiples of 16, edges start at a macroblock). */
-void h264_dbk_luma(uint8_t *pix, int xs, int ys, int alpha, int beta,
-                   const uint8_t *bs, const int8_t *tc0);
-void h264_dbk_chroma(uint8_t *pix, int xs, int ys, int alpha, int beta,
-                     const uint8_t *bs, const int8_t *tc0);
+ * A macroblock's edges, luma or both chroma planes (struct h264_dbk_mb,
+ * h264_int.h): y, u and v are its first samples.  The vector filters load
+ * and store whole 16-byte rows, so y must be 16-byte aligned (it is: plane
+ * bases are, and macroblocks start at multiples of 16). */
+struct h264_dbk_mb;
+#if !H264_VPU_DBK || H264_VPU_RUNTIME
+void h264_dbk_luma_mb(uint8_t *y, int stride, const struct h264_dbk_mb *p);
+void h264_dbk_chroma_mb(uint8_t *u, int stride, const struct h264_dbk_mb *p, uint8_t *v);
+#endif
 #if H264_VPU_DBK && H264_VPU_REF
-void h264_dbk_luma_c(uint8_t *pix, int xs, int ys, int alpha, int beta,
-                     const uint8_t *bs, const int8_t *tc0);
-void h264_dbk_chroma_c(uint8_t *pix, int xs, int ys, int alpha, int beta,
-                       const uint8_t *bs, const int8_t *tc0);
+void h264_dbk_luma_mb_c(uint8_t *y, int stride, const struct h264_dbk_mb *p);
+void h264_dbk_chroma_mb_c(uint8_t *u, int stride, const struct h264_dbk_mb *p, uint8_t *v);
 #endif
 
 #if H264_VPU_RUNTIME && H264_VPU_IDCT
 #undef h264_idct4_add
 #undef h264_idct4_dc_add
-#define h264_idct4_add(d, s, c) (H264_USE_C(H264_OFF_IDCT) ? \
-    h264_idct4_add_c(d, s, c) : h264_vidct4_add(d, s, c))
+#define h264_idct4_add(d, s, c, q) (H264_USE_C(H264_OFF_IDCT) ? \
+    h264_idct4_add_c(d, s, c, q) : h264_vidct4_add(d, s, c, q))
 #define h264_idct4_dc_add(d, s, c) (H264_USE_C(H264_OFF_IDCT) ? \
     h264_idct4_dc_add_c(d, s, c) : h264_vidct4_dc_add(d, s, c))
 #endif

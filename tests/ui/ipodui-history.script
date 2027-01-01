@@ -1,0 +1,34 @@
+# Listening History, the last row of Music: a year with plays, its songs
+# and artists, and a play of the songs
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-history.script
+# needs: library
+# add-file: tests/ui/fixtures/history-2021.dat .rockbox/history/2021.dat
+# fulls-extra: 1 the period changes the page
+# log: lib history year=2021 kind=0 n=10 plays=55
+# log: lib history year=2021 kind=1 n=
+# log: lib history play n=10 rc=0
+wait 4000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +40 20
+wait 400
+key SELECT          # History
+wait 1500
+key SELECT          # Period: 2021
+wait 1000
+shot page
+wheel +2 300
+key SELECT          # Top Artists
+wait 1500
+shot artists
+key MENU
+wait 800
+wheel -1 300
+key SELECT          # Top Songs
+wait 1500
+shot songs
+key SELECT
+wait 2500
+expect_playing 500
+shot playing

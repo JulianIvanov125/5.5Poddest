@@ -53,43 +53,42 @@ int main(void)
     int v[32], n, i, b;
     unsigned m;
     static const int main_canon[] = {
-        UI_MM_MUSIC, UI_MM_PLAYLISTS, UI_MM_ARTISTS, UI_MM_ALBUMS,
+        UI_MM_MUSIC, UI_MM_COVERFLOW, UI_MM_PLAYLISTS, UI_MM_ARTISTS, UI_MM_ALBUMS,
         UI_MM_COMPILATIONS, UI_MM_SONGS, UI_MM_GENRES, UI_MM_COMPOSERS,
         UI_MM_AUDIOBOOKS, UI_MM_SEARCH, UI_MM_PODCASTS, UI_MM_EXTRAS,
         /* P12: the Extras children that have shipped (wave 1; Contacts,
          * wave 3), in bit order */
         UI_MM_ALARMS, UI_MM_CLOCKS, UI_MM_CONTACTS, UI_MM_NOTES,
         UI_MM_SCREENLOCK, UI_MM_STOPWATCH,
-        UI_MM_SETTINGS, UI_MM_SHUFFLE };
+        UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES };
     enum { N_MAIN = sizeof(main_canon) / sizeof(main_canon[0]) };
     static const int music_canon[] = {
+        UI_MU_COVERFLOW,
         UI_MU_PLAYLISTS, UI_MU_ARTISTS, UI_MU_ALBUMS, UI_MU_COMPILATIONS,
         UI_MU_SONGS, UI_MU_GENRES, UI_MU_COMPOSERS, UI_MU_AUDIOBOOKS,
-        UI_MU_SEARCH };
+        UI_MU_SEARCH, UI_MU_MIXES, UI_MU_HISTORY };
 
     /* offered rows: counts and canonical order (the brief's lists) */
     CHECK(mc_count(UI_MM_OFFERED) == N_MAIN, "main offered %d", mc_count(UI_MM_OFFERED));
-    CHECK(mc_count(UI_MU_OFFERED) == 9, "music offered %d", mc_count(UI_MU_OFFERED));
+    CHECK(mc_count(UI_MU_OFFERED) == 12, "music offered %d", mc_count(UI_MU_OFFERED));
     for (i = 0; i < N_MAIN; i++)
         CHECK(mc_nth_bit(UI_MM_OFFERED, i) == main_canon[i],
               "main row %d: bit %d != %d", i, mc_nth_bit(UI_MM_OFFERED, i),
               main_canon[i]);
-    for (i = 0; i < 9; i++)
+    for (i = 0; i < 12; i++)
         CHECK(mc_nth_bit(UI_MU_OFFERED, i) == music_canon[i],
               "music row %d", i);
     CHECK(mc_nth_bit(UI_MM_OFFERED, N_MAIN) == -1, "past the end");
     for (i = 0; i < N_MAIN; i++)
         CHECK(mc_row_of(UI_MM_OFFERED, main_canon[i]) == i, "row_of %d", i);
-    CHECK(mc_row_of(UI_MM_OFFERED, UI_MM_COVERFLOW) == -1, "coverflow not offered");
     CHECK(mc_row_of(UI_MM_OFFERED, UI_MM_VIDEOS) == -1, "videos not offered");
 
     /* the reserved bits are never offered */
     for (b = 0; b < UI_MM_BITS; b++)
-        if (b == UI_MM_COVERFLOW || b == UI_MM_GENIUS || b == UI_MM_VIDEOS ||
+        if (b == UI_MM_GENIUS || b == UI_MM_VIDEOS ||
             b == UI_MM_PHOTOS || b == UI_MM_CALENDARS ||
             b == UI_MM_GAMES)
             CHECK(!((UI_MM_OFFERED >> b) & 1u), "bit %d offered", b);
-    CHECK(!((UI_MU_OFFERED >> UI_MU_COVERFLOW) & 1u), "cover flow offered");
     CHECK(!((UI_MU_OFFERED >> UI_MU_GENIUS) & 1u), "genius offered");
 
     /* defaults: the shipped main menu and the music menu minus
@@ -99,7 +98,7 @@ int main(void)
           v[2] == UI_MM_EXTRAS && v[3] == UI_MM_SETTINGS &&
           v[4] == UI_MM_SHUFFLE, "default main menu: %d rows", n);
     n = visible_list(UI_MU_DEFAULT, UI_MU_OFFERED, -1, v);
-    CHECK(n == 8, "default music menu: %d rows", n);
+    CHECK(n == 11, "default music menu: %d rows", n);
     for (i = 0; i < n; i++)
         CHECK(v[i] != UI_MU_COMPILATIONS, "compilations in the default");
 
@@ -112,8 +111,8 @@ int main(void)
     /* Compilations on sits between Albums and Songs */
     m = UI_MU_DEFAULT | (1u << UI_MU_COMPILATIONS);
     n = visible_list(m, UI_MU_OFFERED, -1, v);
-    CHECK(n == 9 && v[2] == UI_MU_ALBUMS && v[3] == UI_MU_COMPILATIONS &&
-          v[4] == UI_MU_SONGS, "compilations slot");
+    CHECK(n == 12 && v[3] == UI_MU_ALBUMS && v[4] == UI_MU_COMPILATIONS &&
+          v[5] == UI_MU_SONGS, "compilations slot");
 
     /* Settings is pinned: shown even with its bit clear, and a toggle of
      * it changes nothing */
@@ -132,7 +131,7 @@ int main(void)
     CHECK((m >> UI_MM_VIDEOS) & 1u, "reserved bit kept");
     m = mc_toggle(m, UI_MM_OFFERED, UI_MM_PLAYLISTS, UI_MM_SETTINGS);
     CHECK(!((m >> UI_MM_PLAYLISTS) & 1u), "toggle off");
-    CHECK(mc_toggle(m, UI_MM_OFFERED, UI_MM_COVERFLOW, UI_MM_SETTINGS) == m,
+    CHECK(mc_toggle(m, UI_MM_OFFERED, UI_MM_GENIUS, UI_MM_SETTINGS) == m,
           "not offered");
     CHECK(mc_toggle(m, UI_MM_OFFERED, -1, UI_MM_SETTINGS) == m, "bit -1");
     CHECK(mc_toggle(m, UI_MM_OFFERED, 32, UI_MM_SETTINGS) == m, "bit 32");
@@ -141,8 +140,8 @@ int main(void)
     CHECK(n == 1, "reserved bit visible");
 
     /* the setting ranges hold every bit */
-    CHECK(UI_MM_MASK == 0x3ffffff, "main mask %x", UI_MM_MASK);
-    CHECK(UI_MU_MASK == 0x7ff, "music mask %x", UI_MU_MASK);
+    CHECK(UI_MM_MASK == 0x7ffffff, "main mask %x", UI_MM_MASK);
+    CHECK(UI_MU_MASK == 0x1fff, "music mask %x", UI_MU_MASK);
     CHECK((UI_MM_DEFAULT & ~UI_MM_MASK) == 0 && (UI_MU_DEFAULT & ~UI_MU_MASK) == 0,
           "defaults inside the ranges");
     CHECK((UI_MM_DEFAULT & ~UI_MM_OFFERED) == 0, "default main row not offered");

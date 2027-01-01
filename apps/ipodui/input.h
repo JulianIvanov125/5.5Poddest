@@ -28,7 +28,8 @@
 #include <stdbool.h>
 
 enum ui_key { UI_KEY_NONE = 0, UI_KEY_MENU, UI_KEY_SELECT, UI_KEY_PLAY,
-              UI_KEY_PREV, UI_KEY_NEXT, UI_KEY_WHEEL };
+              UI_KEY_PREV, UI_KEY_NEXT, UI_KEY_WHEEL,
+              UI_KEY_QUICK };       /* SELECT and MENU together: a press */
 
 struct ui_input {
     enum ui_key key;            /* UI_KEY_NONE for chords (see raw) */

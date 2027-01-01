@@ -29057,3 +29057,1771 @@
     ipodui: "Synchroniseer met computer"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_USB_AS_DAC
+  desc: iPod UI shell, USB screen: connect as the computer's sound card
+  user: core
+  <source>
+    *: none
+    ipodui: "USB DAC"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USB-DAC"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USB-DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_DAC_HINT
+  desc: iPod UI shell, USB screen: the computer's sound card, nothing playing yet
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose this player as the sound output on your computer."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Kies deze speler als geluidsuitvoer op je computer."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Kies deze speler als geluidsuitvoer op je computer."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_MIXES
+  desc: iPod UI shell, Music menu and title: mixes of the library's songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Smart Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Slimme mixen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Slimme mixen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_FORGOTTEN
+  desc: iPod UI shell, a Smart Mix: songs played often, but not lately
+  user: core
+  <source>
+    *: none
+    ipodui: "Forgotten Favourites"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Vergeten favorieten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Vergeten favorieten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_NEVER
+  desc: iPod UI shell, a Smart Mix: songs never played
+  user: core
+  <source>
+    *: none
+    ipodui: "Never Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nooit afgespeeld"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nooit afgespeeld"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_OF_GENRE
+  desc: iPod UI shell, a Smart Mix of a genre (%s)
+  user: core
+  <source>
+    *: none
+    ipodui: "%s Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%s-mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%s-mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_OF_DECADE
+  desc: iPod UI shell, a Smart Mix of a decade (%d is its first year)
+  user: core
+  <source>
+    *: none
+    ipodui: "%ds Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mix jaren %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mix jaren %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_NONE
+  desc: iPod UI shell, Smart Mixes: the library is too small for any
+  user: core
+  <source>
+    *: none
+    ipodui: "No Smart Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geen mixen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geen mixen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQ_TEN
+  desc: iPod UI shell, Settings > EQ: the EQ with ten sliders
+  user: core
+  <source>
+    *: none
+    ipodui: "10 Bands"
+  </source>
+  <dest>
+    *: none
+    ipodui: "10 banden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "10 banden"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_APPEARANCE
+  desc: iPod UI shell, Settings > Appearance
+  user: core
+  <source>
+    *: none
+    ipodui: "Appearance"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Weergave"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Weergave"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_APPEARANCE
+  desc: iPod UI shell, the Appearance caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose the theme and its colors."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Kies het thema en de kleuren."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Kies het thema en de kleuren."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_THEME
+  desc: iPod UI shell, Appearance: light or dark
+  user: core
+  <source>
+    *: none
+    ipodui: "Theme"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Thema"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Thema"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_LIGHT
+  desc: iPod UI shell, Appearance > Theme
+  user: core
+  <source>
+    *: none
+    ipodui: "Light"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Licht"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Licht"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DARK
+  desc: iPod UI shell, Appearance > Theme
+  user: core
+  <source>
+    *: none
+    ipodui: "Dark"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Donker"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Donker"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ACCENT
+  desc: iPod UI shell, Appearance: the selection's colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Accent Color"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Accentkleur"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Accentkleur"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BLUE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Blue"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Blauw"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Blauw"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_GRAPHITE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Graphite"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Grafiet"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Grafiet"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RED
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Red"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Rood"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Rood"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORANGE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Orange"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Oranje"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Oranje"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_GREEN
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Green"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Groen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Groen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PURPLE
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Purple"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Paars"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Paars"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PINK
+  desc: iPod UI shell, an accent colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Pink"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Roze"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Roze"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_COVER_COLOURS
+  desc: iPod UI shell, Appearance: Now Playing in the cover's colour
+  user: core
+  <source>
+    *: none
+    ipodui: "Cover Colors"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hoeskleuren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hoeskleuren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_COVER_COLOURS
+  desc: iPod UI shell, the Cover Colors caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Now Playing takes the color of the cover."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Speelt nu krijgt de kleur van de hoes."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Speelt nu krijgt de kleur van de hoes."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EFFECTS
+  desc: iPod UI shell, Settings > Effects
+  user: core
+  <source>
+    *: none
+    ipodui: "Effects"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Effecten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Effecten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_EFFECTS
+  desc: iPod UI shell, the Effects caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed, mono and the speed of songs."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Crossfeed, mono en de snelheid van nummers."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Crossfeed, mono en de snelheid van nummers."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_CROSSFEED
+  desc: iPod UI shell, the Crossfeed caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Softens hard stereo on headphones."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verzacht hard stereo op een koptelefoon."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verzacht hard stereo op een koptelefoon."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CROSSFEED
+  desc: iPod UI shell, Effects: some of each channel in the other ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Crossfeed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Crossfeed"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Crossfeed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MONO
+  desc: iPod UI shell, Effects: both channels in each ear
+  user: core
+  <source>
+    *: none
+    ipodui: "Mono Audio"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mono-audio"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mono-audio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_MONO
+  desc: iPod UI shell, the Mono Audio caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Both channels play in each ear."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Beide kanalen in elk oor."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Beide kanalen in elk oor."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SONG_SPEED
+  desc: iPod UI shell, Effects: speed and pitch of music
+  user: core
+  <source>
+    *: none
+    ipodui: "Song Speed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Snelheid"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Snelheid"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECENTLY_ADDED
+  desc: iPod UI shell, Smart Mixes: the newest songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Recent toegevoegd"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Recent toegevoegd"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTINUE_WATCHING
+  desc: iPod UI shell, Videos: films left part-way
+  user: core
+  <source>
+    *: none
+    ipodui: "Continue Watching"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verder kijken"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verder kijken"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_CONTINUE
+  desc: iPod UI shell, Continue Watching with nothing in it
+  user: core
+  <source>
+    *: none
+    ipodui: "No Videos in Progress"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geen gestarte video's"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geen gestarte video's"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIN_LEFT
+  desc: iPod UI shell, a video's minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "nog %d min"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "nog %d min"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT
+  desc: iPod UI shell, Settings > Appearance > Night Mode
+  user: core
+  <source>
+    *: none
+    ipodui: "Night Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nachtmodus"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nachtmodus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_FROM
+  desc: iPod UI shell, Night Mode: its first hour
+  user: core
+  <source>
+    *: none
+    ipodui: "From"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Van"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Van"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_UNTIL
+  desc: iPod UI shell, Night Mode: the hour it ends
+  user: core
+  <source>
+    *: none
+    ipodui: "Until"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Tot"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Tot"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AUTOMATIC
+  desc: iPod UI shell, Night Mode: by the clock
+  user: core
+  <source>
+    *: none
+    ipodui: "Automatic"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Automatisch"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Automatisch"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_NIGHT
+  desc: iPod UI shell, the Night Mode caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Dark screen, low light, silent wheel."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Donker scherm, weinig licht, stil wiel."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Donker scherm, weinig licht, stil wiel."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUICK
+  desc: iPod UI shell, the menu of SELECT and MENU together
+  user: core
+  <source>
+    *: none
+    ipodui: "Quick Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Snelmenu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Snelmenu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CONTINUE
+  desc: iPod UI shell, Videos: the row of Continue Watching
+  user: core
+  <source>
+    *: none
+    ipodui: "Continue"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verder"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verder"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_TITLE
+  desc: iPod UI shell, albums sorted by title
+  user: core
+  <source>
+    *: none
+    ipodui: "Title"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Titel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Titel"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ARTIST
+  desc: iPod UI shell, albums sorted by artist
+  user: core
+  <source>
+    *: none
+    ipodui: "Artist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Artiest"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Artiest"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_YEAR
+  desc: iPod UI shell, albums sorted by year
+  user: core
+  <source>
+    *: none
+    ipodui: "Year"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Jaar"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Jaar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_TOP
+  desc: iPod UI shell, Smart Mixes: the songs played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Most Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Meest gespeeld"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Meest gespeeld"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY
+  desc: iPod UI shell, the page of what was played
+  user: core
+  <source>
+    *: none
+    ipodui: "History"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geschiedenis"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geschiedenis"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_YEAR
+  desc: iPod UI shell, History: which year
+  user: core
+  <source>
+    *: none
+    ipodui: "Period"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Periode"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Periode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_ALL
+  desc: iPod UI shell, History: every year
+  user: core
+  <source>
+    *: none
+    ipodui: "All Time"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Altijd"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Altijd"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_SONGS
+  desc: iPod UI shell, History: the songs played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Songs"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Topnummers"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Topnummers"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_ARTISTS
+  desc: iPod UI shell, History: the artists played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Artists"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Topartiesten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Topartiesten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_ALBUMS
+  desc: iPod UI shell, History: the albums played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Topalbums"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Topalbums"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_PLAYED
+  desc: iPod UI shell, History: how many songs were played
+  user: core
+  <source>
+    *: none
+    ipodui: "Songs Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Afgespeeld"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Afgespeeld"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_TIME
+  desc: iPod UI shell, History: how long
+  user: core
+  <source>
+    *: none
+    ipodui: "Time"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Tijd"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Tijd"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_HOURS
+  desc: iPod UI shell, History: hours and minutes
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%d u %d min"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%d u %d min"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_N
+  desc: iPod UI shell, History: a song's, artist's or album's plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Plays: %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Afgespeeld: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Afgespeeld: %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_NONE
+  desc: iPod UI shell, History: nothing was played yet
+  user: core
+  <source>
+    *: none
+    ipodui: "No Songs Yet"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nog geen nummers"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nog geen nummers"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_LASTFM
+  desc: iPod UI shell, History: the log Last.fm uploaders read
+  user: core
+  <source>
+    *: none
+    ipodui: "Last.fm Log"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Last.fm-log"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Last.fm-log"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART
+  desc: iPod UI shell, a smart playlist's page
+  user: core
+  <source>
+    *: none
+    ipodui: "Smart Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Slimme lijst"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Slimme lijst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_NEW
+  desc: iPod UI shell, Smart Mixes: makes a smart playlist
+  user: core
+  <source>
+    *: none
+    ipodui: "New Smart Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nieuwe slimme lijst"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nieuwe slimme lijst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_PLAY
+  desc: iPod UI shell, a smart playlist: plays it
+  user: core
+  <source>
+    *: none
+    ipodui: "Play"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Speel af"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Speel af"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_DELETE
+  desc: iPod UI shell, a smart playlist: deletes it
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Playlist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verwijder lijst"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verwijder lijst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_GENRE
+  desc: iPod UI shell, a smart playlist's genre
+  user: core
+  <source>
+    *: none
+    ipodui: "Genre"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Genre"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Genre"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_YEARS
+  desc: iPod UI shell, a smart playlist's decade
+  user: core
+  <source>
+    *: none
+    ipodui: "Years"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Jaren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Jaren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_RATING
+  desc: iPod UI shell, a smart playlist: the fewest stars
+  user: core
+  <source>
+    *: none
+    ipodui: "Rating"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Beoordeling"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Beoordeling"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_PLAYS
+  desc: iPod UI shell, a smart playlist: the fewest plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Plays"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Afgespeeld"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Afgespeeld"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_LAST
+  desc: iPod UI shell, a smart playlist: when it was played last
+  user: core
+  <source>
+    *: none
+    ipodui: "Last Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Laatst gespeeld"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Laatst gespeeld"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_ADDED
+  desc: iPod UI shell, a smart playlist: when the file was added
+  user: core
+  <source>
+    *: none
+    ipodui: "Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Toegevoegd"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Toegevoegd"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_LIMIT
+  desc: iPod UI shell, a smart playlist: the most songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Limit"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Limiet"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Limiet"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_BY
+  desc: iPod UI shell, a smart playlist: which songs are taken first
+  user: core
+  <source>
+    *: none
+    ipodui: "Choose By"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Kies op"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Kies op"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_ANY
+  desc: iPod UI shell, a smart playlist: no condition
+  user: core
+  <source>
+    *: none
+    ipodui: "Any"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Alle"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Alle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_NO_LIMIT
+  desc: iPod UI shell, a smart playlist: all the songs
+  user: core
+  <source>
+    *: none
+    ipodui: "None"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_NEVER
+  desc: iPod UI shell, a smart playlist: not played yet
+  user: core
+  <source>
+    *: none
+    ipodui: "Never"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nooit"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nooit"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_LATELY
+  desc: iPod UI shell, a smart playlist: among the last songs played
+  user: core
+  <source>
+    *: none
+    ipodui: "Lately"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Onlangs"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Onlangs"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_NOT_LATELY
+  desc: iPod UI shell, a smart playlist: not among the last songs played
+  user: core
+  <source>
+    *: none
+    ipodui: "Not Lately"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Lang geleden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Lang geleden"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_DAYS
+  desc: iPod UI shell, a smart playlist: added in the last days
+  user: core
+  <source>
+    *: none
+    ipodui: "Last %d Days"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Laatste %d dagen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Laatste %d dagen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_RANDOM
+  desc: iPod UI shell, a smart playlist: songs at random
+  user: core
+  <source>
+    *: none
+    ipodui: "Random"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Willekeurig"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Willekeurig"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_LEAST
+  desc: iPod UI shell, a smart playlist: played longest ago first
+  user: core
+  <source>
+    *: none
+    ipodui: "Longest Unplayed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Langst geleden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Langst geleden"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_NEWEST
+  desc: iPod UI shell, a smart playlist: newest files first
+  user: core
+  <source>
+    *: none
+    ipodui: "Newest"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nieuwste"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nieuwste"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_RATED
+  desc: iPod UI shell, a smart playlist: best rated first
+  user: core
+  <source>
+    *: none
+    ipodui: "Highest Rated"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hoogst beoordeeld"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hoogst beoordeeld"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_SLEEP_SONG
+  desc: iPod UI shell, Sleep Timer: when the song that plays ends
+  user: core
+  <source>
+    *: none
+    ipodui: "End of Song"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Einde nummer"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Einde nummer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_SLEEP_CHAPTER
+  desc: iPod UI shell, Sleep Timer: when the chapter that plays ends
+  user: core
+  <source>
+    *: none
+    ipodui: "End of Chapter"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Einde hoofdstuk"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Einde hoofdstuk"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_WARM
+  desc: iPod UI shell, Night Mode: amber text
+  user: core
+  <source>
+    *: none
+    ipodui: "Warm Colors"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Warme kleuren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Warme kleuren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_FORMAT
+  desc: iPod UI shell, Appearance: Now Playing shows the format and bit rate
+  user: core
+  <source>
+    *: none
+    ipodui: "Audio Format"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Audioformaat"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Audioformaat"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_ALBUMS
+  desc: iPod UI shell, Album Flow with nothing to show
+  user: core
+  <source>
+    *: none
+    ipodui: "No Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geen albums"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geen albums"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_VOL
+  desc: iPod UI shell, Night Mode: the most volume at night
+  user: core
+  <source>
+    *: none
+    ipodui: "Max Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Max. volume"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Max. volume"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HALF_STARS
+  desc: iPod UI shell, Appearance: rating by half stars
+  user: core
+  <source>
+    *: none
+    ipodui: "Half Stars"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Halve sterren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Halve sterren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WIDE
+  desc: iPod UI shell, Effects: a wider stereo
+  user: core
+  <source>
+    *: none
+    ipodui: "Surround"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Surround"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Surround"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE
+  desc: iPod UI shell, Effects: the sound of a tape or a record
+  user: core
+  <source>
+    *: none
+    ipodui: "Analog Sound"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Analoog geluid"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Analoog geluid"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_CASSETTE
+  desc: iPod UI shell, Effects, Analog Sound: a cassette
+  user: core
+  <source>
+    *: none
+    ipodui: "Cassette"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Cassette"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Cassette"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_REEL
+  desc: iPod UI shell, Effects, Analog Sound: a studio tape
+  user: core
+  <source>
+    *: none
+    ipodui: "Reel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Spoel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Spoel"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_WORN
+  desc: iPod UI shell, Effects, Analog Sound: an old cassette
+  user: core
+  <source>
+    *: none
+    ipodui: "Worn Tape"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Oude band"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Oude band"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_VINYL
+  desc: iPod UI shell, Effects, Analog Sound: a vinyl record
+  user: core
+  <source>
+    *: none
+    ipodui: "Vinyl"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Vinyl"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Vinyl"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RESTART_BODY
+  desc: iPod UI shell, Settings, Restart: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Your music and settings stay, and the song keeps its place."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Muziek en instellingen blijven, het nummer onthoudt zijn plek."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Muziek en instellingen blijven, het nummer onthoudt zijn plek."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_RESTART
+  desc: iPod UI shell, Settings, Restart: the panel's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Start the iPod again."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Start de iPod opnieuw."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Start de iPod opnieuw."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_ALBUM
+  desc: iPod UI shell, Sort By: by album
+  user: core
+  <source>
+    *: none
+    ipodui: "Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Album"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Album"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ORDER_NEWEST
+  desc: iPod UI shell, Podcasts, Sort By: the newest episode first
+  user: core
+  <source>
+    *: none
+    ipodui: "Newest Episode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nieuwste aflevering"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nieuwste aflevering"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQED_CAP_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: a band's width, above its value
+  user: core
+  <source>
+    *: none
+    ipodui: "Width"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Breedte"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Breedte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_LEVEL
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: level   Select: frequency   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Wiel: niveau   Midden: frequentie   Menu: terug"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Wiel: niveau   Midden: frequentie   Menu: terug"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_FREQ
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: frequency   Select: width   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Wiel: frequentie   Midden: breedte   Menu: terug"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Wiel: frequentie   Midden: breedte   Menu: terug"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_WIDTH
+  desc: iPod UI shell, 10 Bands EQ: under the sliders, max about 48 letters
+  user: core
+  <source>
+    *: none
+    ipodui: "Wheel: width   Select: done   Menu: back"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Wiel: breedte   Midden: klaar   Menu: terug"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Wiel: breedte   Midden: klaar   Menu: terug"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_ASK_ELSE
+  desc: iPod UI shell, USB, Connect As: under the time left
+  user: core
+  <source>
+    *: none
+    ipodui: "If nothing is chosen, it only charges."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zonder keuze wordt alleen geladen."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zonder keuze wordt alleen geladen."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_MENU
+  desc: iPod UI shell, USB, only charging: what Menu does
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu: connect to the computer"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menu: verbinden met de computer"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menu: verbinden met de computer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_CHG_SELECT
+  desc: iPod UI shell, USB, only charging: what the centre button does
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: use the iPod"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Midden: iPod gebruiken"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Midden: iPod gebruiken"
+  </voice>
+</phrase>

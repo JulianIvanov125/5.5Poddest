@@ -555,7 +555,11 @@ static uint32_t be_open_flags(void)
         ui_log("video", "clock: play top %d MHz",
                (int)vclk_band_mhz[play_top_band()]);
     }
-    return fast | (sd_diag ? HP_OPEN_SDRAM_DPB : 0) | c_kernels;
+    /* a video owns the panel, and the whole frame is pushed again after it
+       (bcm_video_hand_back), so the decoder may work in the host frame's
+       rows 0-191 and in the staging buffer */
+    return fast | (sd_diag ? HP_OPEN_SDRAM_DPB
+                   : HP_OPEN_SRAM_WORK | HP_OPEN_STAGE) | c_kernels;
 }
 
 /* ---- P19 PW4: the chip's clock governor (vclk.h) -----------------------

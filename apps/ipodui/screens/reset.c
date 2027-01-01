@@ -63,6 +63,13 @@
 #include "backlight.h"
 #include "ipodui/anim.h"
 #include "ipodui/header.h"
+#include "ipodui/theme.h"
+#include "ipodui/night.h"
+#include "ipodui/rowart.h"
+#include "crossfeed.h"
+#include "wide.h"
+#include "tape.h"
+#include "sound.h"
 #include "ipodui/vlimit.h"
 #include "ipodui/alarm.h"
 #include "ipodui/ab_book.h"
@@ -100,6 +107,24 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_clock_set,      /* the clock follows the language again */
     &global_settings.ipodui_time_in_title,
     &global_settings.ipodui_sort_last,
+    &global_settings.crossfeed,
+    &global_settings.channel_config,
+    &global_settings.ipodui_song_speed,
+    &global_settings.ipodui_dark,
+    &global_settings.ipodui_accent,
+    &global_settings.ipodui_cover_colours,
+    &global_settings.ipodui_album_order,
+    &global_settings.ipodui_song_order,
+    &global_settings.ipodui_show_order,
+    &global_settings.ipodui_night,
+    &global_settings.ipodui_night_from,
+    &global_settings.ipodui_night_until,
+    &global_settings.ipodui_night_warm,
+    &global_settings.ipodui_night_vol,
+    &global_settings.ipodui_format,
+    &global_settings.ipodui_half_stars,
+    &global_settings.ipodui_wide,
+    &global_settings.ipodui_tape,
     /* P12 Screen Lock (lock_core.h, review M12): Reset forgets its
      * combination (reachable only unlocked); Volume Limit's is kept */
     &global_settings.ipodui_lock_code,
@@ -130,9 +155,19 @@ static void do_reset(void)
 #endif
     ui_eq_apply();                      /* Off: bands flat, precut 0 */
     replaygain_update();                /* Sound Check */
-    ab_speed_changed();                 /* a playing book's speed */
+    ab_speed_changed();                 /* a playing book's or song's speed */
+    dsp_set_crossfeed_type(global_settings.crossfeed);
+    sound_set_channels(global_settings.channel_config);
+    dsp_wide_enable(global_settings.ipodui_wide);
+    dsp_tape_enable(global_settings.ipodui_tape);
     lib_set_book_order(global_settings.ipodui_ab_sort);  /* Title (#59) */
     ui_header_set_time_in_title(global_settings.ipodui_time_in_title);
+    lib_set_album_order(global_settings.ipodui_album_order);
+    lib_set_song_order(global_settings.ipodui_song_order);
+    lib_set_show_order(global_settings.ipodui_show_order);
+    ui_night_poll(true);
+    ui_theme_colours();                 /* Appearance; Reset ends in a push */
+    ui_rowart_recolour();
     if (playing && was_shuffle != global_settings.playlist_shuffle)
     {
         if (global_settings.playlist_shuffle)

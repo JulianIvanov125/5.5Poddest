@@ -54,10 +54,13 @@
 #define SP_SHELF_W      (LCD_WIDTH - 2 * SP_SHELF_X)
 #define SP_SHELF_H      UI_SEG_SHELF_H
 #define SP_SEG_W        UI_SEG_W
+#define SP_SEG_PAD      8       /* beside the longest label, at least */
 #define SP_SEG_H        UI_SEG_H
 #define SP_SEG_Y        UI_SEG_Y
-#define SP_HEAD_FG      LCD_RGBPACK(0x00, 0x00, 0x00)
-#define SP_BODY_FG      LCD_RGBPACK(0x3c, 0x3c, 0x3c)
+#define SP_HEAD_FG      UI_DK(LCD_RGBPACK(0x00, 0x00, 0x00), \
+                        LCD_RGBPACK(0xf2, 0xf2, 0xf2))
+#define SP_BODY_FG      UI_DK(LCD_RGBPACK(0x3c, 0x3c, 0x3c), \
+                        LCD_RGBPACK(0xbc, 0xbc, 0xbc))
 #define SP_SEG_DIV      LCD_RGBPACK(0x0c, 0x0c, 0x0c)
 
 static const struct ui_gloss sp_shelf_gloss = {
@@ -70,6 +73,17 @@ static const struct ui_gloss sp_shelf_gloss = {
     .split  = 0,
     .flags  = UI_GLOSS_LINE | UI_GLOSS_EDGE,
 };
+static const struct ui_gloss sp_shelf_gloss_dark = {
+    .top    = LCD_RGBPACK(0x2c, 0x2c, 0x30),
+    .bot    = LCD_RGBPACK(0x3c, 0x3c, 0x42),
+    .line   = LCD_RGBPACK(0x08, 0x08, 0x0a),
+    .edge   = LCD_RGBPACK(0x50, 0x50, 0x56),
+    .hi_top = 0,
+    .hi_mid = 0,
+    .split  = 0,
+    .flags  = UI_GLOSS_LINE | UI_GLOSS_EDGE,
+};
+#define SP_SHELF_GLOSS  (ui_dark ? &sp_shelf_gloss_dark : &sp_shelf_gloss)
 static const struct ui_gloss sp_seg_gloss = {
     .top    = LCD_RGBPACK(0x4c, 0x4c, 0x4e),
     .bot    = LCD_RGBPACK(0x1c, 0x1c, 0x1e),
@@ -109,7 +123,7 @@ static unsigned sp_bg_list(int row)
 
 static unsigned sp_bg_shelf(int row)
 {
-    return ui_gloss_color(&sp_shelf_gloss, row - SP_SHELF_Y, SP_SHELF_H);
+    return ui_gloss_color(SP_SHELF_GLOSS, row - SP_SHELF_Y, SP_SHELF_H);
 }
 
 /* the width of the first n bytes of s in the current font */
@@ -178,14 +192,14 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
     static const signed char cut6[] = { 3, 2, 1, 1, 0, 0 };
     static const signed char cut3[] = { 2, 1, 0 };
     const struct ui_theme *t = ui_theme;
-    const int seg_x = (LCD_WIDTH - n * SP_SEG_W) / 2;
+    int seg_w = SP_SEG_W, seg_x;
     int i, w, h;
 
     lcd_set_viewport(NULL);
     if (shelf)
     {
         ui_paint_gloss(SP_SHELF_X, SP_SHELF_Y, SP_SHELF_W, SP_SHELF_H,
-                       &sp_shelf_gloss);
+                       SP_SHELF_GLOSS);
         /* the rim's sides */
         lcd_set_foreground(sp_shelf_gloss.line);
         lcd_vline(SP_SHELF_X, SP_SHELF_Y, SP_SHELF_Y + SP_SHELF_H - 1);
@@ -195,15 +209,23 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
                    sp_bg_list);
     }
     lcd_setfont(t->font_title);
+    /* all as wide as the longest label needs, as far as the shelf goes */
     for (i = 0; i < n; i++)
     {
-        int x = seg_x + i * SP_SEG_W;
+        lcd_getstringsize((const unsigned char *)str(lang[i]), &w, &h);
+        seg_w = MAX(seg_w, w + 2 * SP_SEG_PAD);
+    }
+    seg_w = MIN(seg_w, (SP_SHELF_W - 2 * SP_SEG_PAD) / n);
+    seg_x = (LCD_WIDTH - n * seg_w) / 2;
+    for (i = 0; i < n; i++)
+    {
+        int x = seg_x + i * seg_w;
         const char *lbl = str(lang[i]);
 
         if (i == sel)           /* the selection blue: the kit's sky gel */
-            ui_paint_selection(x, SP_SEG_Y, SP_SEG_W, SP_SEG_H);
+            ui_paint_selection(x, SP_SEG_Y, seg_w, SP_SEG_H);
         else
-            ui_paint_gloss(x, SP_SEG_Y, SP_SEG_W, SP_SEG_H, &sp_seg_gloss);
+            ui_paint_gloss(x, SP_SEG_Y, seg_w, SP_SEG_H, &sp_seg_gloss);
         if (i > 0)
         {
             lcd_set_foreground(SP_SEG_DIV);
@@ -212,11 +234,13 @@ void ui_seg_draw(const short *lang, int n, int sel, bool shelf)
         lcd_getstringsize((const unsigned char *)lbl, &w, &h);
         lcd_set_drawmode(DRMODE_FG);
         lcd_set_foreground(LCD_WHITE);
-        lcd_putsxy(x + (SP_SEG_W - w) / 2, SP_SEG_Y + (SP_SEG_H - h) / 2,
+        if (w > seg_w)
+            UI_FIT_TRACE("seg", lbl, w, seg_w);
+        lcd_putsxy(x + (seg_w - w) / 2, SP_SEG_Y + (SP_SEG_H - h) / 2,
                    (const unsigned char *)lbl);
         lcd_set_drawmode(DRMODE_SOLID);
     }
-    sp_corners(seg_x, SP_SEG_Y, n * SP_SEG_W, SP_SEG_H,
+    sp_corners(seg_x, SP_SEG_Y, n * seg_w, SP_SEG_H,
                cut3, 3, sp_bg_shelf);
     lcd_setfont(FONT_UI);
 }

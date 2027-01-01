@@ -100,6 +100,16 @@ struct cmp {
     FILE *out;
 };
 
+/* Row y of a plane: in the ring (h264_set_ring) a picture may go on further
+ * up from its row wrap on; sub: 1 for chroma */
+static const uint8_t *row(const struct h264_picture *p, const uint8_t *plane,
+                          int stride, int y, int sub)
+{
+    if (p->wrap && y >= p->wrap >> sub)
+        y -= p->back >> sub;
+    return plane + (long)y * stride;
+}
+
 /* Compare one picture with the next frame of the reference. */
 static void check_frame(struct cmp *c, const struct h264_picture *p)
 {
@@ -111,11 +121,11 @@ static void check_frame(struct cmp *c, const struct h264_picture *p)
     if (c->out)
     {
         for (y = 0; y < h; y++)
-            fwrite(p->y + y * p->stride_y, 1, w, c->out);
+            fwrite(row(p, p->y, p->stride_y, y, 0), 1, w, c->out);
         for (y = 0; y < h / 2; y++)
-            fwrite(p->u + y * p->stride_c, 1, w / 2, c->out);
+            fwrite(row(p, p->u, p->stride_c, y, 1), 1, w / 2, c->out);
         for (y = 0; y < h / 2; y++)
-            fwrite(p->v + y * p->stride_c, 1, w / 2, c->out);
+            fwrite(row(p, p->v, p->stride_c, y, 1), 1, w / 2, c->out);
     }
     if (!c->ref)
         return;
@@ -136,7 +146,7 @@ static void check_frame(struct cmp *c, const struct h264_picture *p)
                                               : (long)w * h * 5 / 4);
         for (y = 0; y < ph; y++)
             for (x = 0; x < pw; x++)
-                if (src[y * stride + x] != rp[y * pw + x])
+                if (row(p, src, stride, y, !!plane)[x] != rp[y * pw + x])
                 {
                     int mbx = plane ? x / 8 : x / 16, mby = plane ? y / 8 : y / 16;
                     if (!c->bad++ || c->verbose)
@@ -145,7 +155,7 @@ static void check_frame(struct cmp *c, const struct h264_picture *p)
                                "got %d, want %d\n", n, p->frame_num,
                                p->idr ? ", IDR" : "", "YUV"[plane], x, y,
                                mbx, mby, mby * ((w + 15) / 16) + mbx,
-                               src[y * stride + x], rp[y * pw + x]);
+                               row(p, src, stride, y, !!plane)[x], rp[y * pw + x]);
                     return;
                 }
     }
@@ -155,6 +165,35 @@ static void check_frame(struct cmp *c, const struct h264_picture *p)
 
 /* --split: context in one region, frames in another (bcmfw's layout) */
 static int split_frames;
+/* --ring: the same, the pictures decoded in the ring.  Its copies are begun
+ * and done some polls later, as by the chip's DMA: whatever reads a row
+ * before its copy, or writes over one still to be copied, shows.  --ring-u:
+ * with the U plane in a region apart, as on the chip */
+static int use_ring, ring_u;
+static struct { uint8_t *d; const uint8_t *s; size_t n; int left; } dma;
+
+static int ring_busy(void)
+{
+    if (dma.n && --dma.left <= 0)
+    {
+        memcpy(dma.d, dma.s, dma.n);
+        dma.n = 0;
+    }
+    return dma.n != 0;
+}
+
+static int ring_start(void *dst, const void *src, size_t n)
+{
+    static int k;
+
+    if (dma.n)
+        return 0;
+    dma.d = dst;
+    dma.s = src;
+    dma.n = n;
+    dma.left = 1 + (k = (k * 5 + 3) & 15);
+    return 1;
+}
 
 static int decode_stream(uint8_t *buf, long len, struct cmp *c, int max_frames,
                          int quiet)
@@ -177,6 +216,19 @@ static int decode_stream(uint8_t *buf, long len, struct cmp *c, int max_frames,
         d = h264_open(arena, h264_ctx_size(H264_MAX_MB_W, H264_MAX_MB_H));
         if (!d || h264_set_frames(d, frames, fsize))
             return -1;
+        if (use_ring)
+        {
+            /* the chip's: 0xCC000 - 0x35400 with U at 128 KB apart */
+            static uint8_t u[0x20000] __attribute__((aligned(32)));
+            size_t size = ring_u ? 0xCC000 - 0x35400 : ARENA_SIZE;
+
+            dma.n = 0;
+            d = h264_open(arena, size);
+            if (!d || h264_set_frames(d, frames, fsize))
+                return -1;
+            h264_set_ring(d, 1, ring_u ? u : NULL, ring_u ? sizeof(u) : 0,
+                          ring_start, ring_busy);
+        }
     }
     else
         d = h264_open(arena, ARENA_SIZE);
@@ -304,6 +356,11 @@ int main(int argc, char **argv)
             c.verbose = 1;
         else if (!strcmp(argv[a], "--split"))
             split_frames = 1;
+        else if (!strncmp(argv[a], "--ring", 6))
+        {
+            split_frames = use_ring = 1;
+            ring_u = !strcmp(argv[a], "--ring-u");
+        }
         else if (!strcmp(argv[a], "-o") && a + 1 < argc)
             outp = argv[++a];
         else if (!strcmp(argv[a], "-n") && a + 1 < argc)

@@ -51,6 +51,30 @@ struct ui_browse_arg {
 
 extern const struct ui_screen_ops ui_browse_screen;    /* arg: ui_browse_arg */
 extern const struct ui_screen_ops ui_playlists_screen; /* arg: title */
+/* Quick Menu (SELECT and MENU together), over screen 's' */
+struct ui_screen;
+void ui_quick_open(const struct ui_screen *s);
+extern const struct ui_screen_ops ui_mixes_screen;  /* Smart Mixes */
+extern const struct ui_screen_ops ui_history_screen;    /* Listening History */
+/* Smart playlists (smart.c); arg: the playlist's number + 1 as a pointer,
+ * or NULL for a new one */
+extern const struct ui_screen_ops ui_smart_screen;
+struct lib_smart;
+/* The playlists of the list below Album Flow (playlists.c), 0-based;
+ * ui_plflow_screen's arg is one of them. ui_pl_flow_key()
+ * may read the playlist; path: its own picture's file, or "" */
+int  ui_pl_flow_count(void);
+uint64_t ui_pl_flow_key(int i, char *path, size_t len);
+const char *ui_pl_flow_name(int i);     /* the file's name */
+int  ui_pl_flow_songs(int i);
+void ui_pl_flow_left(int i);
+#define UI_SMART_MAX 8
+int  ui_smart_count(void);
+int  ui_smart_changes(void);            /* counts the changes to them */
+const struct lib_smart *ui_smart_get(int i);
+const char *ui_smart_name(const struct lib_smart *m, char *buf, size_t len);
+extern const struct ui_screen_ops ui_coverflow_screen;
+extern const struct ui_screen_ops ui_plflow_screen;
 /* about.c (P11, U2b; the stub.c one before it), .name "about"; devmode
  * arms on this pointer (docs/phase8a-brief.md Revision 1 M6; hook H3
  * points the About row here) */
@@ -82,6 +106,7 @@ extern const struct ui_screen_ops ui_book_page_screen;
 extern const struct ui_screen_ops ui_search_screen, ui_otg_screen,
     ui_checklist_screen, ui_datetime_menu_screen, ui_brightness_screen,
     ui_legal_screen, ui_reset_screen, ui_language_screen, ui_eq_screen,
+    ui_restart_screen,   /* newsw.c: Settings > Restart */
     ui_newsw_screen;     /* newsw.c: #68, pushed by ui_bootfile_changed() */
 
 /* #286 (screens/noplay.c): SELECT on a greyed row (the library's
@@ -204,5 +229,11 @@ extern const struct ui_screen_ops ui_ap_hirate_screen;
  * fallback's popup pushed over the top screen, once per fallback. True
  * when it pushed (the pass starts again with the new top) */
 bool ui_ap_popup_poll(void);
+
+/* The players' brightness (brightness.c): a live step, its percentage, and
+ * the save when the page or the video is left */
+void ui_brightness_step(int clicks);
+int  ui_brightness_pct(void);
+void ui_brightness_save(void);
 
 #endif /* _IPODUI_SCREENS_H_ */

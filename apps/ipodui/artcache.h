@@ -326,6 +326,8 @@ int artcache_commit_seq(void);
  * the builder keeps off the disk and CPU for 2 s after the last one;
  * playing on the charger too. */
 void artcache_note_input(void);
+/* ticks since the last one (the library's walk gives way to it) */
+long artcache_input_age(void);
 /* #88 (maint.c): the builder's idle predicate (dark, no key; on the
  * charger no key for 2 s), one definition; and a wake for the builder
  * when the paused window opens with chapter-image books owed */

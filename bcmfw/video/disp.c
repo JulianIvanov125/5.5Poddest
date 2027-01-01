@@ -105,37 +105,46 @@ static void box2_c(uint8_t *dst, uint32_t dstride, const uint8_t *src,
     }
 }
 
-void disp_scale2(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
-                 const uint8_t *u, const uint8_t *v, uint32_t ystride,
-                 uint32_t ow, uint32_t oh, uint8_t *strip)
+void disp_scale2_rows(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
+                      const uint8_t *u, const uint8_t *v, uint32_t ystride,
+                      uint32_t ow, uint32_t oh, uint8_t *strip, uint32_t wrap,
+                      uint32_t back, uint32_t sy)
 {
-    uint32_t cs = ystride >> 1, sy, tx;
+    uint32_t cs = ystride >> 1, tx;
     uint8_t *sy8 = strip, *su8 = strip + 320 * 16, *sv8 = su8 + 160 * 8;
     int vec = !((( uint32_t)y | (uint32_t)u | (uint32_t)v | cs) & 31);
+    int32_t sr = sy - (wrap && 2 * sy >= wrap ? back >> 1 : 0);
+    const uint8_t *ys = y + 2 * sr * (int32_t)ystride;
+    const uint8_t *us = u + sr * (int32_t)cs, *vs = v + sr * (int32_t)cs;
+    uint32_t rows = oh - sy < 16 ? oh - sy : 16;
+
+    if (vec)
+    {
+        for (tx = 0; tx < ow; tx += 16)
+            disp_box2_16(sy8 + tx, 320, ys + 2 * tx, ystride);
+        for (tx = 0; tx < ow >> 1; tx += 16)
+        {
+            disp_box2_8(su8 + tx, 160, us + 2 * tx, cs);
+            disp_box2_8(sv8 + tx, 160, vs + 2 * tx, cs);
+        }
+    }
+    else
+    {
+        box2_c(sy8, 320, ys, ystride, ow, rows);
+        box2_c(su8, 160, us, cs, ow >> 1, (rows + 1) >> 1);
+        box2_c(sv8, 160, vs, cs, ow >> 1, (rows + 1) >> 1);
+    }
+    disp_convert(dst, dpitch, sy8, su8, sv8, 320, ow, rows);
+}
+
+void disp_scale2(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
+                 const uint8_t *u, const uint8_t *v, uint32_t ystride,
+                 uint32_t ow, uint32_t oh, uint8_t *strip, uint32_t wrap,
+                 uint32_t back)
+{
+    uint32_t sy;
 
     for (sy = 0; sy < oh; sy += 16)
-    {
-        const uint8_t *ys = y + 2 * sy * ystride;
-        const uint8_t *us = u + sy * cs, *vs = v + sy * cs;
-        uint32_t rows = oh - sy < 16 ? oh - sy : 16;
-
-        if (vec)
-        {
-            for (tx = 0; tx < ow; tx += 16)
-                disp_box2_16(sy8 + tx, 320, ys + 2 * tx, ystride);
-            for (tx = 0; tx < ow >> 1; tx += 16)
-            {
-                disp_box2_8(su8 + tx, 160, us + 2 * tx, cs);
-                disp_box2_8(sv8 + tx, 160, vs + 2 * tx, cs);
-            }
-        }
-        else
-        {
-            box2_c(sy8, 320, ys, ystride, ow, rows);
-            box2_c(su8, 160, us, cs, ow >> 1, (rows + 1) >> 1);
-            box2_c(sv8, 160, vs, cs, ow >> 1, (rows + 1) >> 1);
-        }
-        disp_convert((uint16_t *)((uint8_t *)dst + sy * dpitch), dpitch,
-                     sy8, su8, sv8, 320, ow, rows);
-    }
+        disp_scale2_rows((uint16_t *)((uint8_t *)dst + sy * dpitch), dpitch,
+                         y, u, v, ystride, ow, oh, strip, wrap, back, sy);
 }

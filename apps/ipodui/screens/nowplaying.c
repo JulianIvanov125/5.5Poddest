@@ -60,6 +60,7 @@
 #include "audio.h"
 #include "backlight.h"
 #include "settings.h"
+#include "ipodui/night.h"
 #include "ipodui/lock.h"
 #include "ipodui/uilog.h"
 #include "core_alloc.h"
@@ -80,6 +81,8 @@
 #include "ipodui/header.h"          /* UI_HEADER_NONE (#126 full screen) */
 #include "ipodui/preview.h"         /* ui_fb_settle() */
 #include "ipodui/np_draw.h"
+#include "ipodui/sysscreen.h"
+#include "ipodui/screens/screens.h"
 #include "ipodui/material.h"
 #include "ipodui/np_lyrics.h"
 #include "ipodui/screens/nowplaying.h"
@@ -175,22 +178,71 @@ NP_STATIC_ASSERT(sizeof(fb_data) == sizeof(np_px));
 #define LYR_PITCH       18              /* ~17-18 px, 10 lines visible */
 #define LYR_SB_X        316             /* the lists' scrollbar column */
 #define LYR_SB_W        4
+/* synchronised (as RockWheel's Large Lyrics): the line sung at the top */
+#define LYR_BIG_X       16
+#define LYR_BIG_Y       12              /* from the body's top */
+#define LYR_BIG_GAP     16              /* between two lines of the song */
+#define LYR_HOLD        (4 * HZ)        /* after the wheel, then it follows */
 /* timing */
 #define SLIDE_TICKS     ((HZ * 19 + 99) / 100)  /* 190 ms (9.4) */
 #define STATE_POLL      (HZ / 10)               /* settle / timeouts */
 #define WAKE_POLL       (HZ / 20)               /* lit yet? (after a wake) */
 
-/* colours */
-#define C_BG        LCD_RGBPACK(0xff, 0xff, 0xff)
-#define C_TITLE     LCD_RGBPACK(0x00, 0x00, 0x00)
-#define C_DIM       LCD_RGBPACK(0x3c, 0x3c, 0x3c)
-#define C_GLYPH     LCD_RGBPACK(0x55, 0x55, 0x55)
-#define C_SPEAKER   LCD_RGBPACK(0x1c, 0x1c, 0x1c)   /* near-black, solid */
+/* colours: the theme's, or the cover's (Settings > Appearance > Cover
+ * Colors): a ground, the text's colour on it and shades between them */
+static struct {
+    np_px bg, title, dim, glyph, speaker, lyr_dim, sel;
+    bool dark;                          /* light text on a dark ground */
+} pal;
+
+static bool pal_set(np_px bg, bool dark)
+{
+    np_px fg = dark ? LCD_RGBPACK(0xf6, 0xf6, 0xf6) : LCD_RGBPACK(0, 0, 0);
+    bool was;
+
+    if (dark && ui_night && global_settings.ipodui_night_warm)
+        fg = ui_theme->list_fg;             /* Night Mode's amber */
+    was = pal.bg != bg || pal.title != fg;
+
+    pal.bg = bg;
+    pal.dark = dark;
+    pal.title = fg;
+    pal.dim = np_blend256(bg, fg, 196);
+    pal.glyph = np_blend256(bg, fg, 170);
+    pal.speaker = np_blend256(bg, fg, 227);
+    pal.lyr_dim = np_blend256(bg, fg, 95);
+    pal.sel = ui_accent(dark ? LCD_RGBPACK(0x62, 0xb0, 0xf6)
+                             : LCD_RGBPACK(0x2b, 0x67, 0xd0));
+    return was;
+}
+
+static bool pal_theme(void)
+{
+    return pal_set(ui_theme->list_bg, ui_dark);
+}
+
+/* the cover's colour, dark enough or light enough for the text */
+static bool pal_cover(np_px c)
+{
+    int l = (RGB_UNPACK_RED(c) * 77 + RGB_UNPACK_GREEN(c) * 150
+             + RGB_UNPACK_BLUE(c) * 29) >> 8;
+
+    if (l < 168 && l > 104)
+        c = np_blend256(0, c, 104 * 256 / l);
+    return pal_set(c, l < 168);
+}
+
+#define C_BG        pal.bg
+#define C_TITLE     pal.title
+#define C_DIM       pal.dim
+#define C_GLYPH     pal.glyph
+#define C_SPEAKER   pal.speaker
 #define C_SPEAKER_DARK LCD_RGBPACK(0xd8, 0xe0, 0xea) /* #126: over the dark Visualizer */
-#define C_STAR_S    LCD_RGBPACK(0x22, 0x22, 0x22)
-#define C_DOT       LCD_RGBPACK(0x1a, 0x1a, 0x1a)
-#define C_SEL_TXT   LCD_RGBPACK(0x2b, 0x67, 0xd0)
-#define C_LYRICS    LCD_RGBPACK(0x3c, 0x3c, 0x3c)
+#define C_STAR_S    pal.speaker
+#define C_DOT       pal.speaker
+#define C_SEL_TXT   pal.sel
+#define C_LYRICS    pal.dim
+#define C_LYR_DIM   pal.lyr_dim                     /* not sung now */
 
 /* What tick() still has to draw */
 #define NPD_ROW     0x01
@@ -226,6 +278,7 @@ NP_STATIC_ASSERT(sizeof(struct np_styles) <= NP_BLK_GLYPHS_SIZE);
 
 /* This screen's state, in the block after NP_BLK_END */
 struct np_scr {
+    unsigned char look;         /* ui_theme_look it was built for */
     bool ready;                 /* styles and atlas built */
     bool have_track;
     bool stopped;               /* playback ended: pop */
@@ -295,6 +348,14 @@ struct np_scr {
     /* lyrics */
     bool lyr_ok;                /* text and line table valid in the strip */
     int  lyr_len, lyr_lines, lyr_lh, lyr_vis, lyr_drawn;
+    /* synchronised lyrics: the page follows the song */
+    bool lyr_sync;
+    int  lyr_cur;               /* the first line of the one sung, or -1 */
+    bool lyr_sung;              /* ... and it has words (no pause) */
+    int  lyr_px;                /* the page's scroll now, in pixels */
+    int  lyr_top_set;           /* the top set here: another is the wheel's */
+    long lyr_offset;            /* the file's own, ms */
+    long lyr_hold;              /* the wheel's lines stay until this tick */
     struct np_atlas atlas;
     bool band_ok;               /* the reflection band below is valid */
 };
@@ -491,8 +552,9 @@ static int font_bold12(void)
  * little for the camera's saturation; tests/material pins them to the
  * values this screen had before the move). */
 /* the gel's faint lighter top line and its 1 px darker bottom edge */
-#define GEL_TOP     ui_mat_color(UI_MAT_GEL_BLUE, 0, NP_BAR_H)
-#define GEL_EDGE    ui_mat_color(UI_MAT_GEL_BLUE, NP_BAR_H - 1, NP_BAR_H)
+#define GEL_TOP     ui_accent(ui_mat_color(UI_MAT_GEL_BLUE, 0, NP_BAR_H))
+#define GEL_EDGE    ui_accent(ui_mat_color(UI_MAT_GEL_BLUE, NP_BAR_H - 1, \
+                                           NP_BAR_H))
 
 /* n rows of material m from the kit (n is one of its run-time heights) */
 static void mat_rows(np_px *rows, enum ui_mat m, int n)
@@ -501,7 +563,11 @@ static void mat_rows(np_px *rows, enum ui_mat m, int n)
     int i;
 
     for (i = 0; i < n; i++)
+    {
         rows[i] = t ? t[i] : ui_mat_color(m, i, n);
+        if (m == UI_MAT_GEL_BLUE)
+            rows[i] = ui_accent(rows[i]);
+    }
 }
 
 /* The flat reflection rows under an object whose rows are src[h] */
@@ -526,6 +592,8 @@ static void build_styles(struct np_styles *s)
     mat_rows(grow, UI_MAT_GROOVE, NP_BAR_H);
     for (i = 0; i < NP_BAR_H; i++)
     {
+        if (pal.dark)           /* the groove, a step above the ground */
+            grow[i] = np_blend256(C_BG, grow[i], 64);
         s->bar.track[i] = grow[i];
         /* the fill's left end slightly darker (rounded look); the
          * groove's square ends a touch darker than its body */
@@ -544,7 +612,7 @@ static void build_styles(struct np_styles *s)
     /* the scrubber diamond in the gel, composed once over what it moves
      * on: row 0 is the background above the bar, rows 1-14 the groove */
     mat_rows(s->diamond, UI_MAT_GEL_BLUE, 15);
-    s->diamond_edge = LCD_RGBPACK(0x14, 0x44, 0x96);
+    s->diamond_edge = ui_accent(LCD_RGBPACK(0x14, 0x44, 0x96));
     tc.px = s->dia_on;
     tc.stride = tc.w = tc.h = 15;
     for (r = 0; r < 15; r++)
@@ -601,6 +669,8 @@ static void build_styles(struct np_styles *s)
             g = 0xc6;
         else if (i == SHELF_H - 1)
             g = 0xf2;
+        if (pal.dark)           /* the same steps, near black */
+            g = (g - 0x80) * 5 / 8;
         s->shelf[i] = (np_px)LCD_RGBPACK(g, g, g + 2 > 255 ? 255 : g + 2);
     }
     /* ... and the raised satin button: a light top edge, a body from a
@@ -614,6 +684,8 @@ static void build_styles(struct np_styles *s)
             g = 0xa6;
         else if (i == BTN_H - 2)
             g = 0xc8;
+        if (pal.dark)
+            g = (g - 0x80) * 3 / 4 + 0x18;
         s->btn[i] = (np_px)LCD_RGBPACK(g, g, g);
     }
 }
@@ -647,6 +719,8 @@ static void build_atlas(struct np_mem *m)
     a->px = m->atlas;
     a->stride = maxw;
     a->h = ATLAS_H;
+    a->bg = C_BG == NP_WHITE ? 0 : C_BG;
+    a->fg = C_BG == NP_WHITE ? 0 : C_TITLE;
 
     memset(&fb, 0, sizeof(fb));
     fb.fb_ptr = m->atlas;
@@ -880,7 +954,7 @@ static void art_placeholder(struct np_mem *m, bool book)
 /* npfix: art reads in this np_tick pass (the slow-pass line's cause) */
 static unsigned char np_pass_art_reads;
 
-static bool art_load(struct np_mem *m, bool may_defer)
+static bool art_fetch(struct np_mem *m, bool may_defer)
 {
     struct np_scr *sc = m->sc;
     artcache_key_t key = sc->art_want;
@@ -1026,6 +1100,29 @@ static bool art_load(struct np_mem *m, bool may_defer)
         sc->art_ph = false;
     art_placeholder(m, book);
     return !showing_ph;
+}
+
+/* art_fetch(), then the ground: the page takes the cover's colour if it
+ * is asked for, and an image composed against white is put on it. A new
+ * colour paints the whole page (NPD_BODY). */
+static bool art_load(struct np_mem *m, bool may_defer)
+{
+    struct np_scr *sc = m->sc;
+    bool set;
+
+    if (!art_fetch(m, may_defer))
+        return false;
+    set = global_settings.ipodui_cover_colours && !sc->art_ph
+          && !sc->art_legacy ? pal_cover(np_comp_colour(m->art)) : pal_theme();
+    if (set)
+    {
+        build_styles(m->sty);
+        build_atlas(m);
+        sc->dirty |= NPD_BODY;
+    }
+    if (C_BG != NP_WHITE && !sc->art_legacy)
+        np_comp_ground(m->art, C_BG);
+    return true;
 }
 
 /* The art column from y BODY_Y down to the reflection's limit (it reaches
@@ -1188,9 +1285,13 @@ static void draw_stars_small(int stars)
     int i;
 
     np_fill(&cv, TXT_X, STARS_BAND_Y, TXT_W, STARS_BAND_H, C_BG);
-    for (i = 0; i < stars; i++)
+    for (i = 0; i < (stars + 1) / 2; i++)
+    {
+        if (i == stars / 2)             /* half of one */
+            cv.w = TXT_X + i * STAR_PITCH_S + 5;
         np_glyph_draw(&cv, NPG_STAR_SMALL, TXT_X + i * STAR_PITCH_S, STARS_Y,
                       NULL, C_STAR_S, C_STAR_S);
+    }
 }
 
 static void draw_state_glyphs(struct np_mem *m)
@@ -1220,6 +1321,33 @@ static void draw_state_glyphs(struct np_mem *m)
     }
 }
 
+/* "AAC 256 kbps", of a lossless song "FLAC 44.1 kHz", after the counter
+ * (Appearance > Audio Format) */
+static void draw_format(const struct np_track *t, int x, int y)
+{
+    const char *name = t->codec < AFMT_NUM_CODECS
+                       ? audio_formats[t->codec].label : NULL;
+    char buf[40];
+
+    if (!global_settings.ipodui_format || !name)
+        return;
+    switch (t->codec)
+    {
+    case AFMT_FLAC:
+    case AFMT_MP4_ALAC:
+    case AFMT_PCM_WAV:
+    case AFMT_AIFF:
+        snprintf(buf, sizeof(buf), "%s %d.%d kHz", name, (int)(t->hz / 1000),
+                 (int)(t->hz / 100 % 10));
+        break;
+    default:
+        snprintf(buf, sizeof(buf), "%s %d kbps", name, t->kbps);
+        break;
+    }
+    UPDATE_TRACE("np format %s", buf);
+    put_fit(x, y, TXT_W - x, buf, ui_theme->font_small);
+}
+
 /* The album (or chapter title) line and the "n of N" counter: they come
  * from the same chapter entry and are redrawn together (a chapter change
  * pushes just these two bands, NPD_CHAPTER). 'clear': clear the bands
@@ -1230,7 +1358,7 @@ static void draw_chapter_lines(struct np_mem *m, bool clear)
     struct np_canvas cv = lcd_canvas();
     struct viewport vp;
     struct np_counter cnt;
-    int font = font_bold12();
+    int font = font_bold12(), x = 0;
     char buf[32];
 
     if (clear)
@@ -1265,7 +1393,10 @@ static void draw_chapter_lines(struct np_mem *m, bool clear)
                      t->lib_songs);
         lcd_putsxy(0, cell_y(font, COUNT_CAP_TOP, CAP_SMALL) - BODY_Y,
                    (const unsigned char *)buf);
+        x = text_w(buf, font) + 8;
     }
+    vp.font = ui_theme->font_small;
+    draw_format(t, x, cell_y(vp.font, COUNT_CAP_TOP, CAP_SMALL) - BODY_Y);
     lcd_set_viewport(NULL);
 }
 
@@ -1492,7 +1623,7 @@ static void undraw_diamond(struct np_mem *m, int x, int nx)
 #define VLIM_H 4                    /* rows BAR_Y-5 .. BAR_Y-2 */
 static void draw_vlimit(const struct np_canvas *cv)
 {
-    int f = ui_vol_frac(global_settings.volume_limit), x, r;
+    int f = ui_vol_frac(ui_volume_limit()), x, r;
 
     if (f >= 1024)
         return;
@@ -1506,7 +1637,8 @@ static void draw_volume(struct np_mem *m, bool full)
 {
     struct np_scr *sc = m->sc;
     struct np_canvas cv = lcd_canvas();
-    int px = np_pb_volume_pct() * VOL_W / 100;
+    bool sun = m->st->mode == NP_BRIGHT;    /* the brightness, same bar */
+    int px = (sun ? ui_brightness_pct() : np_pb_volume_pct()) * VOL_W / 100;
     int w, h;
 
     if (full)
@@ -1521,6 +1653,20 @@ static void draw_volume(struct np_mem *m, bool full)
                     (fb_data)viz_bg());
         else
             bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
+        if (sun)
+        {
+            lcd_set_viewport(NULL);
+            h = ui_sys_glyph_h(UI_SYS_MOON);
+            ui_sys_glyph(UI_SYS_MOON, VOL_X - 8 - ui_sys_glyph_w(UI_SYS_MOON),
+                         BAR_Y + (NP_BAR_H - h + 1) / 2, spk);
+            h = ui_sys_glyph_h(UI_SYS_SUN);
+            ui_sys_glyph(UI_SYS_SUN, VOL_X + VOL_W + 7,
+                         BAR_Y + (NP_BAR_H - h + 1) / 2, spk);
+            np_bar_cols(&cv, VOL_X, BAR_Y, VOL_W, 0, VOL_W, px, NULL,
+                        &m->sty->bar);
+            sc->vol_px = px;
+            return;
+        }
         np_glyph_size(NPG_SPEAKER, &w, &h);
         np_glyph_draw(&cv, NPG_SPEAKER, SPK_X, BAR_Y + (NP_BAR_H - h + 1) / 2,
                       NULL, spk, spk);
@@ -1538,7 +1684,8 @@ static void draw_volume(struct np_mem *m, bool full)
 }
 
 /* One cell of the rating row: a glossy star with its flat reflection
- * (a pre-composed tile copy, i < n) or a plain dot (no reflection) */
+ * (a pre-composed tile copy, i < n / 2), its left half if n is odd, or a
+ * plain dot (no reflection) */
 static void draw_rating_cell(struct np_mem *m, int i, int n, bool clear)
 {
     struct np_canvas cv = lcd_canvas();
@@ -1547,8 +1694,9 @@ static void draw_rating_cell(struct np_mem *m, int i, int n, bool clear)
 
     if (clear)
         bg_fill(m, cx - STAR_W / 2, RATE_Y, STAR_W, STAR_TILE_H);
-    if (i < n)
+    if (2 * i < n)
     {
+        int w = 2 * i + 1 == n ? STAR_W / 2 : STAR_W;
         /* over what is behind it (white, or the art's reflection) */
         const np_px *col = m->sty->star_col;
         const uint8_t *al = m->sty->star_a;
@@ -1558,7 +1706,7 @@ static void draw_rating_cell(struct np_mem *m, int i, int n, bool clear)
         {
             np_px *dst = cv.px + (RATE_Y + r) * cv.stride + cx - STAR_W / 2;
             for (c = 0; c < STAR_W; c++, col++, al++)
-                if (*al)
+                if (c < w && *al)
                     dst[c] = *al >= 32 ? *col
                                        : np_blend256(dst[c], *col, *al * 8u);
         }
@@ -1583,7 +1731,8 @@ static void rating_delta(struct np_mem *m)
     struct np_scr *sc = m->sc;
     int n = m->st->rating, i;
 
-    for (i = MIN(n, sc->row_rating); i < MAX(n, sc->row_rating); i++)
+    for (i = MIN(n, sc->row_rating) / 2;
+         i < (MAX(n, sc->row_rating) + 1) / 2; i++)
         draw_rating_cell(m, i, n, true);
     sc->row_rating = n;
 }
@@ -1749,6 +1898,9 @@ static void draw_row(struct np_mem *m)
     case NP_REPEAT:
         draw_shelf(m);
         break;
+    case NP_BRIGHT:
+        draw_volume(m, true);
+        break;
 #ifdef IPODUI_NP_INFO
     case NP_INFO:
         draw_info_row(m);
@@ -1837,6 +1989,19 @@ static int lyr_top(void)
     return cell_y(ui_theme->font_small, LYR_CAP0, CAP_SMALL);
 }
 
+/* The large font, or the lists' if it isn't there */
+static int lyr_big_font(void)
+{
+    return ui_theme->font_lyrics != FONT_UI ? ui_theme->font_lyrics
+                                            : ui_theme->font_ui;
+}
+
+/* The song's time for the lyrics */
+static long lyr_ms(const struct np_scr *sc)
+{
+    return (long)np_pb_elapsed_ms() + sc->lyr_offset;
+}
+
 static int lyr_advance(void *ctx, unsigned cp)
 {
     return font_get_width((struct font *)ctx, cp);
@@ -1846,8 +2011,9 @@ static int lyr_advance(void *ctx, unsigned cp)
 static bool lyrics_load(struct np_mem *m)
 {
     struct np_scr *sc = m->sc;
-    struct font *pf = font_get(ui_theme->font_small);
     struct np_lyr_font lf;
+    int top = 0;
+    long next;
     bool kept, trunc = false;
     char *strip = ui_strip_claim(UI_STRIP_OWNER_NP, &kept);
     int len;
@@ -1856,8 +2022,11 @@ static bool lyrics_load(struct np_mem *m)
         sc->mq_ok = false;
     sc->lyr_ok = false;
     sc->lyr_lines = 0;
+    sc->lyr_sync = false;
+    sc->lyr_cur = -1;
+    sc->lyr_hold = current_tick;
     sc->lyr_lh = LYR_PITCH;
-    sc->lyr_vis = (LCD_HEIGHT - lyr_top()) / LYR_PITCH;
+    sc->lyr_vis = (LCD_HEIGHT - lyr_top()) / sc->lyr_lh;
     if (!strip)
         return false;
     len = np_pb_read_lyrics(m->t->seq, strip + NP_STRIP_LYRICS_OFF,
@@ -1866,9 +2035,17 @@ static bool lyrics_load(struct np_mem *m)
         logf("np: lyrics cut at %d B", NP_LYRICS_MAX);
     if (len >= 0)
     {
+        len = np_lyrics_prepare(strip + NP_STRIP_LYRICS_OFF, len,
+                                &sc->lyr_sync, &sc->lyr_offset);
+        if (sc->lyr_sync)
+        {
+            sc->lyr_lh = font_get(lyr_big_font())->height;
+            sc->lyr_vis = 1;        /* the last line may go to the top */
+        }
         lf.advance = lyr_advance;
-        lf.ctx = pf;
-        lf.width = LCD_WIDTH - 2 * LYR_X;
+        lf.ctx = font_get(sc->lyr_sync ? lyr_big_font()
+                                       : ui_theme->font_small);
+        lf.width = LCD_WIDTH - 2 * (sc->lyr_sync ? LYR_BIG_X : LYR_X);
         boost(true);
         sc->lyr_lines = np_lyrics_wrap(strip + NP_STRIP_LYRICS_OFF, len, &lf,
                             (uint16_t *)(strip + NP_STRIP_LINES_OFF),
@@ -1876,10 +2053,26 @@ static bool lyrics_load(struct np_mem *m)
         boost(false);
         sc->lyr_len = len;
         sc->lyr_ok = true;
+        if (sc->lyr_sync)
+        {
+            const char *text = strip + NP_STRIP_LYRICS_OFF;
+            const uint16_t *starts = (uint16_t *)(strip
+                                                  + NP_STRIP_LINES_OFF);
+
+            sc->lyr_cur = np_lyrics_at(text, len, starts, sc->lyr_lines,
+                                       lyr_ms(sc), &next);
+            top = np_lyrics_follow_top(text, len, starts, sc->lyr_lines,
+                                       sc->lyr_cur, &sc->lyr_sung);
+            sc->lyr_px = np_lyrics_y(text, len, starts, sc->lyr_lines, top,
+                                     sc->lyr_lh, LYR_BIG_GAP);
+        }
     }
     ui_strip_put();
     np_set_lyrics(m->st, len < 0 ? -1
                   : np_lyrics_max_top(sc->lyr_lines, sc->lyr_vis));
+    if (sc->lyr_sync)
+        m->st->lyrics_top = MIN(top, m->st->lyrics_max);
+    sc->lyr_top_set = m->st->lyrics_top;
     return len >= 0;
 }
 
@@ -1942,11 +2135,66 @@ static void lyrics_lines(struct np_mem *m, struct frame_buffer_t *fb,
     lcd_set_viewport(NULL);
 }
 
+/* Synchronised lyrics, large: the body from lyr_px on, the line sung in
+ * black and the others grey. False: another screen used the strip. */
+static bool lyrics_big(struct np_mem *m, struct frame_buffer_t *fb)
+{
+    struct np_scr *sc = m->sc;
+    struct viewport vp;
+    bool kept = false;
+    char *strip = sc->lyr_ok ? ui_strip_claim(UI_STRIP_OWNER_NP, &kept)
+                             : NULL;
+
+    lyr_vp(&vp, lyr_big_font(), C_TITLE, fb);
+    lcd_set_viewport(&vp);
+    lcd_set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
+    lcd_fillrect(0, 0, LCD_WIDTH, BODY_H);
+    lcd_set_drawmode(DRMODE_FG);
+    if (strip && kept)
+    {
+        const char *text = strip + NP_STRIP_LYRICS_OFF;
+        const uint16_t *starts = (const uint16_t *)(strip
+                                                    + NP_STRIP_LINES_OFF);
+        int i, y = LYR_BIG_Y - sc->lyr_px, n = sc->lyr_lines;
+        int end = sc->lyr_sung ? np_lyrics_para_end(text, starts, n,
+                                                    sc->lyr_cur) : 0;
+
+        for (i = 0; i < n && y < BODY_H; i++)
+        {
+            char buf[160];
+            int b, e;
+
+            np_lyrics_line(text, sc->lyr_len, starts, n, i, &b, &e);
+            if (e <= b)
+                continue;           /* a pause takes no room */
+            if (y + sc->lyr_lh > 0)
+            {
+                if (e - b > (int)sizeof(buf) - 1)
+                    e = b + sizeof(buf) - 1;
+                memcpy(buf, text + b, e - b);
+                buf[e - b] = '\0';
+                lcd_set_foreground(i >= sc->lyr_cur && i < end
+                                   ? C_TITLE : C_LYR_DIM);
+                lcd_putsxy(LYR_BIG_X, y, (const unsigned char *)buf);
+            }
+            y += sc->lyr_lh;
+            if (np_lyrics_para_end(text, starts, n, i) == i + 1)
+                y += LYR_BIG_GAP;
+        }
+    }
+    if (strip)
+        ui_strip_put();
+    lcd_set_viewport(NULL);
+    if (strip && !kept)
+        sc->lyr_ok = sc->mq_ok = false;
+    return strip && kept;
+}
+
 /* The scrollbar on the right edge, in the lists' style (list.c: a 1 px
  * edged track with rounded ends, the glossy grey thumb of
  * ui_theme->sbar_gloss): thumb = visible lines over all lines. */
-#define LYR_SB_TRACK    LCD_RGBPACK(0xe4, 0xe4, 0xe4)   /* = list.c */
-#define LYR_SB_EDGE     LCD_RGBPACK(0xb4, 0xb4, 0xb4)   /* = list.c */
+#define LYR_SB_TRACK    np_blend256(C_BG, C_TITLE, 27)
+#define LYR_SB_EDGE     np_blend256(C_BG, C_TITLE, 75)
 static void lyrics_sbar(struct np_mem *m, struct frame_buffer_t *fb)
 {
     struct np_scr *sc = m->sc;
@@ -1991,6 +2239,11 @@ static void lyrics_render(struct np_mem *m, struct frame_buffer_t *fb)
     struct viewport vp;
     int font = font_bold12(), tw = 0;
 
+    if (m->sc->lyr_sync)
+    {
+        lyrics_big(m, fb);
+        return;
+    }
     lyr_vp(&vp, font, C_TITLE, fb);
     lcd_set_viewport(&vp);
     lcd_set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
@@ -2049,6 +2302,80 @@ static void lyrics_scroll(struct np_mem *m)
         lyrics_lines(m, NULL, 0, 1);
     lyrics_sbar(m, NULL);
 }
+
+static int min_wait(int a, int b)
+{
+    if (a == TIMEOUT_BLOCK)
+        return b;
+    if (b == TIMEOUT_BLOCK)
+        return a;
+    return MIN(a, b);
+}
+
+/* Synchronised lyrics: the page glides to the line sung. The wheel's place
+ * stays for LYR_HOLD, then the page follows the song again. *drew: the page
+ * changed. Returns the wait to the next change. */
+static int lyrics_follow(struct np_mem *m, bool *drew)
+{
+    struct np_scr *sc = m->sc;
+    bool kept, sung = false;
+    char *strip = ui_strip_claim(UI_STRIP_OWNER_NP, &kept);
+    int cur, to, d, wait = TIMEOUT_BLOCK;
+    long ms = lyr_ms(sc), next;
+
+    if (strip && kept)
+    {
+        const char *text = strip + NP_STRIP_LYRICS_OFF;
+        const uint16_t *starts = (uint16_t *)(strip + NP_STRIP_LINES_OFF);
+        int n = sc->lyr_lines, top;
+
+        cur = np_lyrics_at(text, sc->lyr_len, starts, n, ms, &next);
+        top = np_lyrics_follow_top(text, sc->lyr_len, starts, n, cur, &sung);
+        if (m->st->lyrics_top != sc->lyr_top_set)
+            sc->lyr_hold = current_tick + LYR_HOLD;
+        else if (!TIME_BEFORE(current_tick, sc->lyr_hold))
+            m->st->lyrics_top = MIN(top, m->st->lyrics_max);
+        sc->lyr_top_set = m->st->lyrics_top;
+        to = np_lyrics_y(text, sc->lyr_len, starts, n, m->st->lyrics_top,
+                         sc->lyr_lh, LYR_BIG_GAP);
+    }
+    if (strip)
+        ui_strip_put();
+    if (!strip || !kept)
+    {
+        /* another screen used the strip: read again */
+        sc->mq_ok = false;
+        sc->lyr_ok = false;
+        sc->dirty |= NPD_BODY;
+        return 1;
+    }
+
+    d = to - sc->lyr_px;
+    if (d || cur != sc->lyr_cur)
+    {
+        /* a third of the way each frame; a far jump (a seek) at once */
+        if (d > LCD_HEIGHT || d < -LCD_HEIGHT)
+            sc->lyr_px = to;
+        else if (d)
+            sc->lyr_px += d > 0 ? (d + 2) / 3 : (d - 2) / 3;
+        sc->lyr_cur = cur;
+        sc->lyr_sung = sung;
+        boost(true);
+        lyrics_big(m, NULL);
+        boost(false);
+        sc->lyr_drawn = m->st->lyrics_top;
+        *drew = true;
+        if (sc->lyr_px != to)
+            return UI_TICK_ANIM;
+    }
+    if ((audio_status() & (AUDIO_STATUS_PLAY | AUDIO_STATUS_PAUSE))
+        == AUDIO_STATUS_PLAY && next >= 0)
+        wait = MAX((next - ms) * HZ / 1000, 1);
+    if (TIME_BEFORE(current_tick, sc->lyr_hold))
+        wait = min_wait(wait, sc->lyr_hold - current_tick);
+    return wait;
+}
+
 /* ---- the body ----------------------------------------------------------- */
 
 static void draw_body(struct np_mem *m)
@@ -2757,6 +3084,10 @@ static void apply(struct np_mem *m, const struct np_result *r,
         np_pb_volume_step(r->volume_clicks);
         sc->dirty |= NPD_ROW;
     }
+    if (r->bright_clicks)
+        ui_brightness_step(r->bright_clicks);
+    if (r->bright_commit)
+        ui_brightness_save();
     if (r->seek)
     {
         if (!book_on(m))
@@ -2812,7 +3143,7 @@ static void np_feed(struct np_mem *m, const struct np_event *ev)
     {
         static const char * const names[] = {
             "normal", "scrubber", "rating", "shuffle", "lyrics",
-            "visualizer", "info", "repeat" };
+            "visualizer", "info", "repeat", "bright" };
         /* "np mode <from> -> <to> ev=<np_event_type>" (#58: SELECT
          * after a change returns to Normal; tests/ui) */
         UPDATE_TRACE("np mode %s -> %s ev=%d", names[was], names[r.mode],
@@ -2923,6 +3254,7 @@ static bool track_sync(struct np_mem *m)
     }
     else
     {
+        m->st->rating_half = global_settings.ipodui_half_stars;
         r = np_set_track(m->st, t->is_audiobook, t->has_lyrics, 0, 0,
                          scrub_ctx(m), current_tick);
         if (sc->have_track)
@@ -2955,8 +3287,15 @@ static int np_enter(struct ui_screen *s, const void *arg)
     (void)arg;
     if (!np_reserve() || !mem_get(&m))
         return -1;                  /* logged; the screen below repaints */
+    if (m.sc->look != ui_theme_look)    /* Settings > Appearance */
+    {
+        m.sc->look = ui_theme_look;
+        m.sc->ready = m.sc->art_held = m.sc->art_ph = false;
+        m.sc->art_key = 0;
+    }
     if (!m.sc->ready)
     {
+        pal_theme();
         build_styles(m.sty);
         build_atlas(&m);
         m.sc->ready = true;
@@ -2967,6 +3306,9 @@ static int np_enter(struct ui_screen *s, const void *arg)
 #endif
     np_init(m.st, HZ, np_pb_shuffle());
     np_set_repeat(m.st, true);
+#ifdef HAVE_BACKLIGHT_BRIGHTNESS
+    np_set_bright(m.st, true);
+#endif
     np_set_shelves(m.st, np_pb_shuffle(), np_pb_repeat_shelf());
     np_set_viz(m.st, true);         /* #126: music offers the Visualizer */
 #ifdef IPODUI_NP_INFO
@@ -3263,15 +3605,6 @@ static void flush(struct np_mem *m, unsigned drew)
                     m->sc->viz_full ? LCD_HEIGHT - NP_ROW_Y : NP_ROW_H);
 }
 
-static int min_wait(int a, int b)
-{
-    if (a == TIMEOUT_BLOCK)
-        return b;
-    if (b == TIMEOUT_BLOCK)
-        return a;
-    return MIN(a, b);
-}
-
 static int np_tick(struct ui_screen *s)
 {
     struct np_mem m;
@@ -3444,7 +3777,15 @@ static int np_tick(struct ui_screen *s)
         ;                           /* everything is on screen */
     else if (m.st->mode == NP_LYRICS)
     {
-        if (sc->lyr_drawn != m.st->lyrics_top)
+        if (sc->lyr_ok && sc->lyr_sync)
+        {
+            bool moved = false;
+
+            wait = min_wait(wait, lyrics_follow(&m, &moved));
+            if (moved)
+                drew |= NPD_BODY;
+        }
+        else if (sc->lyr_drawn != m.st->lyrics_top)
         {
             boost(true);
             lyrics_scroll(&m);
@@ -3521,6 +3862,8 @@ static int np_tick(struct ui_screen *s)
         {
             bool vol = rm == NP_NORMAL && m.st->volume_shown;
             if (vol && sc->row_volume && sc->row_mode == NP_NORMAL)
+                draw_volume(&m, false);
+            else if (m.st->mode == NP_BRIGHT && sc->row_mode == NP_BRIGHT)
                 draw_volume(&m, false);
             else if (m.st->mode == NP_RATING && sc->row_mode == NP_RATING)
                 rating_delta(&m);

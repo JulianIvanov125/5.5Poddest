@@ -468,7 +468,17 @@
  * grown past 0x32000 (bss to 0x32b7c: OPEN's arena overwrote spec_data,
  * trace and aac_flags), which build.py's regex read of this file missed.
  * 617,472 bytes still hold 320x240 with 4 references. */
+#ifndef BCMFW_VIDEO_ARENA
 #define BCMFW_VIDEO_ARENA    0x35400
+#endif
+/* 1: a developer's build of the video images, with the decoder's scalar C
+ * kernels (HP_OPEN_C_*) and the self-test against them (HP_OPEN_SELFTEST).
+ * The shipped images have had no room for them since the faster decoder; a
+ * build with them needs its arena moved too: -D BCMFW_VIDEO_ARENA=0x39000,
+ * where 320x240 with 4 references goes to SDRAM */
+#ifndef BCMFW_VIDEO_REF
+#define BCMFW_VIDEO_REF      0
+#endif
 /* MERGED IMAGE (batch 3, 2026-10-26; album-render.md section 5.3, the
  * panel's end state): the merged image takes overlays (J_OP_OVERLAY), and
  * DECODE loads into it as one (BCMFW_JOBS_OVL below, video/dec_ovl.c;

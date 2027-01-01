@@ -177,15 +177,23 @@ static bool usb_host_present = false;
 /* ProkBox: sync or disk (usb.h). ARMED: charging, no computer seen yet */
 #include "usb_ident.h"
 #include "button.h"
-static enum { ASK_NONE, ASK_ARMED, ASK_OPEN } ask_state;
+static enum { ASK_NONE, ASK_ARMED, ASK_OPEN, ASK_CHARGE } ask_state;
 static bool ask_on;
+#ifdef HAVE_USB_DAC
+static volatile bool dac_on;
+
+bool usb_dac_chosen(void)
+{
+    return dac_on;
+}
+#endif
 static long ask_end;
 static struct timeout ask_tmo;
 
 static int ask_tmo_cb(struct timeout *tmo)
 {
     (void)tmo;
-    queue_post(&usb_queue, USB_ASKED, 1);
+    queue_post(&usb_queue, USB_ASKED, USB_ASK_CHARGE);
     return 0;
 }
 
@@ -220,9 +228,14 @@ long usb_ask_left(void)
     return left > 0 ? left : 0;
 }
 
-void usb_ask_answer(bool sync)
+bool usb_ask_charging(void)
 {
-    queue_post(&usb_queue, USB_ASKED, sync);
+    return ask_state == ASK_CHARGE;
+}
+
+void usb_ask_answer(int how)
+{
+    queue_post(&usb_queue, USB_ASKED, how);
 }
 #endif
 static int usb_num_acks_to_expect = 0;
@@ -332,6 +345,13 @@ static inline void usb_configure_drivers(int for_state)
 #ifdef USB_ENABLE_CHARGING_ONLY
         usb_core_enable_driver(USB_DRIVER_CHARGING_ONLY, true);
 #endif
+#ifdef HAVE_USB_DAC
+        usb_core_enable_driver(USB_DRIVER_DAC, dac_on);
+#ifdef USB_ENABLE_CHARGING_ONLY
+        if(dac_on)              /* alone */
+            usb_core_enable_driver(USB_DRIVER_CHARGING_ONLY, false);
+#endif
+#endif
 #ifdef USB_ENABLE_ISOPROBE
         /* ProkBox #144 P1: charge-only, so no mass storage beside it */
         usb_core_enable_driver(USB_DRIVER_ISOPROBE, usb_isoprobe_armed());
@@ -359,6 +379,9 @@ static inline void usb_configure_drivers(int for_state)
 #endif
 #ifdef USB_ENABLE_CHARGING_ONLY
         usb_core_enable_driver(USB_DRIVER_CHARGING_ONLY, false);
+#endif
+#ifdef HAVE_USB_DAC
+        usb_core_enable_driver(USB_DRIVER_DAC, false);
 #endif
 #ifdef USB_ENABLE_ISOPROBE
         usb_core_enable_driver(USB_DRIVER_ISOPROBE, false);
@@ -636,16 +659,33 @@ static void NORETURN_ATTR usb_thread(void)
 
 #ifdef HAVE_USB_IDENT
         case USB_ASKED:
-            if(ask_state != ASK_OPEN)
+            if(ev.data == USB_ASK_AGAIN ?
+#ifdef HAVE_USB_DAC
+               !dac_on &&
+#endif
+               ask_state != ASK_CHARGE : ask_state != ASK_OPEN)
                 break;          /* answered, or the cable is out */
             ask_reset();
+            if(ev.data == USB_ASK_CHARGE) {
+                /* as it is while the question is open: on the bus, and
+                 * nothing offered but to charge */
+                ask_state = ASK_CHARGE;
+                break;
+            }
             /* off the bus long enough for the computer to notice, then a
              * new device, with the storage this time */
             usb_stack_enable(false);
             usb_set_host_present(false);
-            usb_storage_use_ident(ev.data);
+            usb_storage_use_ident(ev.data == USB_ASK_SYNC);
             sleep(HZ/2);
-            usb_power_only = false;
+#ifdef HAVE_USB_DAC
+            dac_on = ev.data == USB_ASK_DAC;
+#endif
+            if(ev.data == USB_ASK_AGAIN)
+                ask_state = ASK_ARMED;
+            /* no storage for either */
+            usb_power_only = ev.data == USB_ASK_DAC
+                             || ev.data == USB_ASK_AGAIN;
             usb_state = USB_POWERED;
             usb_stack_enable(true);
             break;
@@ -685,6 +725,9 @@ static void NORETURN_ATTR usb_thread(void)
 
 #ifdef HAVE_USB_IDENT
             ask_reset();
+#ifdef HAVE_USB_DAC
+            dac_on = false;
+#endif
 #endif
 #ifdef HAVE_USB_CHARGER_PARK
             timeout_cancel(&park_tmo);

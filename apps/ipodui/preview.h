@@ -151,6 +151,14 @@ void *ui_panel_scratch(size_t *size);
  * False if memory was short: panels then stay plain panel_bg. */
 bool ui_preview_reserve(void);
 
+/* Cover Flow borrows the menu art's two slots while no menu shows: slot
+ * i (0, 1), pinned until ui_panel_lend_end(i); NULL if there is none.
+ * *kept: nothing was read into it since it was lent last. The menu reads
+ * its cover again when it is back. UI thread. */
+#define UI_PANEL_SLOT_SIZE  (300 * 300 * 2)
+void *ui_panel_lend(int i, bool *kept);
+void ui_panel_lend_end(int i);
+
 /* A split screen's highlighted item, after every selection move and on
  * every push or pop that lands on a split screen. 'ops' NULL: no preview,
  * the old panel stays. The rest delay restarts at each call

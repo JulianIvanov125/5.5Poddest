@@ -2821,6 +2821,8 @@ h264_vmc_chroma8_hv:
     .global h264_vidct4_add
 h264_vidct4_add:
     vld16 d00, (r2)
+    vld16 d02, (r3)
+    vmul.1 d00, a300, b02.t++ inc rep2
     vadd.0 d01, a404, #0
     vadd.0 d11, a414, #0
     vadd.0 d02, a408, #0
@@ -2877,30 +2879,209 @@ h264_vidct4_dc_add:
     vstr d00.13+r0, a400, (r0)+=r1 rep4 ifnz sru0 r0
     rts
 
-/* luma vertical edge, bS < 4 */
-    .global h264_vdbk_luma_v_normal
-h264_vdbk_luma_v_normal:
-    add r0, #-4
-    vldp8 d00, (r0)+=r1 rep16
-    vldq8 d00, (r0)+=r1 rep16
-    vldp8 dc0, (r5)
-    vldq8 dc0, (r5)
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
+/* luma: edges v0-v3 (bits 0-3 of the edges word), h0-h3 (4-7); bits 8 and 9: bS 4 at v0 and h0 */
+    .global h264_vdbk_luma_mb
+h264_vdbk_luma_mb:
+    push r6-r9
+    ld r7, (r2+100)
+    mov r8, r0
+    vld8 d00, (r0)+=r1 rep16
+    mov r3, #0
+    vmov.0 dc3, a000, r3
+    btst r7, #0
+    beq h264_vdbk_luma_mb_l
+    add r0, r8, #-16
+    vld8 d40, (r0)+=r1 rep16
+h264_vdbk_luma_mb_l:
+    btst r7, #4
+    beq h264_vdbk_luma_mb_t
+    mov r0, r1
+    lsl r0, #2
+    rsub r0, r8
+    vld8 d80, (r0)+=r1 rep4
+h264_vdbk_luma_mb_t:
+    mov r0, #4
+    mov r3, #-4
+    mov r4, #-1
+    mov r5, #1
+    mov r6, #-2
+    btst r7, #0
+    beq h264_vdbk_luma_mb_0
+    ldh r0, (r2+64)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+76)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #8
+    beq h264_vdbk_luma_mb_0n
+    ldb r0, (r2+76)
+    lsr r0, #2
+    add r0, #2
+    vmov.1 d6c, a000, r0
+    vbitplanes.1 d10, a000, #0xffff setf
+    vdist.1 d20.12, a00f, b00.1
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.12, a00e, b4f.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.10, a001, b00.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    mov r3, #2
+    mov r4, #3
+    vsub.1 d24.01, a200, b6c.t
+    vasr.1 d24.01, a204, #15
+    vdist.1 d22.12, a00d, b4f.1
+    vsub.1 d22.01, a280, b6f.t
+    vasr.1 d22.01, a280, #15
+    vdist.1 d23.10, a002, b00.1
+    vsub.1 d23.01, a2c0, b6f.t
+    vasr.1 d23.01, a2c0, #15
+    vadd.1 d10.12, a00f, b00.1 clra acc
+    vmul.1 d26.12, a00e, r5 acc
+    vmul.1 d10.12, a00e, r3 clra acc
+    vadd.1 d27.12, a00f, b01.1 acc
+    vmulhr.1 d27.01, a2c4, #0x4000
+    vmul.1 d10.01, a284, r3 clra acc
+    vadd.1 d28.12, a00d, b01.1 acc
+    vmulhr.1 d28.01, a208, #0x2000
+    vmul.1 d10.01, a284, r5 clra acc
+    vmul.1 d29.12, a00d, r5 acc
+    vmulhr.1 d29.01, a248, #0x4000
+    vmul.1 d10.01, a284, r5 clra acc
+    vmul.1 d10.12, a00c, r3 acc
+    vmul.1 d2a.12, a00d, r4 acc
+    vmulhr.1 d2a.01, a288, #0x2000
+    vadd.1 d10.10, a000, b4f.1 clra acc
+    vmul.1 d2c.10, a001, r5 acc
+    vmul.1 d10.10, a001, r3 clra acc
+    vadd.1 d2d.10, a000, b4e.1 acc
+    vmulhr.1 d2d.01, a24c, #0x4000
+    vmul.1 d10.01, a20c, r3 clra acc
+    vadd.1 d2e.10, a002, b4e.1 acc
+    vmulhr.1 d2e.01, a28c, #0x2000
+    vmul.1 d10.01, a20c, r5 clra acc
+    vmul.1 d2f.10, a002, r5 acc
+    vmulhr.1 d2f.01, a2cc, #0x4000
+    vmul.1 d10.01, a20c, r5 clra acc
+    vmul.1 d10.10, a003, r3 acc
+    vmul.1 d60.10, a002, r4 acc
+    vmulhr.1 d60.03, a200, #0x2000
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.2 d4f.06, a4c0, b27.t ifn
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vsub.1 d10.01, a204, bc3 setf ifn
+    vadds.2 d4f.06, a4c0, b28.t ifn
+    vadds.2 d4e.06, a4c0, b29.t ifn
+    vadds.2 d4d.06, a4c0, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.2 d00.06, a4c0, b2d.t ifn
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vsub.1 d10.01, a204, bc3 setf ifn
+    vadds.2 d00.06, a4c0, b2e.t ifn
+    vadds.2 d01.06, a4c0, b2f.t ifn
+    vadds.2 d02.06, a4c0, b60.t ifn
+    mov r0, #4
+    mov r3, #-4
+    mov r4, #-1
+    b h264_vdbk_luma_mb_0
+h264_vdbk_luma_mb_0n:
+    ldh r0, (r2+2)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+0)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.12, a00f, b00.1
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.12, a00e, b4f.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.10, a001, b00.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
+    vdist.1 d22.12, a00d, b4f.1
+    vsub.1 d22.01, a280, b6f.t
+    vasr.1 d22.01, a280, #15
+    vdist.1 d23.10, a002, b00.1
+    vsub.1 d23.01, a2c0, b6f.t
+    vasr.1 d23.01, a2c0, #15
+    vsub.1 d24.03, a28c, b22.t
+    vsub.1 d24.01, a204, b23.t
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.12, a00e, #4 clra acc
+    vmul.1 d10.10, a000, r0 acc
+    vmul.1 d10.12, a00f, r3 acc
+    vmul.1 d26.10, a001, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadd.1 d27.12, a00f, b00.1
+    vadd.1 d27.01, a2c4, #1
+    vasr.1 d27.01, a2c4, #1
+    vrsub.1 d28.03, a28c, #0
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.12, a00d, r5 acc
+    vmul.1 d29.12, a00e, r6 acc
+    vasr.1 d29.01, a248, #1
+    vmax.1 d29.01, a248, b28.t
+    vmin.1 d29.01, a248, b6e.t
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.10, a002, r5 acc
+    vmul.1 d2a.10, a001, r6 acc
+    vasr.1 d2a.01, a288, #1
+    vmax.1 d2a.01, a288, b28.t
+    vmin.1 d2a.01, a288, b6e.t
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vadds.2 d4e.12, a00e, b29.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vadds.2 d01.10, a001, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.2 d4f.12, a00f, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.2 d00.10, a000, b26.t ifn
+h264_vdbk_luma_mb_0:
+    mov r9, #14
+    and r9, r7
+    cmp r9, #0
+    beq h264_vdbk_luma_mb_3
+    ldh r0, (r2+68)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+84)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #1
+    beq h264_vdbk_luma_mb_1
+    ldh r0, (r2+10)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+8)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
     vdist.1 d20.10, a003, b04.1
     vsub.1 d10.01, a200, bc1 setf ifnz
     vdist.1 d21.10, a002, b03.1
     vsub.1 d10.01, a240, bc2 setf ifn
     vdist.1 d21.10, a005, b04.1
     vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    vadd.1 d6e.06, a400, #0
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
     vdist.1 d22.10, a001, b03.1
     vsub.1 d22.01, a280, b6f.t
     vasr.1 d22.01, a280, #15
@@ -2910,31 +3091,26 @@ h264_vdbk_luma_v_normal:
     vsub.1 d24.03, a28c, b22.t
     vsub.1 d24.01, a204, b23.t
     vrsub.1 d25.01, a204, #0
-    mov r2, #4
-    mov r3, #-4
-    mov r4, #-1
     vadd.1 d10.10, a002, #4 clra acc
-    vmul.1 d10.10, a004, r2 acc
+    vmul.1 d10.10, a004, r0 acc
     vmul.1 d10.10, a003, r3 acc
     vmul.1 d26.10, a005, r4 acc
     vasr.1 d26.01, a284, #3
     vmax.1 d26.01, a284, b25.t
     vmin.1 d26.01, a284, b24.t
-    mov r5, #1
-    mov r2, #-2
     vadd.1 d27.10, a003, b04.1
     vadd.1 d27.01, a2c4, #1
     vasr.1 d27.01, a2c4, #1
     vrsub.1 d28.03, a28c, #0
     vmul.1 d10.01, a2c4, r5 clra acc
     vmul.1 d10.10, a001, r5 acc
-    vmul.1 d29.10, a002, r2 acc
+    vmul.1 d29.10, a002, r6 acc
     vasr.1 d29.01, a248, #1
     vmax.1 d29.01, a248, b28.t
     vmin.1 d29.01, a248, b6e.t
     vmul.1 d10.01, a2c4, r5 clra acc
     vmul.1 d10.10, a006, r5 acc
-    vmul.1 d2a.10, a005, r2 acc
+    vmul.1 d2a.10, a005, r6 acc
     vasr.1 d2a.01, a288, #1
     vmax.1 d2a.01, a288, b28.t
     vmin.1 d2a.01, a288, b6e.t
@@ -2948,125 +3124,306 @@ h264_vdbk_luma_v_normal:
     vadds.2 d03.10, a003, b26.t ifn
     vrsub.1 d26.01, a284, #0
     vadds.2 d04.10, a004, b26.t ifn
-    vbitplanes.1 d10, a000, #0x000e setf
-    vstr d00.10+r0, a400, (r0)+=r1 rep16 ifnz sru0 r0
-    add r2, r0, #4
-    vbitplanes.1 d10, a000, #0x0007 setf
-    vstr d00.10+r0, a404, (r2)+=r1 rep16 ifnz sru0 r0
-    rts
-
-/* luma vertical edge, bS = 4 */
-    .global h264_vdbk_luma_v_strong
-h264_vdbk_luma_v_strong:
-    add r0, #-4
-    vldp8 d00, (r0)+=r1 rep16
-    vldq8 d00, (r0)+=r1 rep16
-    lsr r5, r2, #2
-    add r5, #2
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
-    vdist.1 d20.10, a003, b04.1
+h264_vdbk_luma_mb_1:
+    btst r7, #2
+    beq h264_vdbk_luma_mb_2
+    ldh r0, (r2+18)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+16)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.10, a007, b08.1
     vsub.1 d10.01, a200, bc1 setf ifnz
-    vdist.1 d21.10, a002, b03.1
+    vdist.1 d21.10, a006, b07.1
     vsub.1 d10.01, a240, bc2 setf ifn
-    vdist.1 d21.10, a005, b04.1
+    vdist.1 d21.10, a009, b08.1
     vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    mov r2, #1
-    mov r3, #2
-    mov r4, #3
-    vmov.1 d6c, a000, r5
-    vsub.1 d24.01, a200, b6c.t
-    vasr.1 d24.01, a204, #15
-    vdist.1 d22.10, a001, b03.1
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
+    vdist.1 d22.10, a005, b07.1
     vsub.1 d22.01, a280, b6f.t
     vasr.1 d22.01, a280, #15
-    vdist.1 d23.10, a006, b04.1
+    vdist.1 d23.10, a00a, b08.1
     vsub.1 d23.01, a2c0, b6f.t
     vasr.1 d23.01, a2c0, #15
-    vadd.1 d10.10, a003, b04.1 clra acc
-    vmul.1 d26.10, a002, r2 acc
-    vmul.1 d10.10, a002, r3 clra acc
-    vadd.1 d27.10, a003, b05.1 acc
+    vsub.1 d24.03, a28c, b22.t
+    vsub.1 d24.01, a204, b23.t
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.10, a006, #4 clra acc
+    vmul.1 d10.10, a008, r0 acc
+    vmul.1 d10.10, a007, r3 acc
+    vmul.1 d26.10, a009, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadd.1 d27.10, a007, b08.1
+    vadd.1 d27.01, a2c4, #1
+    vasr.1 d27.01, a2c4, #1
+    vrsub.1 d28.03, a28c, #0
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.10, a005, r5 acc
+    vmul.1 d29.10, a006, r6 acc
+    vasr.1 d29.01, a248, #1
+    vmax.1 d29.01, a248, b28.t
+    vmin.1 d29.01, a248, b6e.t
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.10, a00a, r5 acc
+    vmul.1 d2a.10, a009, r6 acc
+    vasr.1 d2a.01, a288, #1
+    vmax.1 d2a.01, a288, b28.t
+    vmin.1 d2a.01, a288, b6e.t
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vadds.2 d06.10, a006, b29.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vadds.2 d09.10, a009, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.2 d07.10, a007, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.2 d08.10, a008, b26.t ifn
+h264_vdbk_luma_mb_2:
+    btst r7, #3
+    beq h264_vdbk_luma_mb_3
+    ldh r0, (r2+26)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+24)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.10, a00b, b0c.1
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.10, a00a, b0b.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.10, a00d, b0c.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
+    vdist.1 d22.10, a009, b0b.1
+    vsub.1 d22.01, a280, b6f.t
+    vasr.1 d22.01, a280, #15
+    vdist.1 d23.10, a00e, b0c.1
+    vsub.1 d23.01, a2c0, b6f.t
+    vasr.1 d23.01, a2c0, #15
+    vsub.1 d24.03, a28c, b22.t
+    vsub.1 d24.01, a204, b23.t
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.10, a00a, #4 clra acc
+    vmul.1 d10.10, a00c, r0 acc
+    vmul.1 d10.10, a00b, r3 acc
+    vmul.1 d26.10, a00d, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadd.1 d27.10, a00b, b0c.1
+    vadd.1 d27.01, a2c4, #1
+    vasr.1 d27.01, a2c4, #1
+    vrsub.1 d28.03, a28c, #0
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.10, a009, r5 acc
+    vmul.1 d29.10, a00a, r6 acc
+    vasr.1 d29.01, a248, #1
+    vmax.1 d29.01, a248, b28.t
+    vmin.1 d29.01, a248, b6e.t
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.10, a00e, r5 acc
+    vmul.1 d2a.10, a00d, r6 acc
+    vasr.1 d2a.01, a288, #1
+    vmax.1 d2a.01, a288, b28.t
+    vmin.1 d2a.01, a288, b6e.t
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vadds.2 d0a.10, a00a, b29.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vadds.2 d0d.10, a00d, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.2 d0b.10, a00b, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.2 d0c.10, a00c, b26.t ifn
+h264_vdbk_luma_mb_3:
+    btst r7, #4
+    beq h264_vdbk_luma_mb_4
+    ldh r0, (r2+66)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+80)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #9
+    beq h264_vdbk_luma_mb_4n
+    ldb r0, (r2+80)
+    lsr r0, #2
+    add r0, #2
+    vmov.1 d6c, a000, r0
+    vbitplanes.1 d10, a000, #0xffff setf
+    vdist.1 d20.04, a4c0, b00
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.04, a480, b83
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21, a440, b00
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    mov r3, #2
+    mov r4, #3
+    vsub.1 d24.01, a200, b6c.t
+    vasr.1 d24.01, a204, #15
+    vdist.1 d22.04, a440, b83
+    vsub.1 d22.01, a280, b6f.t
+    vasr.1 d22.01, a280, #15
+    vdist.1 d23, a480, b00
+    vsub.1 d23.01, a2c0, b6f.t
+    vasr.1 d23.01, a2c0, #15
+    vadd.1 d10.04, a4c0, b00 clra acc
+    vmul.1 d26.04, a480, r5 acc
+    vmul.1 d10.04, a480, r3 clra acc
+    vadd.1 d27.04, a4c0, b01 acc
     vmulhr.1 d27.01, a2c4, #0x4000
     vmul.1 d10.01, a284, r3 clra acc
-    vadd.1 d28.10, a001, b05.1 acc
+    vadd.1 d28.04, a440, b01 acc
     vmulhr.1 d28.01, a208, #0x2000
-    vmul.1 d10.01, a284, r2 clra acc
-    vmul.1 d29.10, a001, r2 acc
+    vmul.1 d10.01, a284, r5 clra acc
+    vmul.1 d29.04, a440, r5 acc
     vmulhr.1 d29.01, a248, #0x4000
-    vmul.1 d10.01, a284, r2 clra acc
-    vmul.1 d10.10, a000, r3 acc
-    vmul.1 d2a.10, a001, r4 acc
+    vmul.1 d10.01, a284, r5 clra acc
+    vmul.1 d10.04, a400, r3 acc
+    vmul.1 d2a.04, a440, r4 acc
     vmulhr.1 d2a.01, a288, #0x2000
-    vadd.1 d10.10, a004, b03.1 clra acc
-    vmul.1 d2c.10, a005, r2 acc
-    vmul.1 d10.10, a005, r3 clra acc
-    vadd.1 d2d.10, a004, b02.1 acc
+    vadd.1 d10, a400, b83 clra acc
+    vmul.1 d2c, a440, r5 acc
+    vmul.1 d10, a440, r3 clra acc
+    vadd.1 d2d, a400, b82 acc
     vmulhr.1 d2d.01, a24c, #0x4000
     vmul.1 d10.01, a20c, r3 clra acc
-    vadd.1 d2e.10, a006, b02.1 acc
+    vadd.1 d2e, a480, b82 acc
     vmulhr.1 d2e.01, a28c, #0x2000
-    vmul.1 d10.01, a20c, r2 clra acc
-    vmul.1 d2f.10, a006, r2 acc
+    vmul.1 d10.01, a20c, r5 clra acc
+    vmul.1 d2f, a480, r5 acc
     vmulhr.1 d2f.01, a2cc, #0x4000
-    vmul.1 d10.01, a20c, r2 clra acc
-    vmul.1 d10.10, a007, r3 acc
-    vmul.1 d60.10, a006, r4 acc
+    vmul.1 d10.01, a20c, r5 clra acc
+    vmul.1 d10, a4c0, r3 acc
+    vmul.1 d60, a480, r4 acc
     vmulhr.1 d60.03, a200, #0x2000
     vsub.1 d10.03, a24c, bc3 setf
-    vadds.2 d03.06, a4c0, b27.t ifn
+    vadds.0 d83.06, a4c0, b27.t ifn
     vsub.1 d10.01, a280, bc3 setf ifn
     vsub.1 d10.01, a204, bc3 setf ifn
-    vadds.2 d03.06, a4c0, b28.t ifn
-    vadds.2 d02.06, a4c0, b29.t ifn
-    vadds.2 d01.06, a4c0, b2a.t ifn
+    vadds.0 d83.06, a4c0, b28.t ifn
+    vadds.0 d82.06, a4c0, b29.t ifn
+    vadds.0 d81.06, a4c0, b2a.t ifn
     vsub.1 d10.03, a24c, bc3 setf
-    vadds.2 d04.06, a4c0, b2d.t ifn
+    vadds.0 d00.06, a4c0, b2d.t ifn
     vsub.1 d10.01, a2c0, bc3 setf ifn
     vsub.1 d10.01, a204, bc3 setf ifn
-    vadds.2 d04.06, a4c0, b2e.t ifn
-    vadds.2 d05.06, a4c0, b2f.t ifn
-    vadds.2 d06.06, a4c0, b60.t ifn
-    vbitplanes.1 d10, a000, #0x000e setf
-    vstr d00.10+r0, a400, (r0)+=r1 rep16 ifnz sru0 r0
-    add r2, r0, #4
-    vbitplanes.1 d10, a000, #0x0007 setf
-    vstr d00.10+r0, a404, (r2)+=r1 rep16 ifnz sru0 r0
-    rts
-
-/* luma horizontal edge, bS < 4 */
-    .global h264_vdbk_luma_h_normal
-h264_vdbk_luma_h_normal:
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    vld8 d00, (r0)+=r1 rep8
-    vldp8 dc0, (r5)
-    vldq8 dc0, (r5)
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
+    vadds.0 d00.06, a4c0, b2e.t ifn
+    vadds.0 d01.06, a4c0, b2f.t ifn
+    vadds.0 d02.06, a4c0, b60.t ifn
+    mov r0, #4
+    mov r3, #-4
+    mov r4, #-1
+    b h264_vdbk_luma_mb_4
+h264_vdbk_luma_mb_4n:
+    ldh r0, (r2+34)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+32)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.04, a4c0, b00
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.04, a480, b83
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21, a440, b00
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
+    vdist.1 d22.04, a440, b83
+    vsub.1 d22.01, a280, b6f.t
+    vasr.1 d22.01, a280, #15
+    vdist.1 d23, a480, b00
+    vsub.1 d23.01, a2c0, b6f.t
+    vasr.1 d23.01, a2c0, #15
+    vsub.1 d24.03, a28c, b22.t
+    vsub.1 d24.01, a204, b23.t
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.04, a480, #4 clra acc
+    vmul.1 d10, a400, r0 acc
+    vmul.1 d10.04, a4c0, r3 acc
+    vmul.1 d26, a440, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadd.1 d27.04, a4c0, b00
+    vadd.1 d27.01, a2c4, #1
+    vasr.1 d27.01, a2c4, #1
+    vrsub.1 d28.03, a28c, #0
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10.04, a440, r5 acc
+    vmul.1 d29.04, a480, r6 acc
+    vasr.1 d29.01, a248, #1
+    vmax.1 d29.01, a248, b28.t
+    vmin.1 d29.01, a248, b6e.t
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10, a480, r5 acc
+    vmul.1 d2a, a440, r6 acc
+    vasr.1 d2a.01, a288, #1
+    vmax.1 d2a.01, a288, b28.t
+    vmin.1 d2a.01, a288, b6e.t
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vadds.0 d82.04, a480, b29.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vadds.0 d01, a440, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.0 d83.04, a4c0, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.0 d00, a400, b26.t ifn
+h264_vdbk_luma_mb_4:
+    mov r9, #224
+    and r9, r7
+    cmp r9, #0
+    beq h264_vdbk_luma_mb_7
+    ldh r0, (r2+68)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+84)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #5
+    beq h264_vdbk_luma_mb_5
+    ldh r0, (r2+42)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+40)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
     vdist.1 d20, a4c0, b04
     vsub.1 d10.01, a200, bc1 setf ifnz
     vdist.1 d21, a480, b03
     vsub.1 d10.01, a240, bc2 setf ifn
     vdist.1 d21, a540, b04
     vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    vadd.1 d6e.06, a400, #0
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
     vdist.1 d22, a440, b03
     vsub.1 d22.01, a280, b6f.t
     vasr.1 d22.01, a280, #15
@@ -3076,31 +3433,26 @@ h264_vdbk_luma_h_normal:
     vsub.1 d24.03, a28c, b22.t
     vsub.1 d24.01, a204, b23.t
     vrsub.1 d25.01, a204, #0
-    mov r2, #4
-    mov r3, #-4
-    mov r4, #-1
     vadd.1 d10, a480, #4 clra acc
-    vmul.1 d10, a500, r2 acc
+    vmul.1 d10, a500, r0 acc
     vmul.1 d10, a4c0, r3 acc
     vmul.1 d26, a540, r4 acc
     vasr.1 d26.01, a284, #3
     vmax.1 d26.01, a284, b25.t
     vmin.1 d26.01, a284, b24.t
-    mov r5, #1
-    mov r2, #-2
     vadd.1 d27, a4c0, b04
     vadd.1 d27.01, a2c4, #1
     vasr.1 d27.01, a2c4, #1
     vrsub.1 d28.03, a28c, #0
     vmul.1 d10.01, a2c4, r5 clra acc
     vmul.1 d10, a440, r5 acc
-    vmul.1 d29, a480, r2 acc
+    vmul.1 d29, a480, r6 acc
     vasr.1 d29.01, a248, #1
     vmax.1 d29.01, a248, b28.t
     vmin.1 d29.01, a248, b6e.t
     vmul.1 d10.01, a2c4, r5 clra acc
     vmul.1 d10, a580, r5 acc
-    vmul.1 d2a, a540, r2 acc
+    vmul.1 d2a, a540, r6 acc
     vasr.1 d2a.01, a288, #1
     vmax.1 d2a.01, a288, b28.t
     vmin.1 d2a.01, a288, b6e.t
@@ -3114,161 +3466,196 @@ h264_vdbk_luma_h_normal:
     vadds.0 d03, a4c0, b26.t ifn
     vrsub.1 d26.01, a284, #0
     vadds.0 d04, a500, b26.t ifn
-    vst8 d00, (r0)+=r1 rep8
-    rts
-
-/* luma horizontal edge, bS = 4 */
-    .global h264_vdbk_luma_h_strong
-h264_vdbk_luma_h_strong:
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    vld8 d00, (r0)+=r1 rep8
-    lsr r5, r2, #2
-    add r5, #2
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
-    vdist.1 d20, a4c0, b04
+h264_vdbk_luma_mb_5:
+    btst r7, #6
+    beq h264_vdbk_luma_mb_6
+    ldh r0, (r2+50)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+48)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20, a5c0, b08
     vsub.1 d10.01, a200, bc1 setf ifnz
-    vdist.1 d21, a480, b03
+    vdist.1 d21, a580, b07
     vsub.1 d10.01, a240, bc2 setf ifn
-    vdist.1 d21, a540, b04
+    vdist.1 d21, a640, b08
     vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    mov r2, #1
-    mov r3, #2
-    mov r4, #3
-    vmov.1 d6c, a000, r5
-    vsub.1 d24.01, a200, b6c.t
-    vasr.1 d24.01, a204, #15
-    vdist.1 d22, a440, b03
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
+    vdist.1 d22, a540, b07
     vsub.1 d22.01, a280, b6f.t
     vasr.1 d22.01, a280, #15
-    vdist.1 d23, a580, b04
+    vdist.1 d23, a680, b08
     vsub.1 d23.01, a2c0, b6f.t
     vasr.1 d23.01, a2c0, #15
-    vadd.1 d10, a4c0, b04 clra acc
-    vmul.1 d26, a480, r2 acc
-    vmul.1 d10, a480, r3 clra acc
-    vadd.1 d27, a4c0, b05 acc
-    vmulhr.1 d27.01, a2c4, #0x4000
-    vmul.1 d10.01, a284, r3 clra acc
-    vadd.1 d28, a440, b05 acc
-    vmulhr.1 d28.01, a208, #0x2000
-    vmul.1 d10.01, a284, r2 clra acc
-    vmul.1 d29, a440, r2 acc
-    vmulhr.1 d29.01, a248, #0x4000
-    vmul.1 d10.01, a284, r2 clra acc
-    vmul.1 d10, a400, r3 acc
-    vmul.1 d2a, a440, r4 acc
-    vmulhr.1 d2a.01, a288, #0x2000
-    vadd.1 d10, a500, b03 clra acc
-    vmul.1 d2c, a540, r2 acc
-    vmul.1 d10, a540, r3 clra acc
-    vadd.1 d2d, a500, b02 acc
-    vmulhr.1 d2d.01, a24c, #0x4000
-    vmul.1 d10.01, a20c, r3 clra acc
-    vadd.1 d2e, a580, b02 acc
-    vmulhr.1 d2e.01, a28c, #0x2000
-    vmul.1 d10.01, a20c, r2 clra acc
-    vmul.1 d2f, a580, r2 acc
-    vmulhr.1 d2f.01, a2cc, #0x4000
-    vmul.1 d10.01, a20c, r2 clra acc
-    vmul.1 d10, a5c0, r3 acc
-    vmul.1 d60, a580, r4 acc
-    vmulhr.1 d60.03, a200, #0x2000
-    vsub.1 d10.03, a24c, bc3 setf
-    vadds.0 d03.06, a4c0, b27.t ifn
-    vsub.1 d10.01, a280, bc3 setf ifn
-    vsub.1 d10.01, a204, bc3 setf ifn
-    vadds.0 d03.06, a4c0, b28.t ifn
-    vadds.0 d02.06, a4c0, b29.t ifn
-    vadds.0 d01.06, a4c0, b2a.t ifn
-    vsub.1 d10.03, a24c, bc3 setf
-    vadds.0 d04.06, a4c0, b2d.t ifn
-    vsub.1 d10.01, a2c0, bc3 setf ifn
-    vsub.1 d10.01, a204, bc3 setf ifn
-    vadds.0 d04.06, a4c0, b2e.t ifn
-    vadds.0 d05.06, a4c0, b2f.t ifn
-    vadds.0 d06.06, a4c0, b60.t ifn
-    vst8 d00, (r0)+=r1 rep8
-    rts
-
-/* chroma vertical edge, bS < 4 */
-    .global h264_vdbk_chroma_v_normal
-h264_vdbk_chroma_v_normal:
-    add r0, #-4
-    vldp8 d00, (r0)+=r1 rep8
-    vldq8 d00, (r0)+=r1 rep8
-    vldp8 dc0, (r5)
-    vldq8 dc0, (r5)
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
-    vdist.1 d20.10, a003, b04.1
-    vsub.1 d10.01, a200, bc1 setf ifnz
-    vdist.1 d21.10, a002, b03.1
-    vsub.1 d10.01, a240, bc2 setf ifn
-    vdist.1 d21.10, a005, b04.1
-    vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    vadd.1 d6e.06, a400, #0
-    vadd.1 d24.06, a400, #1
+    vsub.1 d24.03, a28c, b22.t
+    vsub.1 d24.01, a204, b23.t
     vrsub.1 d25.01, a204, #0
-    mov r2, #4
-    mov r3, #-4
-    mov r4, #-1
-    vadd.1 d10.10, a002, #4 clra acc
-    vmul.1 d10.10, a004, r2 acc
-    vmul.1 d10.10, a003, r3 acc
-    vmul.1 d26.10, a005, r4 acc
+    vadd.1 d10, a580, #4 clra acc
+    vmul.1 d10, a600, r0 acc
+    vmul.1 d10, a5c0, r3 acc
+    vmul.1 d26, a640, r4 acc
     vasr.1 d26.01, a284, #3
     vmax.1 d26.01, a284, b25.t
     vmin.1 d26.01, a284, b24.t
-    vadds.2 d03.10, a003, b26.t ifn
+    vadd.1 d27, a5c0, b08
+    vadd.1 d27.01, a2c4, #1
+    vasr.1 d27.01, a2c4, #1
+    vrsub.1 d28.03, a28c, #0
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10, a540, r5 acc
+    vmul.1 d29, a580, r6 acc
+    vasr.1 d29.01, a248, #1
+    vmax.1 d29.01, a248, b28.t
+    vmin.1 d29.01, a248, b6e.t
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10, a680, r5 acc
+    vmul.1 d2a, a640, r6 acc
+    vasr.1 d2a.01, a288, #1
+    vmax.1 d2a.01, a288, b28.t
+    vmin.1 d2a.01, a288, b6e.t
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vadds.0 d06, a580, b29.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vadds.0 d09, a640, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.0 d07, a5c0, b26.t ifn
     vrsub.1 d26.01, a284, #0
-    vadds.2 d04.10, a004, b26.t ifn
-    vbitplanes.1 d10, a000, #0x0008 setf
-    vstr d00.10+r0, a400, (r0)+=r1 rep8 ifnz sru0 r0
-    add r2, r0, #4
-    vbitplanes.1 d10, a000, #0x0001 setf
-    vstr d00.10+r0, a404, (r2)+=r1 rep8 ifnz sru0 r0
+    vadds.0 d08, a600, b26.t ifn
+h264_vdbk_luma_mb_6:
+    btst r7, #7
+    beq h264_vdbk_luma_mb_7
+    ldh r0, (r2+58)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+56)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20, a6c0, b0c
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21, a680, b0b
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21, a740, b0c
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d6e.04, a780, #0
+    vdist.1 d22, a640, b0b
+    vsub.1 d22.01, a280, b6f.t
+    vasr.1 d22.01, a280, #15
+    vdist.1 d23, a780, b0c
+    vsub.1 d23.01, a2c0, b6f.t
+    vasr.1 d23.01, a2c0, #15
+    vsub.1 d24.03, a28c, b22.t
+    vsub.1 d24.01, a204, b23.t
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10, a680, #4 clra acc
+    vmul.1 d10, a700, r0 acc
+    vmul.1 d10, a6c0, r3 acc
+    vmul.1 d26, a740, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadd.1 d27, a6c0, b0c
+    vadd.1 d27.01, a2c4, #1
+    vasr.1 d27.01, a2c4, #1
+    vrsub.1 d28.03, a28c, #0
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10, a640, r5 acc
+    vmul.1 d29, a680, r6 acc
+    vasr.1 d29.01, a248, #1
+    vmax.1 d29.01, a248, b28.t
+    vmin.1 d29.01, a248, b6e.t
+    vmul.1 d10.01, a2c4, r5 clra acc
+    vmul.1 d10, a780, r5 acc
+    vmul.1 d2a, a740, r6 acc
+    vasr.1 d2a.01, a288, #1
+    vmax.1 d2a.01, a288, b28.t
+    vmin.1 d2a.01, a288, b6e.t
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a280, bc3 setf ifn
+    vadds.0 d0a, a680, b29.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vsub.1 d10.01, a2c0, bc3 setf ifn
+    vadds.0 d0d, a740, b2a.t ifn
+    vsub.1 d10.03, a24c, bc3 setf
+    vadds.0 d0b, a6c0, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.0 d0c, a700, b26.t ifn
+h264_vdbk_luma_mb_7:
+    mov r0, r8
+    vst8 d00, (r0)+=r1 rep16
+    btst r7, #0
+    beq h264_vdbk_luma_mb_sl
+    add r0, r8, #-16
+    vbitplanes.1 d10, a000, #0xe000 setf
+    vstr d00.12+r0, a400, (r0)+=r1 rep16 ifnz sru0 r0
+h264_vdbk_luma_mb_sl:
+    btst r7, #4
+    beq h264_vdbk_luma_mb_st
+    mov r0, r1
+    lsl r0, #2
+    rsub r0, r8
+    vbitplanes.1 d10, a000, #0xffff setf
+    vstr d00.14+r0, a400, (r0)+=r1 rep4 ifnz sru0 r0
+h264_vdbk_luma_mb_st:
+    pop r6-r9
     rts
 
-/* chroma vertical edge, bS = 4 */
-    .global h264_vdbk_chroma_v_strong
-h264_vdbk_chroma_v_strong:
-    add r0, #-4
+/* chroma: edges v0, v2 (bits 16, 17 of the edges word), h0, h2 (18, 19); bits 8 and 9: bS 4 at v0 and h0 */
+    .global h264_vdbk_chroma_mb
+h264_vdbk_chroma_mb:
+    push r6-r9
+    ld r7, (r2+100)
+    mov r8, r0
+    mov r9, r3
+    mov r3, #0
+    vmov.0 dc3, a000, r3
+    mov r0, #3
+    lsl r0, #16
+    and r0, r7
+    cmp r0, #0
+    beq h264_vdbk_chroma_mb_h
+    add r0, r8, #-4
     vldp8 d00, (r0)+=r1 rep8
     vldq8 d00, (r0)+=r1 rep8
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
+    add r0, r9, #-4
+    vldp8 d08, (r0)+=r1 rep8
+    vldq8 d08, (r0)+=r1 rep8
+    mov r0, #4
+    mov r3, #-4
+    mov r4, #-1
+    mov r5, #1
+    mov r6, #-2
+    btst r7, #16
+    beq h264_vdbk_chroma_mb_16
+    ldh r0, (r2+70)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+88)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #8
+    beq h264_vdbk_chroma_mb_16n
+    vbitplanes.1 d10, a000, #0xffff setf
     vdist.1 d20.10, a003, b04.1
     vsub.1 d10.01, a200, bc1 setf ifnz
     vdist.1 d21.10, a002, b03.1
     vsub.1 d10.01, a240, bc2 setf ifn
     vdist.1 d21.10, a005, b04.1
     vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    mov r2, #1
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
     mov r3, #2
     mov r4, #3
     vmul.1 d10.10, a002, r3 clra acc
@@ -3279,104 +3666,263 @@ h264_vdbk_chroma_v_strong:
     vmulhr.1 d23.01, a2c0, #0x4000
     vadds.2 d03.06, a4c0, b22.t ifn
     vadds.2 d04.06, a4c0, b23.t ifn
-    vbitplanes.1 d10, a000, #0x0008 setf
-    vstr d00.10+r0, a400, (r0)+=r1 rep8 ifnz sru0 r0
-    add r2, r0, #4
-    vbitplanes.1 d10, a000, #0x0001 setf
-    vstr d00.10+r0, a404, (r2)+=r1 rep8 ifnz sru0 r0
-    rts
-
-/* chroma horizontal edge, bS < 4 */
-    .global h264_vdbk_chroma_h_normal
-h264_vdbk_chroma_h_normal:
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    vldp8 d00, (r0)+=r1 rep8
-    vldq8 d00, (r0)+=r1 rep8
-    vldp8 dc0, (r5)
-    vldq8 dc0, (r5)
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
-    vdist.1 d20, a4c0, b04
-    vsub.1 d10.01, a200, bc1 setf ifnz
-    vdist.1 d21, a480, b03
-    vsub.1 d10.01, a240, bc2 setf ifn
-    vdist.1 d21, a540, b04
-    vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    vadd.1 d6e.06, a400, #0
-    vadd.1 d24.06, a400, #1
-    vrsub.1 d25.01, a204, #0
-    mov r2, #4
     mov r3, #-4
     mov r4, #-1
-    vadd.1 d10, a480, #4 clra acc
-    vmul.1 d10, a500, r2 acc
-    vmul.1 d10, a4c0, r3 acc
-    vmul.1 d26, a540, r4 acc
+    b h264_vdbk_chroma_mb_16
+h264_vdbk_chroma_mb_16n:
+    ldh r0, (r2+6)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+4)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.10, a003, b04.1
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.10, a002, b03.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.10, a005, b04.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d24.04, a780, #1
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.10, a002, #4 clra acc
+    vmul.1 d10.10, a004, r0 acc
+    vmul.1 d10.10, a003, r3 acc
+    vmul.1 d26.10, a005, r4 acc
     vasr.1 d26.01, a284, #3
     vmax.1 d26.01, a284, b25.t
     vmin.1 d26.01, a284, b24.t
-    vadds.0 d03, a4c0, b26.t ifn
+    vadds.2 d03.10, a003, b26.t ifn
     vrsub.1 d26.01, a284, #0
-    vadds.0 d04, a500, b26.t ifn
-    vbitplanes.1 d10, a000, #0x00ff setf
+    vadds.2 d04.10, a004, b26.t ifn
+h264_vdbk_chroma_mb_16:
+    btst r7, #17
+    beq h264_vdbk_chroma_mb_17
+    ldh r0, (r2+74)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+96)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #17
+    beq h264_vdbk_chroma_mb_17
+    ldh r0, (r2+22)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+20)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.10, a007, b08.1
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.10, a006, b07.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.10, a009, b08.1
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d24.04, a780, #1
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.10, a006, #4 clra acc
+    vmul.1 d10.10, a008, r0 acc
+    vmul.1 d10.10, a007, r3 acc
+    vmul.1 d26.10, a009, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadds.2 d07.10, a007, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.2 d08.10, a008, b26.t ifn
+h264_vdbk_chroma_mb_17:
+    vbitplanes.1 d10, a000, #0x0019 setf
+    mov r0, r8
+    vstr d00.10+r0, a404, (r0)+=r1 rep8 ifnz sru0 r0
+    mov r0, r9
+    vstr d00.10+r0, a604, (r0)+=r1 rep8 ifnz sru0 r0
+    btst r7, #16
+    beq h264_vdbk_chroma_mb_h
+    vbitplanes.1 d10, a000, #0x0008 setf
+    add r0, r8, #-4
+    vstr d00.10+r0, a400, (r0)+=r1 rep8 ifnz sru0 r0
+    add r0, r9, #-4
+    vstr d00.10+r0, a600, (r0)+=r1 rep8 ifnz sru0 r0
+h264_vdbk_chroma_mb_h:
+    btst r7, #18
+    beq h264_vdbk_chroma_mb_18x
     mov r5, r1
     lsl r5, #1
-    add r0, r5
-    add r0, r1
-    vstr d00.10+r0, a4c0, (r0)+=r1 rep2 ifnz sru0 r0
-    rts
-
-/* chroma horizontal edge, bS = 4 */
-    .global h264_vdbk_chroma_h_strong
-h264_vdbk_chroma_h_strong:
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    sub r0, r1
-    vldp8 d00, (r0)+=r1 rep8
-    vldq8 d00, (r0)+=r1 rep8
-    vmov.0 dc1, a000, r2
-    vmov.0 dc2, a000, r3
-    vmov.1 d6f, a000, r3
-    mov r2, #0
-    vmov.0 dc3, a000, r2
-    vbitplanes.1 d10, a000, r4 setf
-    vdist.1 d20, a4c0, b04
+    add r0, r9, #-8
+    sub r0, r5
+    vldp8 d40, (r0)+=r1 rep4
+    vldq8 d40, (r0)+=r1 rep4
+    mov r0, r8
+    sub r0, r5
+    vldp8 d44, (r0)+=r1 rep4
+    vldq8 d44, (r0)+=r1 rep4
+    vbitplanes.1 d10, a000, #0x00ff setf
+    vmov.0 d40, a000, b44 ifnz
+    vmov.0 d41, a000, b45 ifnz
+    vmov.0 d42, a000, b46 ifnz
+    vmov.0 d43, a000, b47 ifnz
+    mov r0, #4
+    mov r3, #-4
+    mov r4, #-1
+    mov r5, #1
+    mov r6, #-2
+    btst r7, #18
+    beq h264_vdbk_chroma_mb_18
+    ldh r0, (r2+72)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+92)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #9
+    beq h264_vdbk_chroma_mb_18n
+    vbitplanes.1 d10, a000, #0xffff setf
+    vdist.1 d20.02, a440, b42
     vsub.1 d10.01, a200, bc1 setf ifnz
-    vdist.1 d21, a480, b03
+    vdist.1 d21.02, a400, b41
     vsub.1 d10.01, a240, bc2 setf ifn
-    vdist.1 d21, a540, b04
+    vdist.1 d21.02, a4c0, b42
     vsub.1 d10.01, a240, bc2 setf ifn
-    mov r3, #-1
-    vmov.1 d6d, a000, r2
-    vmov.1 d6d, a000, r3 ifn
-    mov r2, #1
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
     mov r3, #2
     mov r4, #3
-    vmul.1 d10, a480, r3 clra acc
-    vadd.1 d22, a4c0, b05 acc
+    vmul.1 d10.02, a400, r3 clra acc
+    vadd.1 d22.02, a440, b43 acc
     vmulhr.1 d22.01, a280, #0x4000
-    vmul.1 d10, a540, r3 clra acc
-    vadd.1 d23, a500, b02 acc
+    vmul.1 d10.02, a4c0, r3 clra acc
+    vadd.1 d23.02, a480, b40 acc
     vmulhr.1 d23.01, a2c0, #0x4000
-    vadds.0 d03.06, a4c0, b22.t ifn
-    vadds.0 d04.06, a4c0, b23.t ifn
+    vadds.0 d41.06, a4c0, b22.t ifn
+    vadds.0 d42.06, a4c0, b23.t ifn
+    mov r3, #-4
+    mov r4, #-1
+    b h264_vdbk_chroma_mb_18
+h264_vdbk_chroma_mb_18n:
+    ldh r0, (r2+38)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+36)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.02, a440, b42
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.02, a400, b41
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.02, a4c0, b42
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d24.04, a780, #1
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.02, a400, #4 clra acc
+    vmul.1 d10.02, a480, r0 acc
+    vmul.1 d10.02, a440, r3 acc
+    vmul.1 d26.02, a4c0, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadds.0 d41.02, a440, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.0 d42.02, a480, b26.t ifn
+h264_vdbk_chroma_mb_18:
     vbitplanes.1 d10, a000, #0x00ff setf
+    mov r0, r8
+    sub r0, r1
+    vstr d00.12+r0, a440, (r0)+=r1 rep2 ifnz sru0 r0
+    mov r0, r9
+    sub r0, r1
+    vstr d00.12+r0, a448, (r0)+=r1 rep2 ifnz sru0 r0
+h264_vdbk_chroma_mb_18x:
+    btst r7, #19
+    beq h264_vdbk_chroma_mb_19x
+    mov r5, r1
+    lsl r5, #2
+    add r8, r5
+    add r9, r5
     mov r5, r1
     lsl r5, #1
-    add r0, r5
-    add r0, r1
-    vstr d00.10+r0, a4c0, (r0)+=r1 rep2 ifnz sru0 r0
+    add r0, r9, #-8
+    sub r0, r5
+    vldp8 d40, (r0)+=r1 rep4
+    vldq8 d40, (r0)+=r1 rep4
+    mov r0, r8
+    sub r0, r5
+    vldp8 d44, (r0)+=r1 rep4
+    vldq8 d44, (r0)+=r1 rep4
+    vbitplanes.1 d10, a000, #0x00ff setf
+    vmov.0 d40, a000, b44 ifnz
+    vmov.0 d41, a000, b45 ifnz
+    vmov.0 d42, a000, b46 ifnz
+    vmov.0 d43, a000, b47 ifnz
+    mov r0, #4
+    mov r3, #-4
+    mov r4, #-1
+    mov r5, #1
+    mov r6, #-2
+    ldh r0, (r2+74)
+    vmov.0 d8f, a000, r0
+    lsr r0, #8
+    vmov.0 dc0, a000, r0
+    ld r0, (r2+96)
+    vmov.0 dc1, a000, r0
+    lsr r0, #8
+    vmov.0 dc2, a000, r0
+    vmov.1 d6f, a000, r0
+    mov r0, #4
+    btst r7, #19
+    beq h264_vdbk_chroma_mb_19
+    ldh r0, (r2+54)
+    vadd.0 d8e.04, a7c0, #0
+    vbitplanes.1 d10, a000, r0 setf
+    vmov.0 d8e, a000, bc0 ifnz
+    ldh r0, (r2+52)
+    vbitplanes.1 d10, a000, r0 setf
+    mov r0, #4
+    vdist.1 d20.02, a440, b42
+    vsub.1 d10.01, a200, bc1 setf ifnz
+    vdist.1 d21.02, a400, b41
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vdist.1 d21.02, a4c0, b42
+    vsub.1 d10.01, a240, bc2 setf ifn
+    vadd.1 d6d.06, a4c0, #0
+    vmov.1 d6d, a000, r4 ifn
+    vadd.1 d24.04, a780, #1
+    vrsub.1 d25.01, a204, #0
+    vadd.1 d10.02, a400, #4 clra acc
+    vmul.1 d10.02, a480, r0 acc
+    vmul.1 d10.02, a440, r3 acc
+    vmul.1 d26.02, a4c0, r4 acc
+    vasr.1 d26.01, a284, #3
+    vmax.1 d26.01, a284, b25.t
+    vmin.1 d26.01, a284, b24.t
+    vadds.0 d41.02, a440, b26.t ifn
+    vrsub.1 d26.01, a284, #0
+    vadds.0 d42.02, a480, b26.t ifn
+h264_vdbk_chroma_mb_19:
+    vbitplanes.1 d10, a000, #0x00ff setf
+    mov r0, r8
+    sub r0, r1
+    vstr d00.12+r0, a440, (r0)+=r1 rep2 ifnz sru0 r0
+    mov r0, r9
+    sub r0, r1
+    vstr d00.12+r0, a448, (r0)+=r1 rep2 ifnz sru0 r0
+h264_vdbk_chroma_mb_19x:
+    pop r6-r9
     rts
 
 /* 4x4 Vertical */

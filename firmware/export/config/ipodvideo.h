@@ -378,6 +378,8 @@
  * (firmware/export/usb_ident.h) */
 #if defined(HAVE_IPOD_UI) && !defined(BOOTLOADER)
 #define HAVE_USB_IDENT
+/* ProkBox: the player as a computer's sound card (usb_dac.h) */
+#define HAVE_USB_DAC
 #endif
 /* PP5022's USB and IDE bus masters can starve one another while the USB
  * prefetch worker overlaps large ATA DMA reads with bulk-IN DMA. By

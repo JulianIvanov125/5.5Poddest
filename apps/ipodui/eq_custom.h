@@ -50,6 +50,17 @@ void ui_eq_custom_set(int slot, const struct dac_eq_band *b);
 void ui_eq_live(const struct dac_eq_band *b);
 /* makes slot the EQ in use (ipodui_eq_preset), applied and saved */
 void ui_eq_custom_select(int slot);
+/* The 10 Bands EQ (screens/eqten.c edits it) and the files in /EQ
+ * (eqfile_core.h), after the slots: ipodui_eq_preset values, both played by
+ * the software EQ, which has the ten bands. */
+#define EQ_TEN              26
+#define EQ_FILE             27
+#define EQ_FILES_DIR        "/EQ"
+/* its gains, whole dB; set() plays them at once and doesn't save */
+struct eqten_at;
+void ui_eq_ten_get(signed char *gain, struct eqten_at *at);
+void ui_eq_ten_set(const signed char *gain, const struct eqten_at *at);
+int  ui_eqten_open(void);
 /* "Custom 1" .. "Custom 3" (LANG_IPODUI_EQ_CUSTOM_1..3) */
 const char *ui_eq_custom_name(int slot);
 

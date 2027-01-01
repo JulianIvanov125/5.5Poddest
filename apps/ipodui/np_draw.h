@@ -125,6 +125,13 @@ np_px np_blend256(np_px bg, np_px fg, unsigned a);
  * origin pointer lies before the buffer and is only ever offset back
  * into it (np_art_render() touches nothing outside the composed rect). */
 void np_comp_canvas(struct np_canvas *cv, np_px *comp);
+/* A composed image (against white) put on 'bg' instead, in place: the
+ * ground beside it, the soft edges and the reflection, which is mirrored
+ * again from the image's own rows. A wide image loses its white bars; a
+ * tall one keeps them. */
+void np_comp_ground(np_px *comp, np_px bg);
+/* The colour a composed image's cover shows most, strong ones first */
+np_px np_comp_colour(const np_px *comp);
 
 /* Box top and height of column c, both in 1/256 px */
 int  np_slant_top256(int c);
@@ -255,6 +262,8 @@ struct np_atlas {
     int stride, h;                  /* pixels per row, rows */
     uint8_t x[NP_ATLAS_N];          /* each character's column */
     uint8_t w[NP_ATLAS_N];          /* and advance width */
+    np_px bg, fg;           /* the ground and the ink, np_atlas_draw_mul();
+                             * equal: black on white */
 };
 /* Width of s in the atlas (chars outside NP_ATLAS_CHARS count 0) */
 int  np_atlas_width(const struct np_atlas *a, const char *s);

@@ -1,0 +1,33 @@
+# Settings > Restart: asks, Cancel preselected; MENU and Cancel do nothing
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-restart.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: restart choice=later
+# log: restart choice=restart
+# log: power reboot batt=
+wait 3000
+wait_db 30000
+sim_clock 15:08
+wheel +4
+wait 400
+key SELECT
+wait 1200
+wheel +25 30
+wait 400
+wheel -1
+wait 600
+shot a_row
+key SELECT
+wait 1200
+shot b_ask
+key SELECT
+wait 900
+shot c_back
+key SELECT
+wait 1200
+wheel -1
+wait 500
+shot d_restart
+key SELECT
+wait 2500

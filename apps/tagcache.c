@@ -1819,6 +1819,19 @@ static void tc_boost_hold(bool on, const char *why)
 
 static volatile int tc_way_wanted;
 
+/* Somebody turns the wheel or presses a button: short slices then, also in
+ * a build that is "waited on" (the one after USB held the processor 100 ms
+ * at a time for its 13 to 22 s), and the walk leaves them half the time
+ * and the disk in between */
+#define TC_USER_TICKS   (3*HZ/2)
+#define TC_USER_SLICE   (HZ/50)
+#define TC_USER_WORK    (HZ/10)
+#define TC_USER_REST    (HZ/10)
+static bool tc_user_active(void)
+{
+    return artcache_input_age() < TC_USER_TICKS;
+}
+
 void tagcache_ui_give_way(bool on)
 {
     tc_way_wanted += on ? 1 : -1;
@@ -1832,7 +1845,18 @@ static long tc_way_ticks;       /* this walk's, for its log line */
 static void tc_give_way(void)
 {
     static bool spent;
+    static long work_from;
     long t0 = current_tick;
+
+    if (!tc_user_active())
+        work_from = t0;
+    else if (TIME_AFTER(t0, work_from + TC_USER_WORK)
+             && !ui_commit_cancel && !tagcache_usb_quiescing)
+    {
+        sleep(TC_USER_REST);
+        tc_way_ticks += current_tick - t0;
+        t0 = work_from = current_tick;
+    }
 
     if (!tc_way_wanted && !audio_starting())
     {
@@ -1870,7 +1894,12 @@ static bool do_timed_yield(void)
     if (TIME_AFTER(current_tick, wakeup_tick))
     {
         yield();
+#ifdef HAVE_IPOD_UI
+        wakeup_tick = current_tick + (tc_user_active() ? TC_USER_SLICE
+                                                       : tc_yield_ticks);
+#else
         wakeup_tick = current_tick + tc_yield_ticks;
+#endif
         return true;
     }
     return false;
@@ -8430,7 +8459,7 @@ static void ui_rate_note(long row, long value)
     {
         ui_rate_q[ui_rate_n].token = ui_bind_token(ui_active);
         ui_rate_q[ui_rate_n].row = row;
-        ui_rate_q[ui_rate_n++].stars = value / 2;
+        ui_rate_q[ui_rate_n++].stars = value;
     }
     else
         ui_rate_due = true;
@@ -13193,13 +13222,13 @@ static int ui_rate_next(struct itdb_rated *r)
     while (ui_rate.row < ui_active->master.tch.entry_count)
     {
         int row = ui_rate.row++;
-        if (ui_rate_value(row) < 2)
+        if (ui_rate_value(row) < 1)
             continue;
         if (!ui_entry_filename(ui_active, row, path, sizeof(path)))
             return -1;
         if (!itdb_rate_key(path, r))
             continue;                   /* a song iTunes doesn't know */
-        r->stars = MIN(ui_rate_value(row) / 2, 5);
+        r->stars = MIN(ui_rate_value(row), 10);
         return 1;
     }
     return 0;
@@ -13220,7 +13249,7 @@ static bool ui_rate_has(const char *path)
 static bool ui_rate_set(const char *path, int stars)
 {
     unsigned char tag = tag_rating;
-    long value = stars * 2;
+    long value = stars;
     return ui_stats_enqueue(ui_active, ui_rate_row(path), 1, &tag, &value);
 }
 
@@ -13240,7 +13269,7 @@ static void ui_rate_run(void)
     for (int i = 0; i < (int)o.lib; i++)
     {
         long v = ui_rate_value(i);
-        if (v >= 2)
+        if (v >= 1)
         {
             o.rated++;
             o.sum = (o.sum ^ (i * 16 + v)) * 16777619u;

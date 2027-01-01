@@ -136,15 +136,17 @@ static enum ui_result vlist_input(struct ui_screen *s,
                                   const struct ui_input *in)
 {
     struct vlist_state *vs = s->priv;
-    int y[2], h[2], i, n;
+    int y[2], h[2], i, n, was;
 
     switch (in->key)
     {
         case UI_KEY_WHEEL:
+            was = vs->list.selected;
             n = ui_list_move(&vs->list, in->wheel_steps, y, h);
             for (i = 0; i < n; i++)
                 ui_invalidate_band(y[i], h[i]);
-            if (n && vs->v->caption)
+            /* not n: a list that scrolls has no bands */
+            if (vs->list.selected != was && vs->v->caption)
                 ui_panel_invalidate();      /* the caption follows */
             return UI_HANDLED;
         case UI_KEY_SELECT:

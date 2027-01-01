@@ -1,0 +1,48 @@
+# An episode left part-way: its time left, Continue Watching, on from there
+# env: IPODUI_SIM_VIDEO=1
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-continue-play.script
+# needs: video
+# trace: video
+# log: lib open vcontinue n=0
+# log: lib open vcontinue n=1
+wait 4000
+wait_db 45000
+wheel +1 300        # Videos
+wait 600
+key SELECT
+wait 900
+wheel +3 300
+wait 400
+key SELECT          # Continue Watching: nothing yet
+wait 900
+key MENU
+wait 700
+wheel -1 300
+wait 400
+key SELECT          # TV Shows
+wait 1200
+key SELECT          # Show A
+wait 1200
+key SELECT          # Season 1
+wait 1200
+key SELECT          # its first episode
+wait_pos 3000 30000
+key MENU
+wait 1500
+shot episodes       # the time left under the first
+key MENU
+wait 700
+key MENU
+wait 700
+key MENU
+wait 700
+wheel +1 300
+wait 400
+key SELECT          # Continue Watching: the episode, its show
+wait 1200
+shot continue
+key SELECT
+wait_pos 3500 30000
+key MENU
+wait 2500
+shot again

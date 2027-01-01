@@ -187,6 +187,8 @@ fi
 # so a script can boot a library of just the files it names. Each
 # "# disk-file: <file under the repo root> <sim path>" line copies one file
 # in before boot. The library setups below are skipped for it.
+# "# add-file: <file under the repo root> <sim path>" does so on any disk,
+# next to what is there.
 bare_disk=0
 if grep -qE '^#[[:space:]]*disk:[[:space:]]*bare([[:space:]]|$)' "$script"; then
     bare_disk=1
@@ -214,6 +216,10 @@ if grep -qE '^#[[:space:]]*disk:[[:space:]]*bare([[:space:]]|$)' "$script"; then
         cp "$ROOT/$src" "$SIMDISK/$dst"
     done || exit 2
 fi
+grep -E '^#[[:space:]]*add-file:' "$script" | while read -r _ _ src dst; do
+    mkdir -p "$(dirname "$SIMDISK/$dst")" && cp "$ROOT/$src" "$SIMDISK/$dst" \
+        || exit 2
+done
 
 # Mini music library (idempotent; instant when already set up)
 case "$name" in
@@ -255,6 +261,31 @@ if grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes-ratings' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --rated "$SIMDISK" || exit 2
 elif grep -qE '^#[[:space:]]*needs:[[:space:]]*itunes' "$script"; then
     python3 "$ROOT/tests/itdbpl/mkdb.py" --disk "$SIMDISK" || exit 2
+fi
+# "# needs: playlist-pictures": red for a list of ours, blue for a synced one
+rm -f "$SIMDISK/Playlists/Accents & Symbols.bmp" \
+    "$SIMDISK/Playlists/Band%3A Deep Cuts.bmp"
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*playlist-pictures' "$script"; then
+    python3 - "$SIMDISK/Playlists" <<'PY' || exit 2
+import struct, sys
+for name, bgr in (("Accents & Symbols", b"\0\0\xf0"),
+                  ("Band%3A Deep Cuts", b"\xf0\0\0")):
+    rows = (bgr * 55 + b"\0" * 3) * 55
+    with open("%s/%s.bmp" % (sys.argv[1], name), "wb") as f:
+        f.write(struct.pack("<2sIIIIiiHHIIiiII", b"BM", 54 + len(rows), 0, 54,
+                            40, 55, 55, 1, 24, 0, len(rows), 0, 0, 0, 0))
+        f.write(rows)
+PY
+fi
+# "# needs: eq-file": an EQ of made-up values in /EQ, as AutoEq writes them
+rm -f "$SIMDISK/EQ/Test Headphones ParametricEQ.txt"
+if grep -qE '^#[[:space:]]*needs:[[:space:]]*eq-file' "$script"; then
+    mkdir -p "$SIMDISK/EQ"
+    printf '%s\n' "Preamp: -6.0 dB" \
+        "Filter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70" \
+        "Filter 2: ON PK Fc 3000 Hz Gain -4.0 dB Q 2.00" \
+        "Filter 3: ON HSC Fc 10000 Hz Gain 3.0 dB Q 0.70" \
+        > "$SIMDISK/EQ/Test Headphones ParametricEQ.txt"
 fi
 # "# needs: usb-ident": an identity of no unit at all (the USB screen asks)
 rm -f "$SIMDISK/.rockbox/usbident.dat"

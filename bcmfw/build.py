@@ -51,7 +51,6 @@ SOURCES = ['crt0.S', 'main.c', 'lcd.c', 'panels.c', 'timer.c', 'clock.c', 'push.
            'bench/algn.c', 'bench/algn.S']
 # BCMFW_VIDEO builds add the decoder and the display path
 VIDEO_SOURCES = ['video/video.c', 'video/disp.c', 'video/disp_kernels.S',
-                 'video/selftest.c',
                  # PW3/PW4's vector sum (the plain video image only)
                  'pwsum.S'] + \
     ['h264/' + f for f in ('h264.c', 'ps.c', 'slice.c', 'mb.c', 'cavlc.c',
@@ -194,9 +193,11 @@ R3D_SOURCES = ['r3d/r3d.c', 'r3d/r3d_scene.c', 'r3d/r3d_cmd.c']
 VIDEO_CFLAGS = ['-I' + os.path.join(HERE, 'h264'), '-I' + os.path.join(HERE, 'video'),
                 '-DH264_VPU=1', '-DH264_VPU_MC=1', '-DH264_VPU_IDCT=1',
                 '-DH264_VPU_DBK=1', '-DH264_VPU_INTRA=1',
-                # dev14: the C kernels too, chosen per OPEN (HP_OPEN_C_*)
-                '-DH264_VPU_REF=1', '-DH264_VPU_RUNTIME=1',
                 '-DH264_PROG_WORD=0x1C4']   # video.h VIDEO_MB_PROG
+# BCMFW_VIDEO_REF: the C kernels too, chosen per OPEN (HP_OPEN_C_*), and the
+# self-test
+VIDEO_REF_CFLAGS = ['-DH264_VPU_REF=1', '-DH264_VPU_RUNTIME=1']
+VIDEO_REF_SOURCES = ['video/selftest.c']
 LIB_SOURCES = ['lib/string.c']
 CFLAGS = ['-std=gnu99', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
           # never turn a copy/clear loop into a call to memcpy/memset
@@ -310,7 +311,13 @@ def build(out=DEFAULT_OUT, defines=(), listing=True, conservative=True):
     sources = list(SOURCES)
     if config_value('BCMFW_VIDEO', defines):
         sources += VIDEO_SOURCES
+        # ahead of what is compiled: while vc2cc settles the lengths of
+        # that code, this one's short branches still reach
+        sources.insert(1, 'h264/cavlc_vc2.S')
         extra += VIDEO_CFLAGS
+        if config_value('BCMFW_VIDEO_REF', defines):
+            sources += VIDEO_REF_SOURCES
+            extra += VIDEO_REF_CFLAGS
     if config_value('BCMFW_DRIFT', defines):
         sources += DRIFT_SOURCES
         extra += ['-I' + os.path.join(HERE, 'video')]
@@ -544,7 +551,7 @@ def report(prog, defines=()):
         # a 320x240 stream with 4 references keeps its frames in SRAM
         # (h264_arena_size(20, 15, 4) = 617,024, plus 32 to align)
         arena = stack_top - stack_size - config_value('BCMFW_VIDEO_ARENA', defines)
-        if arena < 617056:
+        if arena < 617056 and not config_value('BCMFW_VIDEO_REF', defines):
             errors.append('the decoder arena (%d bytes) no longer holds 320x240 '
                           'with 4 references (617,056)' % arena)
     if 'xdata' in e:

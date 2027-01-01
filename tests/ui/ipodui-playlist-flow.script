@@ -1,0 +1,44 @@
+# Playlists: hold the centre button on a list for the covers side by side
+# (Album Flow over the playlists), back to the list at the one left, and
+# the front one played.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-playlist-flow.script
+# needs: library
+# needs: itunes
+# needs: playlist-pictures
+# golden: skip
+# timeout: 90
+# log: cflow lists=
+
+wait 1000
+bcm_drift off
+wait_db 30000
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+key SELECT          # Playlists
+wait 2500
+wheel +1
+wait 600
+shot a_list
+hold SELECT 900
+wait 3000
+shot b_flow
+wheel +1
+wait 2000
+shot c_next
+wheel +1
+wait 2000
+shot d_next
+key MENU
+wait 1200
+shot e_list
+hold SELECT 900
+wait 2500
+shot f_flow
+wheel +1            # the one before is empty: it would not play
+wait 1500
+key SELECT
+wait 2500
+shot g_playing
+quit

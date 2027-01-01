@@ -80,7 +80,7 @@ STAGES = [
     ('parse', ['bs_', 'h264_decode_nal', 'unescape', 'h264_parse_', 'parse_header',
                'h264_decode_slice', 'h264_decode_slice_data', 'decode_mb',
                'decode_skip', 'decode_pcm', 'residual', 'h264_residual',
-               'intra4x4_pred_modes', 'inter_mb', 'read_', 'fill_part',
+               'intra4x4_pred_modes', 'inter_mb', 'blk', 'cavlc', 'read_', 'fill_part',
                'build_reflist', 'number_refs', '__ctzsi2']),
     ('mbctl', ['load_neighbours', 'store_mb', 'mb_setup']),
     ('mvpred', ['h264_mv_pred']),
@@ -124,7 +124,10 @@ def build(vpu='all'):
                        extra + ['-I' + os.path.join(ROOT, 'bcmfw')])
     with open(os.path.join(OUT, 'lib', 'string.s'), 'w') as f:
         f.write(text)
-    srcs = SOURCES + (['vpu_kernels.S'] if flags else [])
+    # cavlc_vc2.S ahead of what is compiled: while vc2cc settles the lengths
+    # of that code, this one's short branches still reach
+    srcs = (['cavlc_vc2.S'] if flags else []) + SOURCES + \
+        (['vpu_kernels.S'] if flags else [])
     prog = C.build([os.path.join(SRC, s) for s in srcs], '-O2', extra=extra,
                    libs=[os.path.join(OUT, 'lib')] + C.DEFAULT_LIBS,
                    no_float=True, conservative=True)

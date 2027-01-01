@@ -27,6 +27,10 @@ enum pga_gain_ids
 {
     PGA_EQ_PRECUT = 0,
     PGA_REPLAYGAIN,
+#ifdef HAVE_IPOD_UI
+    PGA_TAPE_PRECUT,
+    PGA_WIDE_PRECUT,
+#endif
     PGA_NUM_GAINS,
 };
 

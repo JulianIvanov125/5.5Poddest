@@ -176,7 +176,9 @@ struct buflib_alloc_data {
     int pin_handle;
     unsigned short pin_n;
 #endif
-    unsigned char buffer[];
+    /* aligned: a cached font's long offsets are found by rounding the
+     * address up, as the file pads them from its own start */
+    unsigned char buffer[] __attribute__((aligned(4)));
 };
 #ifdef HAVE_IPOD_UI
 #define SPD(pf) ((struct buflib_alloc_data *)(pf))

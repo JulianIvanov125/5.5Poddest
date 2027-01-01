@@ -33,6 +33,7 @@
 #include "settings.h"
 #include "dsp_misc.h"               /* REPLAYGAIN_* */
 #include "dac_ext.h"
+#include "ipodui/night.h"
 #include "ipodui/anim.h"            /* UPDATE_TRACE */
 #include "ipodui/uilog.h"
 #include "ipodui/sc_hw.h"
@@ -49,7 +50,7 @@ static int sc_last_track = -1;
 /* Volume Limit in tenth dB (SOUND_VOLUME is whole dB on the WM8758) */
 static int sc_ceil(void)
 {
-    return global_settings.volume_limit * 10;
+    return ui_volume_limit() * 10;
 }
 
 static void sc_apply(const struct mp3entry *id3)

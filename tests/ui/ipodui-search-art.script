@@ -1,0 +1,31 @@
+# The covers of Search's results: they come at rest, a moment after a
+# letter (search.c, ART_WAIT), and with the rows the wheel brings in.
+wait 4000
+wait_db 30000
+wait 25000
+key SELECT
+wait 800
+wheel +7 300
+wait 400
+key SELECT
+wait 1500
+type v
+wait 60
+shot a_typing
+type e
+wait 1500
+shot b_ve
+type l
+wait 60
+shot c_vel_typing
+wait 1500
+shot d_vel
+key SPACE
+wait 1000
+shot e_list
+wheel +4 80
+wait 1500
+shot f_down
+key MENU
+wait 600
+quit

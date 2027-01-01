@@ -62,7 +62,8 @@ void ui_usb_screen_loop(bool early);
 /* SYS_USB_ASK: sync or disk. Stays until the storage is handed over, the
  * cable is out or the time is up (usb.h), and returns the event it ended
  * on (SYS_USB_CONNECTED with its data still the last one read, a power-off)
- * or BUTTON_NONE. The caller redraws. */
+ * or BUTTON_NONE. The caller redraws. As the computer's sound card
+ * (usb_dac.h) it stays until Menu or the cable is out. */
 long ui_usb_choose(void);
 /* #266: load the USB screen's glyphs into the fonts' RAM caches; called
  * by apps/gui/usb_screen.c just before font_disable_all() */

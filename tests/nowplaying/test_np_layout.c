@@ -60,8 +60,8 @@ static void test_strip(void)
     /* the sizes Revision 1 item 5 states */
     CHECK_EQ(NP_STRIP_MARQUEE_SIZE, 50112);
     CHECK_EQ(NP_STRIP_ROW_SIZE, 21760);
-    CHECK_EQ(NP_STRIP_LYRICS_SIZE + NP_STRIP_LINES_SIZE, 9216);
-    CHECK_EQ(NP_STRIP_END, 152064);
+    CHECK_EQ(NP_STRIP_LYRICS_SIZE + NP_STRIP_LINES_SIZE, 17408);
+    CHECK_EQ(NP_STRIP_END, 160256);
     CHECK(NP_STRIP_END <= NP_STRIP_LIMIT);
     CHECK_EQ(NP_STRIP_LIMIT, 300 * 300 * 2);        /* anim.h UI_STRIP_SIZE */
     no_overlap(s, (int)(sizeof(s) / sizeof(s[0])), NP_STRIP_LIMIT);
@@ -85,7 +85,7 @@ static void test_block(void)
     CHECK_EQ(NP_BLK_ART_SIZE, 51238);
     CHECK_EQ(NP_BLK_ART_OFF, NP_BLK_HDR_OFF + NP_BLK_HDR_SIZE);
     CHECK(NP_BLK_TICKS_SIZE >= (NP_BAR_W + 7) / 8);
-    CHECK_EQ(NP_BLK_END, 57540);
+    CHECK_EQ(NP_BLK_END, 57556);
     CHECK_EQ(NP_REFL_BAND_ROW, 165);
     CHECK_EQ((NP_REFL_BAND_ROW + NP_REFL_BAND_H) * NP_COMP_W * 2,
              NP_BLK_ART_SIZE);

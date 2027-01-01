@@ -439,6 +439,9 @@ USB_ARM_ENTRY static void usb_compose_all(usb_px *strip, int glyph)
 #include "file.h"
 #include "dir.h"
 #include "usb.h"
+#include "usb_dac.h"
+#include "audio.h"
+#include "ipodui/np_playback.h"  /* the volume */
 #include "misc.h"                   /* default_event_handler() */
 #if defined(HAVE_USB_STATS) && !defined(SIMULATOR)
 #include "ata.h"
@@ -983,14 +986,19 @@ static void usb_log_stats(long secs)
 }
 #endif
 
-/* -- sync or disk ------------------------------------------------------- */
+/* -- sync, disk or DAC -------------------------------------------------- */
 
 #define ASK_ROW_X   40
 #define ASK_ROW_W   (LCD_WIDTH - 2 * ASK_ROW_X)
 #define ASK_ROW_H   30
-#define ASK_ROW_Y   98                  /* the first of the two */
+#define ASK_ROW_Y   84                  /* the first */
 #define ASK_BAR_Y   184                 /* the time left, shrinking */
 #define ASK_BAR_H   4
+
+/* the rows, top to bottom */
+static const uint8_t ask_how[] = { USB_ASK_SYNC, USB_ASK_DISK, USB_ASK_DAC };
+#define ASK_ROWS    ((int)ARRAYLEN(ask_how))
+#define ASK_STEP    (HZ / 8)            /* a turn moves a row in so long */
 
 static void usb_ask_bar(int bar, bool push)
 {
@@ -1005,8 +1013,9 @@ static void usb_ask_bar(int bar, bool push)
 
 static void usb_ask_draw(int sel, int bar)
 {
-    static const int rows[2] = { LANG_IPODUI_USB_AS_SYNC,
-                                 LANG_IPODUI_USB_AS_DISK };
+    static const int rows[ASK_ROWS] = { LANG_IPODUI_USB_AS_SYNC,
+                                        LANG_IPODUI_USB_AS_DISK,
+                                        LANG_IPODUI_USB_AS_DAC };
     struct usb_hdr hdr;
     struct viewport vp;
     int i;
@@ -1024,7 +1033,7 @@ static void usb_ask_draw(int sel, int bar)
     lcd_set_foreground(LCD_WHITE);
     ui_paint_text_centre(LCD_WIDTH / 2, ASK_ROW_Y - 24, USB_TEXT_W,
                          str(LANG_IPODUI_USB_ASK));
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < ASK_ROWS; i++)
     {
         int y = ASK_ROW_Y + i * ASK_ROW_H;
         if (i == sel)
@@ -1033,9 +1042,230 @@ static void usb_ask_draw(int sel, int bar)
         ui_paint_text_centre(LCD_WIDTH / 2, y + ASK_ROW_H / 2 + 5,
                              ASK_ROW_W - 12, str(rows[i]));
     }
+    vp.font = ui_theme->font_small;
+    lcd_set_foreground(LCD_RGBPACK(0xb0, 0xb0, 0xb0));
+    ui_paint_text_centre(LCD_WIDTH / 2, ASK_BAR_Y + 26, USB_TEXT_W,
+                         str(LANG_IPODUI_USB_ASK_ELSE));
     lcd_set_viewport(NULL);
     usb_ask_bar(bar, false);
     ui_lcd_push("connect:ask", 0, 0, LCD_WIDTH, LCD_HEIGHT);
+}
+
+/* The computer's sound card: the rate it plays at (or what to do on the
+ * computer) and the player's own volume */
+#define DAC_BAR_X   60
+#define DAC_BAR_W   (LCD_WIDTH - 2 * DAC_BAR_X)
+#define DAC_BAR_Y   150
+#define DAC_BAR_H   8
+
+static void usb_dac_draw(unsigned int rate)
+{
+    struct usb_hdr hdr;
+    struct viewport vp;
+    char s[32];
+    int pct;
+
+    usb_hdr_poll(&hdr, true, &pct);
+    ui_dark_header(str(LANG_IPODUI_USB_AS_DAC), true);
+    ui_dark_body(USB_HDR_H, LCD_HEIGHT - USB_HDR_H);
+    memset(&vp, 0, sizeof(vp));
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT;
+    vp.flags = VP_DEFAULT_FLAGS;
+    vp.drawmode = DRMODE_FG;
+    vp.font = ui_theme->font_ui;
+    lcd_set_viewport(&vp);
+    lcd_set_foreground(LCD_WHITE);
+    if (rate)
+    {
+        snprintf(s, sizeof(s), "%u.%u kHz", rate / 1000, rate / 100 % 10);
+        ui_paint_text_centre(LCD_WIDTH / 2, 100, USB_TEXT_W, s);
+    }
+    else
+        ui_paint_text_wrap_top(LCD_WIDTH / 2, 80, USB_TEXT_W, 3, 0,
+                               str(LANG_IPODUI_USB_DAC_HINT));
+    pct = np_pb_volume_pct();
+    lcd_set_drawmode(DRMODE_SOLID);
+    lcd_drawrect(DAC_BAR_X - 2, DAC_BAR_Y - 2, DAC_BAR_W + 4, DAC_BAR_H + 4);
+    if (pct > 0)
+        lcd_fillrect(DAC_BAR_X, DAC_BAR_Y, DAC_BAR_W * pct / 100, DAC_BAR_H);
+    lcd_set_viewport(NULL);
+    ui_lcd_push("connect:dac", 0, 0, LCD_WIDTH, LCD_HEIGHT);
+}
+
+/* the player has this long to leave the bus and come back as a DAC */
+#define DAC_WAIT    (2 * HZ)
+
+static long usb_dac_run(void)
+{
+    const long since = current_tick;
+    unsigned int rate = 0;
+    long btn = BUTTON_NONE;
+    bool draw = true;
+    struct usb_dac_stats d;
+
+    UPDATE_TRACE("usb dac on%s", "");
+    ui_log("usb", "dac on");
+    while (usb_inserted() && (usb_dac_chosen() ||
+                              TIME_BEFORE(current_tick, since + DAC_WAIT)))
+    {
+        if (rate != usb_dac_rate())
+        {
+            rate = usb_dac_rate();
+            draw = true;
+        }
+        if (draw && is_backlight_on(true))
+        {
+            usb_dac_draw(rate);
+            draw = false;
+        }
+        btn = button_get_w_tmo(HZ / 5);
+        bcmjob_owner_event(btn);
+        if (btn == SYS_USB_CONNECTED || btn == SYS_POWEROFF ||
+            btn == SYS_REBOOT)
+            break;
+        if (btn & SYS_EVENT)
+        {
+            if (btn != SYS_TIMEOUT)
+            {
+                default_event_handler(btn);
+                draw = true;
+            }
+            btn = BUTTON_NONE;
+            continue;
+        }
+        switch (btn & ~BUTTON_REPEAT)
+        {
+        case BUTTON_SCROLL_FWD:
+            np_pb_volume_step(1);
+            draw = true;
+            break;
+        case BUTTON_SCROLL_BACK:
+            np_pb_volume_step(-1);
+            draw = true;
+            break;
+        case BUTTON_MENU:
+            if (usb_dac_chosen())
+                usb_ask_answer(USB_ASK_AGAIN);  /* SYS_USB_ASK follows */
+            btn = BUTTON_NONE;
+            goto out;
+        }
+        btn = BUTTON_NONE;
+    }
+out:
+    usb_dac_get_stats(&d);
+    UPDATE_TRACE("usb dac off%s", "");
+    ui_log("usb", "dac off n=%lu err=%lu drop=%lu rep=%lu dry=%lu",
+           (unsigned long)d.packets, (unsigned long)d.errors,
+           (unsigned long)d.dropped, (unsigned long)d.repeats,
+           (unsigned long)d.dry);
+    ui_log("usb", "dac unarmed=%lu fill=%d..%d", (unsigned long)d.unarmed,
+           d.fill_min, d.fill_max);
+    return btn;
+}
+
+/* Nothing was chosen: the player only charges, and says how far it is. Menu
+ * asks anew; Select goes back to the player, which charges on. */
+#define CHG_W       120
+#define CHG_H       56
+#define CHG_X       ((LCD_WIDTH - CHG_W) / 2)
+#define CHG_Y       62
+
+static void usb_charge_draw(const struct usb_hdr *h)
+{
+    int pct = MIN(MAX(h->pct, 0), 100), fill = (CHG_W - 12) * pct / 100;
+    struct viewport vp;
+    char s[8];
+
+    ui_dark_header(h->title, true);
+    ui_dark_body(USB_HDR_H, LCD_HEIGHT - USB_HDR_H);
+    memset(&vp, 0, sizeof(vp));
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT;
+    vp.flags = VP_DEFAULT_FLAGS;
+    vp.drawmode = DRMODE_FG;
+    vp.font = ui_theme->font_ui;
+    lcd_set_viewport(&vp);
+    lcd_set_drawmode(DRMODE_SOLID);
+    lcd_set_foreground(LCD_RGBPACK(0xb0, 0xb0, 0xb0));
+    lcd_fillrect(CHG_X, CHG_Y, CHG_W, 3);
+    lcd_fillrect(CHG_X, CHG_Y + CHG_H - 3, CHG_W, 3);
+    lcd_fillrect(CHG_X, CHG_Y, 3, CHG_H);
+    lcd_fillrect(CHG_X + CHG_W - 3, CHG_Y, 3, CHG_H);
+    lcd_fillrect(CHG_X + CHG_W, CHG_Y + CHG_H / 2 - 10, 6, 20);
+    lcd_set_foreground(LCD_RGBPACK(0x4c, 0xb8, 0x38));
+    if (fill > 0)
+        lcd_fillrect(CHG_X + 6, CHG_Y + 6, fill, CHG_H - 12);
+    lcd_set_drawmode(DRMODE_FG);
+    lcd_set_foreground(LCD_WHITE);
+    snprintf(s, sizeof(s), "%d%%", pct);
+    ui_paint_text_centre(LCD_WIDTH / 2, CHG_Y + CHG_H / 2 + 5, CHG_W, s);
+    ui_paint_text_centre(LCD_WIDTH / 2, CHG_Y + CHG_H + 28, USB_TEXT_W,
+                         str(h->charging || pct < 100 ? LANG_IPODUI_CHARGING
+                                                      : LANG_IPODUI_CHARGED));
+    vp.font = ui_theme->font_small;
+    lcd_set_foreground(LCD_RGBPACK(0xb0, 0xb0, 0xb0));
+    ui_paint_text_centre(LCD_WIDTH / 2, 196, USB_TEXT_W,
+                         str(LANG_IPODUI_USB_CHG_MENU));
+    ui_paint_text_centre(LCD_WIDTH / 2, 216, USB_TEXT_W,
+                         str(LANG_IPODUI_USB_CHG_SELECT));
+    lcd_set_viewport(NULL);
+    ui_lcd_push("connect:charge", 0, 0, LCD_WIDTH, LCD_HEIGHT);
+}
+
+static long usb_charge_run(void)
+{
+    struct usb_hdr now, was;
+    unsigned long was_hash = 0;
+    bool draw = true;
+    int wake;
+
+    UPDATE_TRACE("usb charge on%s", "");
+#if defined(HAVE_USB_CHARGING_ENABLE) && !defined(SIMULATOR)
+    ui_log("usb", "charge only ma=%d batt=%d", usb_charging_maxcurrent(),
+           battery_level());
+#endif
+    memset(&was, 0, sizeof(was));
+    while (usb_inserted())
+    {
+        long btn;
+
+        if (is_backlight_on(true))
+        {
+            usb_hdr_poll(&now, true, &wake);
+            if (draw || !usb_hdr_same(&now, &was, usb_text_hash(now.title),
+                                      was_hash))
+                usb_charge_draw(&now);
+            was = now;
+            was_hash = usb_text_hash(now.title);
+            draw = false;
+        }
+        else
+            draw = true;
+        btn = button_get_w_tmo(HZ);
+        bcmjob_owner_event(btn);
+        if (btn == SYS_USB_CONNECTED || btn == SYS_POWEROFF ||
+            btn == SYS_REBOOT)
+            return btn;
+        if (btn & SYS_EVENT)
+        {
+            if (btn != SYS_TIMEOUT)
+            {
+                default_event_handler(btn);
+                draw = true;
+            }
+            continue;
+        }
+        if (btn == BUTTON_MENU)
+        {
+            usb_ask_answer(USB_ASK_AGAIN);      /* SYS_USB_ASK follows */
+            break;
+        }
+        if (btn == BUTTON_SELECT)
+            break;
+    }
+    UPDATE_TRACE("usb charge off%s", "");
+    return BUTTON_NONE;
 }
 
 /* the choice made: this long for the computer to take the disk */
@@ -1044,7 +1274,7 @@ static void usb_ask_draw(int sel, int bar)
 long ui_usb_choose(void)
 {
     int sel = 0, drawn = -1, bar;       /* sync */
-    long given = 0, btn;
+    long given = 0, moved = current_tick - ASK_STEP, btn;
 
     if (!ui_shell_started() || usb_ask_left() < 0)
         return BUTTON_NONE;
@@ -1059,11 +1289,11 @@ long ui_usb_choose(void)
         {
             if (left < 0 && !usb_inserted())
                 break;                  /* the cable is out */
-            sel = 0;                    /* moved to but not chosen */
+            /* a row moved to is not a choice */
             if (left == 0)
-                usb_ask_answer(true);
-            given = current_tick | 1;
+                usb_ask_answer(USB_ASK_CHARGE);
             UPDATE_TRACE("usb ask timeout%s", "");
+            return usb_charge_run();
         }
         if (given && (!usb_inserted() ||
                       TIME_AFTER(current_tick, given + ASK_WAIT)))
@@ -1090,15 +1320,23 @@ long ui_usb_choose(void)
         switch (btn & ~BUTTON_REPEAT)
         {
         case BUTTON_SCROLL_FWD:
-            sel = 1;
-            break;
         case BUTTON_SCROLL_BACK:
-            sel = 0;
+            if (TIME_BEFORE(current_tick, moved + ASK_STEP))
+                break;
+            moved = current_tick;
+            sel += btn & BUTTON_SCROLL_FWD ? 1 : -1;
+            sel = MIN(MAX(sel, 0), ASK_ROWS - 1);
             break;
         case BUTTON_SELECT:
-            usb_ask_answer(sel == 0);
+            ui_log("usb", "ask %d", ask_how[sel]);
+            if (ask_how[sel] == USB_ASK_DAC)
+            {
+                audio_stop();           /* the output is the computer's */
+                usb_ask_answer(USB_ASK_DAC);
+                return usb_dac_run();
+            }
+            usb_ask_answer(ask_how[sel]);
             given = current_tick | 1;
-            ui_log("usb", "ask sync=%d", sel == 0);
             break;
         }
     }

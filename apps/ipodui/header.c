@@ -63,6 +63,7 @@
  * #16). The battery is the empty-glass tile with the green (red when
  * low) gel fill drawn over it, one row colour at a time. */
 #include "ipodui/header_tiles.h"
+#define TILE(t) (ui_dark ? t##_dark : t)    /* over the rows of either */
 #include "ipodui/locale.h"
 
 #define BATT_W          24              /* body incl. the outline */
@@ -140,19 +141,39 @@ static void draw_bg(int x, int w)
 
 /* Play (the triangle) or pause (two bars), left ink column at x; the
  * tiles carry a 1 px glow column left of the ink */
+/* The gel glyph in the accent's colour: the background's greys stay */
+static void draw_play_accent(int x, const unsigned short *t, int w, int h)
+{
+    fb_data row[HDR_PAUSE_W > HDR_PLAY_W ? HDR_PAUSE_W : HDR_PLAY_W];
+    int r, c;
+
+    for (r = 0; r < h; r++, t += w)
+    {
+        for (c = 0; c < w; c++)
+            row[c] = (t[c] & 31) > (t[c] >> 11) + 1 ? ui_accent(t[c]) : t[c];
+        lcd_bitmap(row, x, HDR_PLAY_Y + r, w, 1);
+    }
+}
+
 static void draw_play(int x, int play)
 {
-    if (play == UI_PLAY_PLAYING)
-        lcd_bitmap_part(hdr_play, 0, 0, HDR_PLAY_W, x - 1, HDR_PLAY_Y,
+    bool on = play == UI_PLAY_PLAYING;
+
+    if (ui_accent(0x5555) != 0x5555)
+        draw_play_accent(x - 1, on ? TILE(hdr_play) : TILE(hdr_pause),
+                         on ? HDR_PLAY_W : HDR_PAUSE_W,
+                         on ? HDR_PLAY_H : HDR_PAUSE_H);
+    else if (on)
+        lcd_bitmap_part(TILE(hdr_play), 0, 0, HDR_PLAY_W, x - 1, HDR_PLAY_Y,
                         HDR_PLAY_W, HDR_PLAY_H);
     else
-        lcd_bitmap_part(hdr_pause, 0, 0, HDR_PAUSE_W, x - 1, HDR_PAUSE_Y,
+        lcd_bitmap_part(TILE(hdr_pause), 0, 0, HDR_PAUSE_W, x - 1, HDR_PAUSE_Y,
                         HDR_PAUSE_W, HDR_PAUSE_H);
 }
 
 static void draw_lock(int x)
 {
-    lcd_bitmap_part(hdr_lock, 0, 0, HDR_LOCK_W, x, HDR_LOCK_Y, HDR_LOCK_W,
+    lcd_bitmap_part(TILE(hdr_lock), 0, 0, HDR_LOCK_W, x, HDR_LOCK_Y, HDR_LOCK_W,
                     HDR_LOCK_H);
 }
 
@@ -217,7 +238,7 @@ static void draw_battery(int bx, int fill_px, int band)
                                              : hdr_batt_green;
     int r;
 
-    lcd_bitmap_part(hdr_batt_glass, 0, 0, HDR_BATT_GLASS_W, bx, BATT_Y,
+    lcd_bitmap_part(TILE(hdr_batt_glass), 0, 0, HDR_BATT_GLASS_W, bx, BATT_Y,
                     HDR_BATT_GLASS_W, HDR_BATT_GLASS_H);
     if (fill_px <= 0)
         return;

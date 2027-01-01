@@ -28,6 +28,8 @@
 #include "lcd.h"
 #include "core_alloc.h"
 #include "logf.h"
+#include "file.h"
+#include "recorder/bmp.h"
 #include "ipodui/theme.h"
 #include "ipodui/paint.h"
 #include "tagcache.h"
@@ -63,6 +65,7 @@ struct rowart {
 
 static int handle;              /* 0: none */
 static int box, tw, th;         /* art box; thumbnail size (art cache) */
+static bool (*file_path)(uint64_t key, char *buf, size_t len);
 static int nthumbs = ROWART_THUMBS, nkeys = ROWART_THUMBS + ROWART_XKEYS;
 
 static size_t hdr_bytes(void)
@@ -246,6 +249,13 @@ bool ui_rowart_init(void)
     return true;
 }
 
+/* the book's tile stands on the list's background */
+void ui_rowart_recolour(void)
+{
+    if (handle > 0)
+        ((struct rowart *)core_get_data(handle))->alt = -1;
+}
+
 /* -- key table ------------------------------------------------------------ */
 
 static struct key_ent *find(struct rowart *r, uint64_t key)
@@ -340,6 +350,28 @@ static void blit_thumb(struct rowart *r, int slot, int x, int y, int size)
                     MIN(tw, size), MIN(th, size));
 }
 
+void ui_rowart_set_files(bool (*path)(uint64_t key, char *buf, size_t len))
+{
+    file_path = path;
+}
+
+/* The list's own picture into px: ARTCACHE_OK, or ARTCACHE_NOART */
+static int read_file(const char *path, fb_data *px)
+{
+    struct bitmap bm;
+    int size = tw * th * sizeof(fb_data);
+
+    memset(&bm, 0, sizeof(bm));
+    bm.data = (unsigned char *)px;
+    if (read_bmp_file(path, &bm, size, FORMAT_NATIVE | FORMAT_DITHER, NULL)
+            <= 0 || bm.width != tw || bm.height != th)
+    {
+        logf("ipodui: rowart: %s is not a %dx%d BMP", path, tw, th);
+        return ARTCACHE_NOART;
+    }
+    return ARTCACHE_OK;
+}
+
 /* Fills e (state, slot) from the art cache for its key: one lookup, and
  * one read when there is art. May yield; returns the block again. */
 static struct rowart *fetch(struct key_ent **ep)
@@ -348,6 +380,8 @@ static struct rowart *fetch(struct key_ent **ep)
     struct key_ent *e = *ep;
     uint64_t key = e->key;
     int idx = e - r->k;
+    char path[MAX_PATH];
+    bool file;
     int st;
 
     /* never boosted while blocked on I/O (lean rule 6): a slide composes
@@ -355,7 +389,9 @@ static struct rowart *fetch(struct key_ent **ep)
      * slide's first frame boosts again */
     ui_anim_idle();
     PT_VAR(t_look);
-    st = artcache_state(key);
+    file = ROWART_IS_FILE(key) && file_path
+           && file_path(key, path, sizeof(path));
+    st = file ? ARTCACHE_OK : artcache_state(key);
     PT_LAP(t_look);
 
     r = core_get_data(handle);              /* a lookup may read the index */
@@ -368,8 +404,15 @@ static struct rowart *fetch(struct key_ent **ep)
 
         core_pin(handle);
         r = core_get_data(handle);
-        st = artcache_get(key, ARTCACHE_THUMB, &bm, thumb_px(r, slot),
-                          (size_t)tw * th * sizeof(fb_data));
+        if (file)
+        {
+            st = read_file(path, thumb_px(r, slot));
+            bm.width = tw;
+            bm.height = th;
+        }
+        else
+            st = artcache_get(key, ARTCACHE_THUMB, &bm, thumb_px(r, slot),
+                              (size_t)tw * th * sizeof(fb_data));
         core_unpin(handle);
         r = core_get_data(handle);
         e = &r->k[idx];
@@ -431,6 +474,16 @@ bool ui_rowart_draw(uint64_t key, enum ui_rowart_glyph glyph, int x, int y,
              (unsigned long)(key >> 32), (unsigned long)(key & 0xffffffffu),
              e->state == ARTCACHE_OK && e->slot >= 0, t_draw);
     return true;
+}
+
+int ui_rowart_known(uint64_t key)
+{
+    const struct key_ent *e;
+
+    if (handle <= 0 || !key)
+        return 0;
+    e = find(core_get_data(handle), key);
+    return !e ? -1 : e->state == ARTCACHE_OK && e->slot >= 0;
 }
 
 int ui_rowart_capacity(void)

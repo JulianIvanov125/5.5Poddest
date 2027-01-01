@@ -39,13 +39,26 @@ enum srch_kind { SRCH_ARTIST, SRCH_ALBUM, SRCH_SONG, SRCH_BOOK,
 #define SRCH_ROW_KIND(r)   ((enum srch_kind)((uint32_t)(r) >> 29))
 #define SRCH_ROW_IDX(r)    ((int32_t)((uint32_t)(r) & 0x1fffffffu))
 
-/* The letter strip's characters, in wheel order (⚠️ S3: A-Z then 0-9,
- * clamped at both ends, no wrap; NEXT adds a space, PREV deletes). Lower
- * case here; the strip shows them in upper case. A compile-time constant
- * (owner, section 1.2), read by screens/search.c and by the sim's "type"
- * command (uisimulator/common/sim_cmd_p11.c). */
-#define SRCH_ALPHABET   "abcdefghijklmnopqrstuvwxyz0123456789"
-#define SRCH_ALPHABET_N 36
+/* The letter strip's characters, in wheel order (⚠️ S3: A-Z, the Cyrillic
+ * letters of Russian, Ukrainian and Belarusian, then 0-9; clamped at both
+ * ends, no wrap; NEXT adds a space, PREV deletes). The strip shows them in
+ * upper case, and only those a title of the library can go on with. */
+#define SRCH_LATIN_N    26
+#define SRCH_CYR_N      38
+#define SRCH_ALPHABET_N (SRCH_LATIN_N + SRCH_CYR_N + 10)
+
+/* A set of the strip's letters, by their places */
+struct srch_set {
+    uint32_t w[(SRCH_ALPHABET_N + 31) / 32];
+};
+static inline bool srch_has(const struct srch_set *s, int i)
+{
+    return s->w[i >> 5] >> (i & 31) & 1;
+}
+/* Letter i, folded, as UTF-8 into out: its bytes (1 or 2) */
+int  srch_letter_utf8(int i, char out[3]);
+/* The place of the letter *utf8 begins with (either case; past it), or -1 */
+int  srch_letter_at(const char **utf8);
 
 struct srch_query {
     char    folded[SRCH_MAX_Q + 1];     /* NUL-terminated, words split by ' ' */
@@ -55,6 +68,11 @@ struct srch_query {
 int  srch_fold_query(const char *utf8, struct srch_query *q);   /* returns len */
 bool srch_match(const char *hay, const struct srch_query *q);   /* word-prefix (⚠️ S1) */
 bool srch_extends(const struct srch_query *prev, const struct srch_query *q);
+/* Adds to set the letters hay can be found by after q's: those that follow
+ * its last word where it matches, or with 'word' (a space was typed) those
+ * that begin a later word. An empty q: every word's first letter. */
+void srch_next(const char *hay, const struct srch_query *q, bool word,
+               struct srch_set *set);
 
 /* library.c (L). Search entry: loads the group kinds' precompute ROWS
  * (<= 4 section reads, no lib_open) into view-pool slack; returns a
@@ -71,12 +89,20 @@ void lib_search_end(void);               /* frees the ROWS and the result view *
  * dropped (the screen then shows "More..." last, ⚠️ S6). */
 int  lib_search(const struct srch_query *q, int view, bool *capped,
                 bool (*cancel)(void));
+/* The letters the library's titles go on with after q (srch_next()): from
+ * the view's rows, or every source when it holds no complete result (view
+ * < 0, an empty q). RAM only; < 0 as lib_search(), set then unfinished. */
+int  lib_search_letters(const struct srch_query *q, bool word, int view,
+                        struct srch_set *set, bool (*cancel)(void));
 /* Trace: "search q=<len> kind_n=<a>,<al>,<s>,<b>,<e> n=<rows> us=<t>
  *         yields=<y> refine=<0|1> cap=<0|n>" */
 
-/* screens/search.c (U1), for the sim's "type" command: the index into
- * SRCH_ALPHABET of the boxed letter while the letter strip shows, else
- * -1. No side effects. */
+/* screens/search.c (U1), for the sim's "type" command: the place of
+ * the boxed letter while the letter strip shows, else -1; and the wheel
+ * steps from it to letter 'to', or SRCH_NO_LETTER if the strip hasn't it.
+ * No side effects. */
+#define SRCH_NO_LETTER  0x7fff
 int  ui_search_strip_pos(void);
+int  ui_search_strip_steps(int to);
 
 #endif /* IPODUI_SEARCH_H */

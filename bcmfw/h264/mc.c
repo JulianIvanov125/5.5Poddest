@@ -168,6 +168,16 @@ void REF(h264_mc_chroma)(uint8_t *dst, int dstride, const uint8_t *src,
             dst[x] = (a * src[x] + b * src[x + 1] + c * src[x + sstride]
                       + d * src[x + sstride + 1] + 32) >> 6;
 }
+
+void REF(h264_mc_copy)(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
+                       int w, int h)
+{
+    int x;
+
+    for (; h > 0; h--, dst += dstride, src += sstride)
+        for (x = 0; x < w; x++)
+            dst[x] = src[x];
+}
 #endif /* C kernels */
 
 #if H264_VPU_MC
@@ -202,4 +212,58 @@ void h264_mc_chroma(uint8_t *dst, int dstride, const uint8_t *src,
     vmc_chroma[h >> 2][(fx != 0) | (fy != 0) << 1](dst, dstride, src, sstride,
                                                    (1 << w) - 1, fx | fy << 8);
 }
+
+/* Whole 16-byte lines of dst (a store ends with its line), so also what is
+ * beside the w samples in src; four rows at a time, so up to 3 more than h */
+void h264_mc_copy(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
+                  int w, int h)
+{
+    int x;
+
+#if H264_VPU_RUNTIME
+    if (H264_USE_C(H264_OFF_MC))
+    {
+        h264_mc_copy_c(dst, dstride, src, sstride, w, h);
+        return;
+    }
 #endif
+    x = (uintptr_t)dst & 15;
+    dst -= x;
+    src -= x;
+    while (h > 0)
+    {
+        int k = h > 12 ? 2 : h > 4, n = 4 << k;
+
+        vmc_luma[k][0](dst, dstride, src, sstride, 0xffff, 0);
+        if (x + w > 16)
+            vmc_luma[k][0](dst + 16, dstride, src + 16, sstride, 0xffff, 0);
+        dst += n * dstride;
+        src += n * sstride;
+        h -= n;
+    }
+}
+#endif
+
+/* Both chroma planes of a partition */
+void h264_mc_chroma2(uint8_t *u, uint8_t *v, int dstride, const uint8_t *su,
+                     const uint8_t *sv, int sstride, int w, int h, int fx, int fy)
+{
+#if H264_VPU_MC
+#if H264_VPU_RUNTIME
+    if (!H264_USE_C(H264_OFF_MC))
+#endif
+    {
+        h264_vmc_fn *f = vmc_chroma[h >> 2][(fx != 0) | (fy != 0) << 1];
+
+        w = (1 << w) - 1;
+        fx |= fy << 8;
+        f(u, dstride, su, sstride, w, fx);
+        f(v, dstride, sv, sstride, w, fx);
+        return;
+    }
+#endif
+#if !H264_VPU_MC || H264_VPU_RUNTIME
+    h264_mc_chroma(u, dstride, su, sstride, w, h, fx, fy);
+    h264_mc_chroma(v, dstride, sv, sstride, w, h, fx, fy);
+#endif
+}

@@ -60,7 +60,8 @@ int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void));
  * stars changed here since the database's were last seen keeps ours, any
  * other takes iTunes'. The database's are kept in 'dir' for that. */
 #include <stdint.h>
-struct itdb_rated { uint32_t h1, h2, stars; };  /* a path's key, 1..5 */
+struct itdb_rated { uint32_t h1, h2, stars; };  /* a path's key, 1..10:
+                                                * half stars */
 bool itdb_rate_key(const char *path, struct itdb_rated *r); /* false: not
                                                                synced */
 struct itdb_rate_ops {

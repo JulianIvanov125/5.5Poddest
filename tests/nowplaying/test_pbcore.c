@@ -36,18 +36,15 @@ static void test_rating_map(void)
 {
     int s;
 
-    for (s = 0; s <= NP_STARS_MAX; s++)
+    for (s = 0; s <= NP_TAG_RATING_MAX; s++)    /* half stars */
     {
-        CHECK_EQ(np_rating_to_tag(s), s * 2);
-        CHECK_EQ(np_rating_from_tag(np_rating_to_tag(s)), s);   /* round trip */
+        CHECK_EQ(np_rating_to_tag(s), s);
+        CHECK_EQ(np_rating_from_tag(s), s);
     }
     CHECK_EQ(np_rating_to_tag(-1), 0);
-    CHECK_EQ(np_rating_to_tag(9), 10);
+    CHECK_EQ(np_rating_to_tag(11), 10);
     CHECK_EQ(np_rating_from_tag(-3), 0);
-    CHECK_EQ(np_rating_from_tag(1), 0);         /* odd values round down */
-    CHECK_EQ(np_rating_from_tag(7), 3);
-    CHECK_EQ(np_rating_from_tag(10), 5);
-    CHECK_EQ(np_rating_from_tag(100), 5);       /* out of range: clamped */
+    CHECK_EQ(np_rating_from_tag(100), 10);      /* out of range: clamped */
 }
 
 static void test_rating_target(void)
@@ -82,8 +79,8 @@ static void test_rating_override(void)
     CHECK_EQ(np_rating_shown(&o, 12, 4, 2), 2);         /* reloaded db */
     np_rating_ovr_set(&o, 12, 3, 0);
     CHECK_EQ(np_rating_shown(&o, 12, 3, 5), 0);         /* cleared to 0 */
-    np_rating_ovr_set(&o, 12, 3, 8);
-    CHECK_EQ(np_rating_shown(&o, 12, 3, 0), 5);         /* clamped */
+    np_rating_ovr_set(&o, 12, 3, 18);
+    CHECK_EQ(np_rating_shown(&o, 12, 3, 0), 10);         /* clamped */
     np_rating_ovr_set(&o, 0, 3, 3);                     /* no entry */
     CHECK_EQ(np_rating_shown(&o, 0, 3, 1), 1);
 }

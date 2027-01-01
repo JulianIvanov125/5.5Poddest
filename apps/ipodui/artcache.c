@@ -2829,6 +2829,11 @@ void artcache_build_status(struct artcache_build_status *st)
     *st = status;
 }
 
+long artcache_input_age(void)
+{
+    return current_tick - last_input;
+}
+
 void artcache_note_input(void)
 {
     last_input = current_tick;

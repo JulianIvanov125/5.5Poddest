@@ -29,7 +29,9 @@
  * context (ui_hold_items(), ⚠️ H1):
  *   Now Playing, a song         Add to On-The-Go, Browse Album,
  *                               Browse Artist, Cancel
- *   an album, artist, genre,    Add to On-The-Go, Cancel
+ *   an album in an album list   Add to On-The-Go, Sort By (steps in its
+ *                               row; the list below follows), Cancel
+ *   an artist, genre,           Add to On-The-Go, Cancel
  *   composer, book or show row
  *   a song inside On-The-Go     Remove from On-The-Go, Browse Album,
  *                               Browse Artist, Cancel
@@ -74,6 +76,9 @@
 #include "ipodui/list.h"
 #include "ipodui/anim.h"
 #include "ipodui/otg.h"
+#include "settings.h"
+#include "ipodui/library.h"
+#include "ipodui/fe_be.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/holdmenu.h"
 #include "ipodui/screens/nowplaying.h"
@@ -85,6 +90,7 @@ struct hold {                   /* what the actions need of the arg */
     int32_t tc_idx, db_gen;     /* 0: no (valid) track */
     int32_t view, idx, otg_pos;
     unsigned char ctx;          /* enum ui_hold_ctx */
+    unsigned char sort;         /* enum ui_hold_sort */
     bool swallow;               /* the opening press's SELECT release */
     bool maintenance;           /* Rebuild Cache: persistent progress page */
     bool art_only;              /* Build Artwork: no library scan */
@@ -96,10 +102,11 @@ _Static_assert(sizeof(struct hold) <= UI_ARENA_B_HOLD, "hold: arena bound");
 static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_IPODUI_ADD_TO_OTG, LANG_IPODUI_REMOVE_FROM_OTG,
     LANG_IPODUI_BROWSE_ALBUM, LANG_IPODUI_BROWSE_ARTIST,
-    LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK, LANG_CANCEL_0,
+    LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK,
+    LANG_CANCEL_0, LANG_IPODUI_SORT_BY,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
-    "add", "remove", "album", "artist", "rebuild", "art", "cancel",
+    "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
                                         "music" };
@@ -148,10 +155,11 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
         case UI_HOLD_NP:
         case UI_HOLD_SONG:
             m |= BIT(UI_HOLD_ADD_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
-                 | BIT(UI_HOLD_BROWSE_ARTIST);
+                 | BIT(UI_HOLD_BROWSE_ARTIST)
+                 | (a->sort ? BIT(UI_HOLD_SORT) : 0);
             break;
         case UI_HOLD_GROUP:
-            m |= BIT(UI_HOLD_ADD_OTG);
+            m |= BIT(UI_HOLD_ADD_OTG) | (a->sort ? BIT(UI_HOLD_SORT) : 0);
             break;
         case UI_HOLD_IN_OTG:
             m |= BIT(UI_HOLD_REMOVE_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
@@ -218,13 +226,50 @@ void ui_hold_push(const struct ui_hold_arg *a)
     push(a);
 }
 
+/* The orders a list can have, and its setting */
+static int *sort_by(int sort, const short **names, int *n)
+{
+    static const short albums[LIB_ALBUM_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
+        LANG_IPODUI_ORDER_YEAR };
+    static const short songs[LIB_SONG_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
+        LANG_IPODUI_ORDER_ALBUM, LANG_IPODUI_ORDER_YEAR };
+    static const short shows[LIB_SHOW_ORDERS] = {
+        LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_NEWEST };
+
+    switch (sort)
+    {
+        case UI_SORT_SONGS:
+            *names = songs;
+            *n = LIB_SONG_ORDERS;
+            return &global_settings.ipodui_song_order;
+        case UI_SORT_SHOWS:
+            *names = shows;
+            *n = LIB_SHOW_ORDERS;
+            return &global_settings.ipodui_show_order;
+        default:
+            *names = albums;
+            *n = LIB_ALBUM_ORDERS;
+            return &global_settings.ipodui_album_order;
+    }
+}
+
 static const char *hold_label(int row, void *data, char *buf, size_t len)
 {
     const struct hold *h = data;
 
-    (void)buf; (void)len;
     if (row < 0 || row >= h->list.count)
         return "";
+    if (h->item[row] == UI_HOLD_SORT)
+    {
+        const short *names;
+        int n, now = *sort_by(h->sort, &names, &n);
+
+        snprintf(buf, len, "%s: %s", str(LANG_IPODUI_SORT_BY),
+                 str(names[now % n]));
+        return buf;
+    }
     return str(item_lang[h->item[row]]);
 }
 
@@ -265,14 +310,16 @@ static int hold_enter(struct ui_screen *s, const void *arg)
         || (seeks && TAGCACHE_UI_UNPLAYABLE(flag)))
         m &= ~BIT(UI_HOLD_ADD_OTG);
     for (i = 0; i < UI_HOLD_ITEMS; i++)
-        if (m & BIT(i))
+        if ((m & BIT(i)) && i != UI_HOLD_CANCEL)
             h->item[n++] = i;
+    h->item[n++] = UI_HOLD_CANCEL;      /* always there, always last */
     h->tc_idx = a.tc_idx;
     h->db_gen = a.db_gen;
     h->view = a.view;
     h->idx = a.idx;
     h->otg_pos = a.otg_pos;
     h->ctx = a.ctx;
+    h->sort = a.sort;
     h->swallow = true;
     s->title = hold_title ? hold_title : "";
     hold_title = NULL;
@@ -464,7 +511,7 @@ static void browse(struct hold *h, bool artist)
     browse_title(h, artist, title, sizeof(title));
     memset(&b, 0, sizeof(b));
     b.title = title;
-    b.f.artist = b.f.album = b.f.genre = b.f.composer = LIB_ANY;
+    b.f = (struct lib_filter)LIB_FILTER_ANY;    /* the season too */
     if (artist)
     {
         b.cat = LIB_ALBUMS;
@@ -507,6 +554,19 @@ static enum ui_result hold_act(struct hold *h)
             UPDATE_TRACE("hold act %s rc=0", item_name[it]);
             browse(h, it == UI_HOLD_BROWSE_ARTIST);
             return UI_HANDLED;
+        case UI_HOLD_SORT:
+        {
+            const short *names;
+            int n, *now = sort_by(h->sort, &names, &n);
+
+            *now = (*now + 1) % n;
+            lib_set_album_order(global_settings.ipodui_album_order);
+            lib_set_song_order(global_settings.ipodui_song_order);
+            lib_set_show_order(global_settings.ipodui_show_order);
+            fe_settings_save();
+            ui_invalidate(UI_DIRTY_BODY);
+            return UI_HANDLED;
+        }
         case UI_HOLD_REBUILD:
             /* The tag database finishes first; artcache waits for its
              * fresh RAM generation, then continues at maintenance speed.

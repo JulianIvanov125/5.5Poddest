@@ -1,0 +1,87 @@
+# Settings > Effects: Crossfeed, Mono Audio and Song Speed, heard by a song
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-effects.script
+# needs: library
+# golden: skip
+# timeout: 160
+# log: effects crossfeed=2
+# log: effects mono=1
+# log: effects sound check=2
+# log: song speed=135
+rm_file /.rockbox/config.cfg
+rm_file /.rockbox/config.cfg.new
+rm_file /.rockbox/config.cfg.old
+reboot
+wait 3000
+wait_db 30000
+battery 60
+sim_clock 15:08
+art_wait 60000
+wheel +4
+wait 350
+key SELECT
+wait 900
+wheel +15
+wait 350
+wheel +1
+wait 350
+shot a_row
+key SELECT
+wait 900
+shot b_effects
+key SELECT
+wait 900
+wheel +2
+wait 350
+shot c_cf
+key SELECT
+wait 900
+wheel +1
+wait 350
+key SELECT
+wait 900
+shot d_mono
+wheel +1
+wait 350
+key SELECT
+wait 900
+wheel +2
+wait 350
+key SELECT
+wait 900
+shot d2_sc
+wheel +1
+wait 350
+key SELECT
+wait 900
+wheel +6
+wait 350
+shot e_speed
+key SELECT
+wait 900
+shot f_speed
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -20
+wait 350
+key SELECT
+wait 900
+wheel +3
+wait 350
+key SELECT
+wait 900
+key SELECT
+wait 1500
+shot i_np
+wait 2000
+key MENU
+wait 900
+key MENU
+wait 900
+wheel +5
+wait 350
+key SELECT
+wait 900
+shot j_mixes
+quit

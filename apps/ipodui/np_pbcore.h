@@ -44,22 +44,16 @@
 #define NP_STARS_MAX        5
 #define NP_TAG_RATING_MAX   10
 
-static inline int np_rating_to_tag(int stars)
+/* Ratings are in half stars everywhere, as the database has them */
+static inline int np_rating_to_tag(int halves)
 {
-    if (stars < 0)
-        stars = 0;
-    if (stars > NP_STARS_MAX)
-        stars = NP_STARS_MAX;
-    return stars * 2;
+    return halves < 0 ? 0 : halves > NP_TAG_RATING_MAX ? NP_TAG_RATING_MAX
+                                                       : halves;
 }
 
-static inline int np_rating_from_tag(long v)   /* 0..10 -> 0..5, rounds down */
+static inline int np_rating_from_tag(long v)
 {
-    if (v <= 0)
-        return 0;
-    if (v >= NP_TAG_RATING_MAX)
-        return NP_STARS_MAX;
-    return (int)(v / 2);
+    return v < 0 ? 0 : v > NP_TAG_RATING_MAX ? NP_TAG_RATING_MAX : (int)v;
 }
 
 enum np_rate_target {

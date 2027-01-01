@@ -186,6 +186,9 @@ enum {
 #ifdef USB_ENABLE_IAP
     USB_DRIVER_IAP,
 #endif
+#ifdef HAVE_USB_DAC
+    USB_DRIVER_DAC,         /* ProkBox: usb_dac.h */
+#endif
 #ifdef USB_ENABLE_ISOPROBE
     USB_DRIVER_ISOPROBE,    /* ProkBox #144 P1, bench build only */
 #endif
@@ -222,12 +225,27 @@ bool usb_storage_host_present(void);
 #ifdef HAVE_USB_IDENT
 /* ProkBox: with a computer at the other end, first only charge and ask the
  * user (SYS_USB_ASK), then connect anew the way they chose. A charger is
- * not asked about. No answer in USB_ASK_TICKS: sync (usb_ident.h). */
+ * not asked about. No answer in USB_ASK_TICKS: it goes on charging
+ * only, until the user asks anew (USB_ASK_AGAIN) or the cable is out. */
 #define USB_ASK_TICKS   (10 * HZ)
 void usb_ask_enable(bool on);
 /* ticks left to answer, 0: none left, -1: nothing is asked */
 long usb_ask_left(void);
-void usb_ask_answer(bool sync);
+enum
+{
+    USB_ASK_DISK,
+    USB_ASK_SYNC,
+    USB_ASK_DAC,        /* the computer's sound card (usb_dac.h) */
+    USB_ASK_AGAIN,      /* no longer that: ask anew */
+    USB_ASK_CHARGE,     /* only charge */
+};
+void usb_ask_answer(int how);
+/* not answered, or to charge only; and the cable still in */
+bool usb_ask_charging(void);
+#ifdef HAVE_USB_DAC
+/* chosen, and the cable still in */
+bool usb_dac_chosen(void);
+#endif
 #endif
 #ifdef HAVE_USB_CHARGER_PARK
 /* ProkBox AW-2 (usbpark_core.h): a parked controller (a charger with no

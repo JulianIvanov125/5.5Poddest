@@ -133,9 +133,11 @@ void dsp_set_pitch(int32_t percent)
     if (percent == pitch_ratio)
         return;
 
+    /* ProkBox #282 step 4: under the DSP's cross-core lock (dsp_core.c) */
+    dsp_xcore_lock();
     pitch_ratio = percent;
-
     dsp_pitch_update(dsp_get_config(CODEC_IDX_AUDIO));
+    dsp_xcore_unlock();
 }
 
 int32_t dsp_get_pitch(void)

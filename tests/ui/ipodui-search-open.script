@@ -1,0 +1,28 @@
+# Search: the artist found opens its albums, and one of them its songs
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-search-open.script
+# needs: library
+# fulls-extra: 3 typing and SPACE redraw the result list
+# log: lib open albums n=1
+# nolog: lib open albums n=0
+# nolog: lib open songs n=0
+wait 4000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +7 300        # Search
+wait 400
+key SELECT
+wait 1500
+type harbor
+wait 1800
+key SPACE           # the results
+wait 1000
+shot results
+key SELECT          # the artist
+wait 1200
+shot artist
+wheel +1 300
+wait 300
+key SELECT          # the album
+wait 1200
+shot album

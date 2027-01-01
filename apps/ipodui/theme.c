@@ -38,6 +38,7 @@
 #include "ipodui/libglyph.h"
 #include "ipodui/uilog.h"
 #include "ipodui/theme.h"
+#include "ipodui/night.h"
 #include "ipodui/screens/panels.h"
 #include "ipodui/paint.h"
 #include "ipodui/material.h"
@@ -53,6 +54,16 @@ typedef char header_rows_fit[(UI_MAT_HEADER_ROWS == UI_HEADER_ROWS) ? 1 : -1];
 
 /* Scrollbar thumb (no reference, ~): a grey rounded rod lit from the
  * left, so the gloss runs across its width. */
+/* The dark palette's header: a grey that falls to near black, and a black
+ * line (art/header.py HEADER_DARK blends the glyphs over the same rows) */
+static const unsigned short header_rows_dark[UI_HEADER_ROWS] = {
+#define G(v) LCD_RGBPACK(v, v, v)
+    G(0x58), G(0x4a), G(0x48), G(0x46), G(0x44), G(0x42), G(0x40), G(0x3e),
+    G(0x3c), G(0x3a), G(0x38), G(0x36), G(0x34), G(0x32), G(0x30), G(0x2e),
+    G(0x2c), G(0x2a), G(0x28), G(0x08),
+#undef G
+};
+
 static const struct ui_gloss sbar_gloss = {
     .top    = LCD_RGBPACK(0x8c, 0x8c, 0x8c),
     .bot    = LCD_RGBPACK(0x66, 0x66, 0x66),
@@ -63,8 +74,8 @@ static const struct ui_gloss sbar_gloss = {
     .flags  = UI_GLOSS_EDGE | UI_GLOSS_HORIZ,
 };
 
-/* Writable only for the three font ids filled in by ui_theme_init();
- * the colour tables above stay in flash/rodata. */
+/* Writable for the font ids filled in by ui_theme_init() and the colours
+ * of ui_theme_colours(); the tables above stay in rodata. */
 static struct ui_theme theme = {
     .header_h         = 20,
     .header_title_x   = 6,      /* cell x; "iPod" ink starts at x=7 */
@@ -122,16 +133,84 @@ static struct ui_theme theme = {
     .font_ui          = FONT_UI,
     .font_title       = FONT_UI,
     .font_small       = FONT_UI,
+    .font_lyrics      = FONT_UI,
 };
 
 const struct ui_theme *ui_theme = &theme;
+
+bool ui_dark;
+unsigned char ui_theme_look;
+static unsigned char accent;
+
+/* the selection bar's middle row in each accent */
+static const unsigned char accent_rgb[UI_ACCENT_N][3] = {
+    {  34, 141, 219 }, { 104, 110, 122 }, { 206,  48,  44 },
+    { 226, 118,  20 }, {  44, 150,  62 }, { 130,  78, 206 },
+    { 222,  72, 138 },
+};
+
+/* The same step from the middle row as in the blue: darker keeps the hue,
+ * lighter goes to white */
+unsigned ui_accent(unsigned blue)
+{
+    const unsigned char *a = accent_rgb[accent];
+    int l, n[3], i;
+
+    if (accent == UI_ACCENT_BLUE)
+        return blue;
+    l = (RGB_UNPACK_RED(blue) * 77 + RGB_UNPACK_GREEN(blue) * 150
+         + RGB_UNPACK_BLUE(blue) * 29) >> 8;            /* 117 in the middle */
+    for (i = 0; i < 3; i++)
+        n[i] = l <= 117 ? a[i] * l / 117
+                        : a[i] + (255 - a[i]) * (l - 117) / 138;
+    return LCD_RGBPACK(n[0], n[1], n[2]);
+}
+
+void ui_theme_colours(void)
+{
+    int a = global_settings.ipodui_accent;
+
+    ui_dark = global_settings.ipodui_dark || ui_night;
+    ui_theme_look++;
+    accent = a > 0 && a < UI_ACCENT_N ? a : UI_ACCENT_BLUE;
+#define C(l, d) UI_DK(LCD_RGBPACK(l, l, l), LCD_RGBPACK(d, d, d))
+    theme.header_rows = ui_dark ? header_rows_dark : ui_mat_header_rows;
+    theme.header_fg = C(0x00, 0xf4);
+    theme.header_glyph_fg = C(0x3a, 0xd8);
+    theme.list_bg = C(0xff, 0x12);
+    theme.list_fg = C(0x00, 0xf2);
+    theme.list_fg_sub = C(0x70, 0x98);
+    theme.list_fg_dim = C(0x3c, 0xbc);
+    theme.list_fg_off = C(0xa8, 0x5c);
+    theme.list_sep = C(0xd6, 0x34);
+#undef C
+    theme.sel_bg = ui_accent(LCD_RGBPACK(34, 141, 219));
+    theme.value_fg = ui_accent(UI_DK(LCD_RGBPACK(0x1f, 0x6c, 0xd6),
+                                     LCD_RGBPACK(0x62, 0xb0, 0xf6)));
+    /* Night Mode > Warm Colours: amber on black, little blue in it */
+    if (ui_night && global_settings.ipodui_night_warm)
+    {
+        theme.header_fg = LCD_RGBPACK(0xf4, 0xc8, 0x90);
+        theme.header_glyph_fg = LCD_RGBPACK(0xd8, 0xa8, 0x70);
+        theme.list_bg = LCD_RGBPACK(0x10, 0x08, 0x00);
+        theme.list_fg = LCD_RGBPACK(0xf0, 0xb8, 0x78);
+        theme.list_fg_sub = LCD_RGBPACK(0xa0, 0x70, 0x40);
+        theme.list_fg_dim = LCD_RGBPACK(0xc0, 0x90, 0x58);
+        theme.list_fg_off = LCD_RGBPACK(0x60, 0x44, 0x28);
+        theme.list_sep = LCD_RGBPACK(0x38, 0x24, 0x10);
+        accent = UI_ACCENT_ORANGE;
+        theme.sel_bg = ui_accent(LCD_RGBPACK(34, 141, 219));
+        theme.value_fg = LCD_RGBPACK(0xf0, 0x90, 0x30);
+    }
+}
 
 /* Shell fonts, installed from apps/ipodui/fonts/ (TeX Gyre Heros, GUST
  * license, converted with tools/convttf -A). font_load_ex(path, 0, 0)
  * keeps the whole file (up to MAX_FONT_SIZE, 60000 B) in one movable
  * buflib allocation: no glyph cache, no .gc file and no disk access while
  * drawing. RAM = the file sizes, 102,114 B for the three (2026-11-06). */
-static int load_font(const char *name, int cur)
+#define LYRICS_GLYPHS   96      /* ~75 KB */
+static int load_font(const char *name, int cur, int glyphs)
 {
     char path[64];
     int id;
@@ -139,7 +218,7 @@ static int load_font(const char *name, int cur)
     if (cur != FONT_UI)
         return cur;     /* already loaded by an earlier ui_theme_init() */
     snprintf(path, sizeof(path), FONT_DIR "/%s.fnt", name);
-    id = font_load_ex(path, 0, 0);
+    id = font_load_ex(path, 0, glyphs);
 #ifdef HAVE_UI_THREAD_SPLIT
     /* P19 S3: pinned for the shell's life (loaded once, before playback):
      * the COP draws from it while a compaction on the CPU could move it */
@@ -444,9 +523,13 @@ void ui_theme_cjk_poll(void)
 
 void ui_theme_init(void)
 {
-    theme.font_ui    = load_font("15-ShellSans-Bold", theme.font_ui);
-    theme.font_title = load_font("12-ShellSans-Bold", theme.font_title);
-    theme.font_small = load_font("12-ShellSans", theme.font_small);
+    ui_theme_colours();
+    theme.font_ui    = load_font("15-ShellSans-Bold", theme.font_ui, 0);
+    theme.font_title = load_font("12-ShellSans-Bold", theme.font_title, 0);
+    theme.font_small = load_font("12-ShellSans", theme.font_small, 0);
+    /* a song's letters, 50 to 90 of them, are read as its lyrics are wrapped */
+    theme.font_lyrics = load_font("37-ShellLyrics-Bold", theme.font_lyrics,
+                                  LYRICS_GLYPHS);
     ui_theme_cjk_for_lang();
     ui_theme = &theme;
     ui_settings_init();             /* localised Settings labels (#38) */

@@ -38,6 +38,7 @@
 #include "timefuncs.h"
 #include "powermgmt.h"
 #include "backlight.h"
+#include "ipodui/sleepend.h"
 #include "ipodui/anim.h"
 #include "ipodui/theme.h"
 #include "ipodui/paint.h"
@@ -114,6 +115,7 @@ struct al_wk {
     uint8_t rwhich;
     char cap[2][CAP_LEN];                   /* #329: the panel's lines as
                                                drawn ("": none) */
+    bool song_end;              /* ui_sleepend_armed() as drawn */
     int cap_row;                            /* ... for this row */
     bool cap_timed;                         /* ... until cap_due (a tick) */
     long cap_due;
@@ -197,6 +199,8 @@ static const char *vl_label_text(int idx, char *buf, size_t len, int kind)
         default:
             if (idx == 0)
                 return str(LANG_OFF);
+            if (idx == SLEEPS)
+                return str(ui_sleepend_lang());
             snprintf(buf, len, str(LANG_IPODUI_X_SLEEP_MINUTES),
                      (int)sleep_min[idx % SLEEPS]);
             return buf;
@@ -263,11 +267,13 @@ static const struct ui_vlist label_list = {
 
 /* Sleep Timer: the highlighted row is the smallest preset that covers
  * what is left (Off when it is not running) */
-static int sl_count(void) { return SLEEPS; }
+static int sl_count(void) { return SLEEPS + 1; }     /* the end of a song */
 static int sl_get(void)
 {
     int left = (get_sleep_timer() + 59) / 60, i;
 
+    if (ui_sleepend_armed())
+        return SLEEPS;
     if (!get_sleep_timer_active() || left <= 0)
         return 0;
     for (i = 1; i < SLEEPS; i++)
@@ -277,7 +283,13 @@ static int sl_get(void)
 }
 static int sl_set(int idx)
 {
+    if (idx == SLEEPS)
+    {
+        ui_sleepend_arm();              /* nothing plays: Off */
+        return 1;
+    }
     idx = MIN(MAX(idx, 0), SLEEPS - 1);
+    ui_sleepend_cancel();
     set_sleeptimer_duration(sleep_min[idx]);
     UPDATE_TRACE("alarms sleep set=%d", (int)sleep_min[idx]);
     return 1;
@@ -781,6 +793,8 @@ static const char *list_sub(int row, void *data, char *buf, size_t len)
         return str(LANG_IPODUI_X_NEW_ALARM);
     if (row_is_sleep(row))
     {
+        if (ui_sleepend_armed())
+            return str(ui_sleepend_lang());
         left = (get_sleep_timer() + 59) / 60;
         if (!get_sleep_timer_active() || left <= 0)
             return str(LANG_IPODUI_X_INACTIVE);
@@ -987,6 +1001,13 @@ static uint32_t panel_caption(char l[2][CAP_LEN], int *trace_left)
     }
     if (row_is_sleep(row))
     {
+        if (ui_sleepend_armed())
+        {
+            *trace_left = 0;
+            strlcpy(l[0], str(LANG_IPODUI_X_SLEEP_PANEL_ACTIVE), CAP_LEN);
+            strlcpy(l[1], str(ui_sleepend_lang()), CAP_LEN);
+            return 0;
+        }
         left = get_sleep_timer_active() ? get_sleep_timer() : 0;
         *trace_left = left > 0 ? (left + 59) / 60 : 0;
         if (left <= 0)
@@ -1039,6 +1060,13 @@ static int list_tick(struct ui_screen *s)
     (void)s;
     if (!is_backlight_on(true))
         return wake;
+    if (wk->song_end != ui_sleepend_armed())    /* the song ended */
+    {
+        wk->song_end = !wk->song_end;
+        wk->cap_row = -1;
+        if (ui_list_row_band(&wk->list, rows_fixed() - 1, &y, &h))
+            ui_invalidate_band(y, h);
+    }
     if (wk->list.selected != wk->cap_row
         || (wk->cap_timed && !TIME_BEFORE(current_tick, wk->cap_due)))
     {

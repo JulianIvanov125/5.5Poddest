@@ -1709,8 +1709,12 @@ def take_irq(sim, pc):
 
 
 def _sleep(sim, nxt):
-    """sleep: let time pass to the next timer event and take its
-    interrupt; with nothing armed (or interrupts off) the image is idle."""
+    """sleep: an interrupt that already waits ends it at once; else let time
+    pass to the next timer event and take its interrupt; with nothing armed
+    (or interrupts off) the image is idle."""
+    npc = take_irq(sim, nxt)
+    if npc is not None:
+        return npc
     t = sim.mem.device(M.SysTimer)
     d = t.next_event() if t else None
     if d is not None:

@@ -23,6 +23,7 @@
 
 /* Host tests for apps/ipodui/np_lyrics.c (Now Playing lyrics wrap). */
 #include <string.h>
+#include <stdlib.h>
 #include "np_lyrics.h"
 #include "check.h"
 
@@ -102,5 +103,75 @@ int main(void)
     CHECK_EQ(lines("", 300, st, 64), 0);
     CHECK_EQ(np_lyrics_max_top(20, 9), 11);
     CHECK_EQ(np_lyrics_max_top(5, 9), 0);
+    /* synchronised lyrics: the header, the word times and the mark go */
+    {
+        char b[256];
+        bool sync;
+        long off, next;
+        int len;
+
+        strcpy(b, "\xef\xbb\xbf[ar:Ann]\r\n[offset:-250]\n[00:01.50]one two\n"
+                  "[00:03.00]<00:03.00>thr<00:03.40>ee\n[00:05]\n"
+                  "[Verse: x] y\n[00:07.123][01:00:50]four\n");
+        len = np_lyrics_prepare(b, (int)strlen(b), &sync, &off);
+        b[len] = '\0';
+        CHECK(sync);
+        CHECK_EQ(off, -250);
+        CHECK(!strcmp(b, "[00:01.50]one two\n[00:03.00]three\n[00:05]\n"
+                         "[Verse: x] y\n[00:07.123][01:00:50]four\n"));
+        /* 28 px: "one two" takes two screen lines */
+        n = lines(b, 28, st, 64);
+        CHECK(line_is(b, st, n, 0, "one"));
+        CHECK(line_is(b, st, n, 1, "two"));
+        CHECK_EQ(np_lyrics_para_end(b, st, n, 0), 2);
+        CHECK_EQ(np_lyrics_at(b, len, st, n, 0, &next), -1);
+        CHECK_EQ(next, 1500);
+        CHECK_EQ(np_lyrics_at(b, len, st, n, 1500, &next), 0);
+        CHECK_EQ(next, 3000);
+        n = lines(b, 300, st, 64);
+        CHECK_EQ(np_lyrics_at(b, len, st, n, 4999, &next), 1);
+        CHECK_EQ(np_lyrics_at(b, len, st, n, 6000, &next), 2);  /* a pause */
+        CHECK_EQ(next, 7123);
+        CHECK_EQ(np_lyrics_at(b, len, st, n, 7123, &next), 4);
+        CHECK_EQ(next, 60500);
+        CHECK_EQ(np_lyrics_at(b, len, st, n, 70000, &next), 4); /* again */
+        CHECK_EQ(next, -1);
+
+        /* the page: the line sung, the next one in a pause, and before
+         * the first; a pause takes no room, a song line's end a gap */
+        {
+            bool sung;
+
+            CHECK_EQ(np_lyrics_follow_top(b, len, st, n, -1, &sung), 0);
+            CHECK(!sung);
+            CHECK_EQ(np_lyrics_follow_top(b, len, st, n, 1, &sung), 1);
+            CHECK(sung);
+            CHECK_EQ(np_lyrics_follow_top(b, len, st, n, 2, &sung), 3);
+            CHECK(!sung);
+            CHECK_EQ(np_lyrics_y(b, len, st, n, 0, 37, 16), 0);
+            CHECK_EQ(np_lyrics_y(b, len, st, n, 3, 37, 16), 106);
+            n = lines(b, 28, st, 64);           /* one | two | three.. */
+            CHECK_EQ(np_lyrics_y(b, len, st, n, 2, 37, 16), 90);
+        }
+
+        /* text without times, or with one alone, is left as it is */
+        strcpy(b, "[Verse: x]\n[00:01]a\n<00:01>b\n");
+        n = (int)strlen(b);
+        CHECK_EQ(np_lyrics_prepare(b, n, &sync, &off), n);
+        CHECK(!sync);
+        CHECK_EQ(np_lyrics_prepare(b, 0, &sync, &off), 0);
+        /* cut anywhere, it stays inside */
+        t = "\xef\xbb\xbf[ar:A]\n[00:01.5]a<00:02.0>b\r\n[00:02]c";
+        for (n = 0; n <= (int)strlen(t); n++)
+        {
+            char *h = malloc(n ? n : 1);
+            memcpy(h, t, n);
+            len = np_lyrics_prepare(h, n, &sync, &off);
+            CHECK(len <= n);
+            np_lyrics_at(h, len, st, np_lyrics_wrap(h, len,
+                &(struct np_lyr_font){ adv, NULL, 300 }, st, 64), 9, &next);
+            free(h);
+        }
+    }
     CHECK_DONE("test_lyrics");
 }

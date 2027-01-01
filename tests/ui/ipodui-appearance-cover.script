@@ -1,0 +1,83 @@
+# Settings > Appearance: Cover Colors: Now Playing on the colour of
+# each cover, dark or light text by its brightness
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-appearance-cover.script
+# needs: library
+# golden: skip
+# timeout: 160
+# log: appearance dark=0 accent=0 cover=1
+rm_file /.rockbox/config.cfg
+rm_file /.rockbox/config.cfg.new
+rm_file /.rockbox/config.cfg.old
+reboot
+wait 3000
+wait_db 30000
+battery 60
+sim_clock 15:08
+art_wait 60000
+wheel +4
+wait 350
+key SELECT
+wait 900
+wheel +15
+wait 350
+key SELECT
+wait 900
+wheel +2
+wait 350
+key SELECT
+wait 900
+shot a_on
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -20
+wait 350
+key SELECT
+wait 900
+wheel +3
+wait 350
+key SELECT
+wait 900
+wait 400
+key SELECT
+wait 900
+wait 1800
+shot n0
+key NEXT
+wait 2000
+shot n1
+key NEXT
+wait 2000
+shot n2
+key NEXT
+wait 2000
+shot n3
+key NEXT
+wait 2000
+shot n4
+key NEXT
+wait 2000
+shot n5
+key NEXT
+wait 2000
+shot n6
+key NEXT
+wait 2000
+shot n7
+key SELECT
+wait 500
+shot o1scrub
+key SELECT
+wait 500
+shot o2rating
+key SELECT
+wait 500
+shot o3shuffle
+key SELECT
+wait 500
+shot o4info
+wheel +1
+wait 350
+shot p_vol
+quit

@@ -133,18 +133,30 @@ static const struct { unsigned char y, h; } rg[N_REGIONS] = {
 #define LF_MIN          EQLAB_LF_MIN
 #define LF_MAX          3725
 
-#define COL_BG          LCD_RGBPACK(0xff, 0xff, 0xff)
-#define COL_SEL         LCD_RGBPACK(0xdc, 0xe7, 0xfa)
-#define COL_GRID        LCD_RGBPACK(0xe2, 0xe2, 0xe2)
-#define COL_ZERO        LCD_RGBPACK(0xa8, 0xa8, 0xa8)
-#define COL_EDGE        LCD_RGBPACK(0xc8, 0xc8, 0xc8)
-#define COL_TICK        LCD_RGBPACK(0x9a, 0x9a, 0x9a)
-#define COL_BLUE        LCD_RGBPACK(0x1e, 0x6c, 0xdc)
-#define COL_DOT         LCD_RGBPACK(0x8c, 0x96, 0xa8)
-#define COL_CURVE       LCD_RGBPACK(0x00, 0x00, 0x00)
-#define COL_CURVE_OFF   LCD_RGBPACK(0xb4, 0xb4, 0xb4)
-#define COL_GREY        LCD_RGBPACK(0x70, 0x70, 0x70)
-#define COL_HINT        LCD_RGBPACK(0x8c, 0x8c, 0x8c)
+#define COL_BG          UI_DK(LCD_RGBPACK(0xff, 0xff, 0xff), \
+                        LCD_RGBPACK(0x12, 0x12, 0x12))
+#define COL_SEL         UI_DK(LCD_RGBPACK(0xdc, 0xe7, 0xfa), \
+                        LCD_RGBPACK(0x1e, 0x2c, 0x46))
+#define COL_GRID        UI_DK(LCD_RGBPACK(0xe2, 0xe2, 0xe2), \
+                        LCD_RGBPACK(0x2c, 0x2c, 0x2c))
+#define COL_ZERO        UI_DK(LCD_RGBPACK(0xa8, 0xa8, 0xa8), \
+                        LCD_RGBPACK(0x60, 0x60, 0x60))
+#define COL_EDGE        UI_DK(LCD_RGBPACK(0xc8, 0xc8, 0xc8), \
+                        LCD_RGBPACK(0x44, 0x44, 0x44))
+#define COL_TICK        UI_DK(LCD_RGBPACK(0x9a, 0x9a, 0x9a), \
+                        LCD_RGBPACK(0x70, 0x70, 0x70))
+#define COL_BLUE        UI_DK(LCD_RGBPACK(0x1e, 0x6c, 0xdc), \
+                        LCD_RGBPACK(0x62, 0xb0, 0xf6))
+#define COL_DOT         UI_DK(LCD_RGBPACK(0x8c, 0x96, 0xa8), \
+                        LCD_RGBPACK(0x9c, 0xa8, 0xbc))
+#define COL_CURVE       UI_DK(LCD_RGBPACK(0x00, 0x00, 0x00), \
+                        LCD_RGBPACK(0xf2, 0xf2, 0xf2))
+#define COL_CURVE_OFF   UI_DK(LCD_RGBPACK(0xb4, 0xb4, 0xb4), \
+                        LCD_RGBPACK(0x58, 0x58, 0x58))
+#define COL_GREY        UI_DK(LCD_RGBPACK(0x70, 0x70, 0x70), \
+                        LCD_RGBPACK(0x98, 0x98, 0x98))
+#define COL_HINT        UI_DK(LCD_RGBPACK(0x8c, 0x8c, 0x8c), \
+                        LCD_RGBPACK(0x84, 0x84, 0x84))
 
 #define FREQ_GAP        10              /* between the choices' labels */
 #define FRAME_TICKS     (HZ / 30 + 1)   /* about 30 fps at most */

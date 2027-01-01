@@ -3,3 +3,4 @@
 12-ShellSans-Bold.fnt  header, Now Playing secondary
 12-ShellSans.fnt       small text
 35-ShellSans-Letters.fnt quick-scroll letter (A-Z only, drawn scaled)
+37-ShellLyrics-Bold.fnt lyrics that follow the song (cached, not whole in RAM)

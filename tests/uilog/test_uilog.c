@@ -250,6 +250,9 @@ static int boot_ring_test(const char *path)
 }
 #endif
 
+/* history.c is not under test */
+void history_flush(void) {}
+
 int main(void)
 {
     const char *path = UI_LOG_FILE;

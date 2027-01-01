@@ -81,6 +81,42 @@
 #define C_FILL_BOT  LCD_RGBPACK(0xa8, 0xae, 0xb8)
 #define C_ICON      LCD_RGBPACK(0xf0, 0xf2, 0xf6)
 
+/* -- the players' own brightness (Now Playing, the video strip) ---------- */
+
+static bool step_unsaved;
+
+int ui_brightness_pct(void)
+{
+#ifdef HAVE_BACKLIGHT_BRIGHTNESS
+    return (global_settings.brightness - B_MIN) * 100 / (B_MAX - B_MIN);
+#else
+    return 100;
+#endif
+}
+
+void ui_brightness_step(int clicks)
+{
+#ifdef HAVE_BACKLIGHT_BRIGHTNESS
+    int b = MIN(MAX(global_settings.brightness + clicks, B_MIN), B_MAX);
+
+    if (b == global_settings.brightness)
+        return;
+    global_settings.brightness = b;
+    step_unsaved = true;
+    backlight_set_brightness(b);
+    UPDATE_TRACE("brightness %d pct=%d", b, ui_brightness_pct());
+#else
+    (void)clicks;
+#endif
+}
+
+void ui_brightness_save(void)
+{
+    if (step_unsaved)
+        fe_settings_save();
+    step_unsaved = false;
+}
+
 static int level(const struct ui_screen *s)
 {
     return (int)(intptr_t)s->priv;

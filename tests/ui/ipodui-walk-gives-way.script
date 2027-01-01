@@ -1,0 +1,31 @@
+# The library's update after USB gives way to somebody who scrolls
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-walk-gives-way.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: db post-usb check changed=1
+# log: db walk gave way ms=
+wait 3000
+wait_db 30000
+scan_slow 4
+usb_connect
+wait 2500
+mkdir /Music/New
+copy fixtures/refresh.mp3 /Music/New/refresh.mp3
+usb_disconnect
+wait 500
+wheel +3 150
+wheel -3 150
+wheel +3 150
+wheel -3 150
+wheel +3 150
+wheel -3 150
+wheel +3 150
+wheel -3 150
+wheel +3 150
+wheel -3 150
+scan_slow 0
+wait 2000
+wait_db 30000
+shot a_main
+quit

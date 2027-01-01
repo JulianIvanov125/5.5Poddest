@@ -50,7 +50,11 @@ import materials as M  # noqa: E402
 from play import play_map  # noqa: E402
 
 pack, unpack = M.pack, M.unpack
-BG = [pack((g, g, g)) for g in M.HEADER]
+BG_LIGHT = [pack((g, g, g)) for g in M.HEADER]
+# theme.c header_rows_dark
+HEADER_DARK = [0x58] + list(range(0x4a, 0x26, -2)) + [0x08]
+BG_DARK = [pack((g, g, g)) for g in HEADER_DARK]
+BG = BG_LIGHT
 
 
 def rgb(r, g, b):
@@ -217,13 +221,25 @@ def battery_tile(name, pal):
     return t
 
 
-def emit_tile(L, t):
+def emit_tile(L, make):
+    """make()'s tile over the light header rows, then over the dark ones"""
+    global BG
+    n = 0
+    for BG, dark in ((BG_LIGHT, ''), (BG_DARK, '_dark')):
+        n += emit_one(L, make(), dark)
+    BG = BG_LIGHT
+    return n
+
+
+def emit_one(L, t, dark):
     up = t.name.upper()
-    L.append('#define %s_W %d' % (up, t.w))
-    L.append('#define %s_H %d' % (up, t.h))
-    L.append('#define %s_Y %d   /* header row of tile row 0 */' % (up, t.y0))
-    L.append('static const unsigned short %s[%s_W * %s_H] = {'
-             % (t.name, up, up))
+    if not dark:
+        L.append('#define %s_W %d' % (up, t.w))
+        L.append('#define %s_H %d' % (up, t.h))
+        L.append('#define %s_Y %d   /* header row of tile row 0 */'
+                 % (up, t.y0))
+    L.append('static const unsigned short %s%s[%s_W * %s_H] = {'
+             % (t.name, dark, up, up))
     for row in t.px:
         for i in range(0, len(row), 13):
             L.append('    ' + ' '.join('0x%04x,' % v for v in row[i:i + 13]))
@@ -265,14 +281,14 @@ def main():
     L.append('')
     size += emit_fill(L, 'hdr_batt_amber', 'GEL_AMBER')
     L.append('')
-    for t in (lock_tile(), battery_tile('hdr_batt_glass', GLASS)):
+    for t in (lock_tile, lambda: battery_tile('hdr_batt_glass', GLASS)):
         size += emit_tile(L, t)
     # the gel glyphs and the green fill follow the selection-bar variant
     for v in sorted(M.SEL_NAMES):
         set_variant(v)
         L.append('#%s UI_MAT_SEL_VARIANT == %d    /* variant %s */'
                  % ('if' if v == 1 else 'elif', v, M.SEL_NAMES[v]))
-        n = emit_tile(L, play_tile()) + emit_tile(L, pause_tile())
+        n = emit_tile(L, play_tile) + emit_tile(L, pause_tile)
         n += emit_fill(L, 'hdr_batt_green', 'GEL_GREEN')
         size += n if v == 1 else 0
     set_variant(1)
@@ -284,7 +300,7 @@ def main():
     with open(out, 'w') as fp:
         fp.write('\n'.join(L) + '\n')
     prokbox_header.stamp(out)
-    print('%s: 4 tiles + 3 fill tables, %d B' % (os.path.relpath(out, ROOT), size))
+    print('%s: 2 x 4 tiles + 3 fill tables, %d B' % (os.path.relpath(out, ROOT), size))
 
 
 # the ProkBox banner for the generated file (scripts/prokbox_header.py)

@@ -417,6 +417,20 @@ static bool pipe_is_iso(int ep, int dir)
 }
 #endif
 
+#ifdef HAVE_USB_DAC
+#include "usb-arc-iso.h"
+/* The errors that need the endpoint flushed. A packet lost on an
+ * isochronous one does not: the next comes in its own time, and a flush
+ * would only lose that too. The class driver hears of it all the same. */
+static unsigned int flush_errors(int ep, int dir, unsigned int err)
+{
+    return arc_iso_td_fatal(err, ep != EP_CONTROL &&
+                arc_epctrl_type(REG_ENDPTCTRL(ep), dir) == ARC_EP_ISO);
+}
+#else
+#define flush_errors(ep, dir, err) (err)
+#endif
+
 /* every endpoint, both directions (ENDPTFLUSH/ENDPTSTATUS bit layout) */
 #define ALL_EP_MASK (((1u << USB_NUM_ENDPOINTS) - 1) * 0x00010001u)
 /* flush retries (manual: repeat while ENDPTSTATUS still shows the
@@ -1647,8 +1661,10 @@ static void transfer_completed(void)
                     /* report it, and clear the endpoint so the next
                      * prime starts from a known state */
                     qh->status = errs[pipe];
-                    DSTAT(dstats.td_err_reset++);
-                    ep_flush(pipe2mask[pipe]);
+                    if (flush_errors(ep, dir, errs[pipe])) {
+                        DSTAT(dstats.td_err_reset++);
+                        ep_flush(pipe2mask[pipe]);
+                    }
                 }
                 if (ep == EP_CONTROL && dir == DIR_IN &&
                     pending_device_address >= 0 &&

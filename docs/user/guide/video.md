@@ -12,6 +12,7 @@ Choose **Videos** on the main menu. It has:
 
 - **Movies**: a list with posters.
 - **TV Shows**: pick a show, then a season, then an episode.
+- **Continue**: the films and episodes you left part-way, the one you watched last at the top. A film shows how far you are along the foot of its poster, and how many minutes are left. One stopped in its last twentieth, where the credits are, counts as watched. Videos under 15 minutes are music videos and are not listed.
 - **Settings**: video options (below).
 
 Podcasts that are videos appear in the **Podcasts** list among the audio ones, marked with a small screen symbol.
@@ -40,7 +41,7 @@ Videos start and resume only from **Videos**, never from anywhere else.
 
 - **Play/Pause:** pause and resume.
 - The wheel: volume.
-- **Select**, while paused: show or hide a bar at the bottom with the time played, the time left and chapter marks. Press it again to slide to another point with the wheel.
+- **Select**, while paused: show or hide a bar at the bottom with the time played, the time left and chapter marks. Press it again to slide to another point with the wheel. Press it once more to set the brightness of the screen with the wheel.
 - **Next** / **Previous:** jump to the next or previous chapter, if the video has chapters.
 - **Menu:** stop and go back to the list. Your place is kept.
 

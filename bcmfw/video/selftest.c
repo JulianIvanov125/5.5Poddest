@@ -40,6 +40,9 @@
 #define ST_B      (ST_A + ST_BYTES)
 
 static int16_t coef[2][16] __attribute__((aligned(32)));
+static const int16_t one[16] __attribute__((aligned(32))) = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+};
 const void *video_selftest_coef = coef;
 static uint32_t seed;
 static uint32_t st_fail, st_first, st_got, st_want, st_run;
@@ -166,8 +169,8 @@ static void idct(int dc)
     }
     else
     {
-        h264_vidct4_add(ST_A + 8 * ST_PITCH + 16, ST_PITCH, coef[0]);
-        h264_idct4_add_c(ST_B + 8 * ST_PITCH + 16, ST_PITCH, coef[1]);
+        h264_vidct4_add(ST_A + 8 * ST_PITCH + 16, ST_PITCH, coef[0], one);
+        h264_idct4_add_c(ST_B + 8 * ST_PITCH + 16, ST_PITCH, coef[1], one);
     }
 }
 
@@ -200,8 +203,6 @@ static void disp(int ramp)
  * value as the test left it */
 uint32_t video_selftest(uint32_t out[7], uint32_t each[11], int clean)
 {
-    static const uint8_t bs4[4] = { 4, 4, 4, 4 }, bs2[4] = { 2, 2, 2, 2 };
-    static const int8_t tc0[4] = { 2, 2, 2, 2 };
     uint32_t off_save = h264_vpu_off, disp_save = disp_use_c,
              bad_save = h264_vpu_bad;
     int m, k;
@@ -259,26 +260,28 @@ uint32_t video_selftest(uint32_t out[7], uint32_t each[11], int clean)
     }
     for (k = 0; k < 2; k++)
     {
-        const uint8_t *bs = k ? bs2 : bs4;
+        /* every edge of a macroblock: bS 4 at the outer ones and 2 inside,
+         * then 2 everywhere */
+        static struct h264_dbk_mb mb;
+        uint32_t e;
 
+        for (e = 0; e < 8; e++)
+            mb.m[e][0] = mb.m[e][1] = mb.m[e][2] = mb.m[e][3] = 0xFFFF;
+        for (e = 0; e < 3; e++)
+        {
+            mb.tc[e] = mb.ctc[e] = 0x0202;
+            mb.ab[e] = mb.cab[e] = 40 | 10 << 8;
+        }
+        mb.edges = k ? 0x000F00FF : 0x000F03FF;
         fill();
-        h264_dbk_luma(ST_A + 4 * ST_PITCH + 16, 1, ST_PITCH, 40, 10, bs, tc0);
-        h264_dbk_luma_c(ST_B + 4 * ST_PITCH + 16, 1, ST_PITCH, 40, 10, bs,
-                        tc0);
-        h264_dbk_luma(ST_A + 12 * ST_PITCH + 16, ST_PITCH, 1, 40, 10, bs,
-                      tc0);
-        h264_dbk_luma_c(ST_B + 12 * ST_PITCH + 16, ST_PITCH, 1, 40, 10, bs,
-                        tc0);
+        h264_dbk_luma_mb(ST_A + 6 * ST_PITCH + 16, ST_PITCH, &mb);
+        h264_dbk_luma_mb_c(ST_B + 6 * ST_PITCH + 16, ST_PITCH, &mb);
         compare(VIDEO_ST_DBK_LUMA);
         fill();
-        h264_dbk_chroma(ST_A + 8 * ST_PITCH + 16, 1, ST_PITCH, 40, 10, bs,
-                        tc0);
-        h264_dbk_chroma_c(ST_B + 8 * ST_PITCH + 16, 1, ST_PITCH, 40, 10, bs,
-                          tc0);
-        h264_dbk_chroma(ST_A + 12 * ST_PITCH + 32, ST_PITCH, 1, 40, 10, bs,
-                        tc0);
-        h264_dbk_chroma_c(ST_B + 12 * ST_PITCH + 32, ST_PITCH, 1, 40, 10, bs,
-                          tc0);
+        h264_dbk_chroma_mb(ST_A + 8 * ST_PITCH + 16, ST_PITCH, &mb,
+                           ST_A + 8 * ST_PITCH + 40);
+        h264_dbk_chroma_mb_c(ST_B + 8 * ST_PITCH + 16, ST_PITCH, &mb,
+                             ST_B + 8 * ST_PITCH + 40);
         compare(VIDEO_ST_DBK_CHROMA);
     }
     disp(0); compare(VIDEO_ST_DISP_FLAT);

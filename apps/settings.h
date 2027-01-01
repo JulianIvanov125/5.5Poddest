@@ -745,6 +745,8 @@ struct user_settings
      * checklists: bit masks of enum ui_mm_bit / ui_mu_bit (menucfg.h) */
     int ipodui_main_menu;
     int ipodui_music_menu;
+    /* the newest rows a stored menu has been offered (UI_MENU_ROWS_NOW) */
+    int ipodui_menu_rows;
     /* Volume Limit combination: -1 none, else 0..9999 (vlimit.h) */
     int ipodui_vlimit_code;
     /* P12 Extras > Screen Lock (lock.h): its own combination, -1 none,
@@ -764,7 +766,8 @@ struct user_settings
     unsigned char ipodui_clocks[24];
     /* Settings > Sort By: Last (sort names by last name) */
     bool ipodui_sort_last;
-    /* Settings > EQ: 0 Off, 1..22 the presets, 23..25 Custom 1-3 (eq.c) */
+    /* Settings > EQ: 0 Off, 1..22 the presets, 23..25 Custom 1-3,
+     * 26 10 Bands, 27 a file (eq.c) */
     int ipodui_eq_preset;
     /* #82: the custom EQ slots (ipodui_eq_preset 23..25), one line each in
      * the export format (ipodui/eqlab_core.h eqlab_format(), at most
@@ -772,6 +775,11 @@ struct user_settings
     unsigned char ipodui_eq_custom1[64];
     unsigned char ipodui_eq_custom2[64];
     unsigned char ipodui_eq_custom3[64];
+    /* ipodui_eq_preset 26, the 10 Bands EQ, and 27, the file in /EQ of
+     * that name (ipodui/eqfile_core.h) */
+    unsigned char ipodui_eq_ten[48];
+    unsigned char ipodui_eq_ten_at[96];
+    unsigned char ipodui_eq_file[64];
     /* About page 3 (hidden; set in config.cfg; an empty one is hidden) */
     unsigned char ipodui_serial[17];
     unsigned char ipodui_model[17];
@@ -779,6 +787,24 @@ struct user_settings
      * build it was last dismissed on, 0 never (hidden; kept by Reset) */
     int ipodui_notice_ack;
     int ipodui_viz_style;       /* #126: the visualizer's style (viz_core.h) */
+    /* Settings > Appearance (ipodui/theme.h): the dark palette, the
+     * selection's colour (UI_ACCENT_*), Now Playing in the cover's */
+    bool ipodui_dark;
+    int ipodui_accent;
+    bool ipodui_cover_colours;
+    int ipodui_album_order;     /* enum lib_album_order (ipodui/library.h) */
+    int ipodui_song_order;      /* enum lib_song_order */
+    int ipodui_show_order;      /* enum lib_show_order */
+    int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
+    int  ipodui_wide;           /* Effects > Surround, enum wide_level */
+    int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
+    bool ipodui_half_stars;     /* the wheel rates by half stars */
+    bool ipodui_night_warm;     /* ... in amber */
+    bool ipodui_format;         /* Now Playing says AAC 256 kbps */
+    bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */
+    int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
+    int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
+    int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */
     /* P19 19-9: where the shell runs from the next boot (hidden, set in
      * config.cfg only): 0 the build default (IPODUI_UI_CORE_DEFAULT),

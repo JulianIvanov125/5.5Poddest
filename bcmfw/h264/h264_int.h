@@ -72,6 +72,18 @@ void *memset(void *dst, int c, size_t n);
 #define H264_PROG(ph, v) ((void)0)
 #endif
 
+/* bcmfw: video/show.h's work while a picture is long in decoding, from
+ * between macroblocks; it keeps out of the vector unit */
+#ifdef H264_TICK_CLOCK
+extern uint32_t show_at;
+void show_tick(void);
+#define H264_TICK() \
+    do { if ((int32_t)(*(volatile uint32_t *)(H264_TICK_CLOCK) - show_at) >= 0) \
+             show_tick(); } while (0)
+#else
+#define H264_TICK() ((void)0)
+#endif
+
 #define CLIP3(lo, hi, v) ((v) < (lo) ? (lo) : (v) > (hi) ? (hi) : (v))
 static inline int clip255(int v)
 {
@@ -187,22 +199,25 @@ static inline uint32_t bs_get1(struct h264_bits *b)
 uint32_t bs_get_long(struct h264_bits *b, int k);   /* k in 0..32 */
 uint32_t bs_ue_slow(struct h264_bits *b);
 
-/* ue(v), 9.1 */
+/* ue(v), 9.1.  A refill only when the code may not be whole in the cache:
+ * its leading 1 and what follows are among the n valid bits where its length
+ * is n at most. */
 static inline uint32_t bs_ue(struct h264_bits *b)
 {
-    uint32_t c;
-    int lz;
-    bs_fill(b);
-    c = b->cache;
-    if (c >= 0x00080000u)        /* at most 12 leading zeros */
+    uint32_t c = b->cache;
+    int len = 2 * __builtin_clz(c | 1) + 1;
+
+    if (len > b->n)
     {
-        lz = __builtin_clz(c);
-        lz = 2 * lz + 1;
-        b->cache = c << lz;
-        b->n -= lz;
-        return (c >> (32 - lz)) - 1;
+        bs_fill(b);
+        c = b->cache;
+        if (c < 0x00080000u)     /* more than 12 leading zeros */
+            return bs_ue_slow(b);
+        len = 2 * __builtin_clz(c) + 1;
     }
-    return bs_ue_slow(b);
+    b->cache = c << len;
+    b->n -= len;
+    return (c >> (32 - len)) - 1;
 }
 
 /* se(v), 9.1.1 */
@@ -317,11 +332,12 @@ struct h264_mbinfo {
     uint16_t nzmask;             /* luma 4x4 with coefficients (raster;
                                     inter macroblocks only, the only ones
                                     the loop filter asks) */
-    uint8_t flags;               /* MBF_* */
+    /* what the loop filter's thresholds depend on, a word (dbk_key) */
     int8_t qp;                   /* QP'Y for the loop filter (0: I_PCM) */
     int8_t qpc;                  /* QP'C for the loop filter */
-    uint8_t dbk_idc;             /* disable_deblocking_filter_idc */
     int8_t alpha_off, beta_off;  /* FilterOffsetA/B */
+    uint8_t flags;               /* MBF_* */
+    uint8_t dbk_idc;             /* disable_deblocking_filter_idc */
 } __attribute__((aligned(4)));
 
 /* ---- Slice header (7.3.3) -------------------------------------------- */
@@ -363,7 +379,8 @@ struct h264_slice_hdr {
 typedef uint32_t __attribute__((may_alias)) h264_w4;
 /* one MV (int16_t[2]) as a word: MV arrays are 4-byte aligned */
 typedef uint32_t __attribute__((may_alias)) h264_mvw;
-#define NZ_NA   (-1)             /* nz cache: block not available */
+#define NZ_NA   64               /* nz cache: block not available: two
+                                    neighbours' sum tells which are not */
 #define REF_NA  (-2)             /* ref cache: not available */
 
 struct h264_mb {
@@ -384,18 +401,20 @@ struct h264_mb {
                                     the current macroblock's are stale
                                     until written (see load_neighbours) */
     int16_t coef[24][16] __attribute__((aligned(32)));
-                                 /* dequantised, raster within the block;
-                                    0-15 luma (raster), 16-19 Cb, 20-23 Cr */
-    int16_t dc[16];
+                                 /* levels, raster within the block; 0-15
+                                    luma (raster), 16-19 Cb, 20-23 Cr.  The
+                                    transform scales them, but a DC coded
+                                    apart, or alone in its block, is scaled
+                                    here */
+    int16_t dc[16] __attribute__((aligned(4)));  /* DC levels, zero between
+                                    their uses */
     uint32_t coded;              /* blocks with coefficients: bit k for
                                     coef[k] (luma raster, then chroma) */
     uint32_t dconly;             /* of those, only coef[k][0] is set */
-    int32_t dq[52][16];          /* dequantisation by scan position for
-                                    each QP, built at its first use
-                                    (cavlc.c, dq_for): with adaptive
-                                    quantisation the QP changes at almost
-                                    every macroblock; 3.3 KB of arena */
-    uint32_t dq_built[2];        /* the QPs whose table is built */
+    int16_t dq[52][2][16] __attribute__((aligned(32)));
+                                 /* what the levels are scaled by for each QP
+                                    (8.5.12.1), raster; in the second the DC
+                                    by 1.  h264_dequant_tables() */
 };
 
 #define MBA_A 1                  /* left */
@@ -408,14 +427,65 @@ struct h264_mb {
  * luma stride (16 per column) is a multiple of 32 and the chroma's a
  * multiple of 16 */
 #define H264_PAD_MBW(mb_w) (((mb_w) + 1) & ~1)
+/* The ring's rows repeated after its end: motion compensation reads 21 in
+ * one go and the scaler 16.  And before its start: the loop filter's */
+#define RING_TAIL  24
+#define RING_HEAD  8
+
+struct h264_dec;
+void h264_ring_next(struct h264_dec *d);
+void h264_ring_end(struct h264_dec *d);
+void h264_ring_wait(struct h264_dec *d, int rows);
+void h264_ring_pump(struct h264_dec *d);
+void h264_row(struct h264_dec *d, int my);
+void h264_row_start(struct h264_dec *d, int my);
+
+/* What the loop filter does to one macroblock (deblock.c).  Edges v0-v3 are
+ * the vertical ones from the left, h0-h3 the horizontal ones from the top;
+ * chroma has v0, v2, h0 and h2.  gen_vpu.py knows the offsets. */
+struct h264_dbk_mb {
+    uint16_t m[8][4];            /* v0-v3, h0-h3, a bit a line: the lines to
+                                    filter, and which of them with the second
+                                    tC0; then the same of chroma, Cb's 8
+                                    lines and Cr's */
+    uint16_t tc[3], ctc[3];      /* tC0 | the second one << 8 for v0, h0 and
+                                    the inner edges, luma and chroma */
+    uint32_t ab[3], cab[3];      /* alpha | beta << 8, the same */
+    uint32_t edges;              /* the edges to filter: bits 0-7 luma, 16-19
+                                    chroma; bits 8, 9: bS 4 at v0, h0 */
+} __attribute__((aligned(32)));
 
 struct h264_dec {
     uint8_t *arena;
     size_t arena_size;
+    int plain;                   /* h264_set_plain */
     uint8_t *fbuf;               /* frame buffers apart from the arena */
     size_t fbuf_size;            /* (h264_set_frames), or NULL / 0 */
     int arena_first;             /* frames in the arena when they fit
                                     there, fbuf only when not */
+    /* the ring (h264_set_ring): rg_rows luma rows, half as many of chroma.
+     * Its first RING_TAIL rows are there again after its last, and before its
+     * first is room for the last ones, so that what reads across the end
+     * finds the rows side by side */
+    int rg_on;
+    uint8_t *rg_extra;
+    size_t rg_extra_size;
+    int (*rg_start)(void *dst, const void *src, size_t n);
+    int (*rg_busy)(void);
+    uint8_t *rg_y, *rg_u, *rg_v; /* ring row 0, or NULL: not in use */
+    int rg_rows, rg_margin;      /* the ring's rows, and by how many each
+                                    picture starts before the last */
+    int rg_pos;                  /* where the current picture's row 0 is */
+    int rg_rpos;                 /* where the last one's is */
+    const struct h264_frame *rg_last;   /* whose picture was decoded last */
+    const struct h264_frame *rg_ref;    /* the same, if it is a reference */
+    int rg_lo;                   /* its rows from here on are still there */
+    /* the last picture's copy to its frame, a plane's band of a macroblock
+     * row at a time */
+    const struct h264_frame *co_frame;  /* NULL: none under way */
+    int co_done;                 /* its luma rows there, with their chroma */
+    int co_plane, co_active;
+    uint8_t *row_y, *row_u, *row_v;     /* the current macroblock row */
     struct h264_sps sps[H264_MAX_SPS];
     struct h264_pps pps[H264_MAX_PPS];
     const struct h264_sps *active_sps;
@@ -453,20 +523,15 @@ struct h264_dec {
     uint32_t rbsp_bits;          /* position of the current NAL's stop bit */
 
     struct h264_mb mb;
-    /* inter.c's edge-emulation window: 21 rows of 32 bytes and the vector
+    /* inter.c's edge-emulation window: 24 rows of 32 bytes and the vector
      * kernels' 32-byte overread (here, not on the stack: a 16-aligned
      * stack array costs h264_inter_pred a realigned frame on each call) */
-    uint8_t edge[21 * 32 + 32] __attribute__((aligned(16)));
-    /* the loop filter's thresholds for the last QPs it saw (deblock.c):
-     * internal luma and chroma, macroblock edge luma and chroma */
-    struct h264_dbk_par {
-        int key;                 /* QP + 1 and the offsets; 0: none */
-        int alpha, beta;         /* alpha 0 when either is (no filtering) */
-        const int8_t *tc;        /* Table 8-17's row */
-        uint32_t tcw[4];         /* tC0 for bS 0..3 in every byte (0, 4
-                                    lanes per byte for the kernels) */
-    } dbk[4];
-    ptrdiff_t uv;                /* the picture's v plane - its u plane */
+    uint8_t edge[24 * 32 + 32] __attribute__((aligned(16)));
+    struct h264_dbk_mb dbk_mb;   /* a macroblock's edges */
+    struct h264_dbk_mb dbk_intra;   /* an intra one's */
+    /* whose thresholds they have (dbk_key in deblock.c), or DBK_NO_KEY */
+#define DBK_NO_KEY 0x7f7f7f7fu          /* no such QP */
+    uint32_t dbk_mb_key[3], dbk_intra_key[3];
     int32_t blk_off[24];         /* each 4x4 block's offset in its plane
                                     (luma raster, then Cb, Cr: mb.c) */
     struct h264_picture out;
@@ -489,10 +554,14 @@ int h264_finish_picture(struct h264_dec *d);
 int h264_decode_slice_data(struct h264_dec *d, struct h264_bits *b);
 
 /* cavlc.c: the residual of macroblock m (7.3.5.3), CAVLC, dequantised
- * into m->coef with m->coded and m->dconly; m->nz and m->nzc get the
- * blocks' TotalCoeff.  i16: an Intra_16x16 macroblock.  Returns 0, or -1
+ * by h264_idct4_add (m->coef), with m->coded and m->dconly; m->nz and m->nzc
+ * get the blocks' TotalCoeff.  i16: an Intra_16x16 macroblock.  Returns 0, or -1
  * on a bitstream error. */
 int h264_residual(struct h264_bits *b, struct h264_mb *m, int i16);
+void h264_dequant_tables(struct h264_mb *m);
+/* Intra_16x16's DC levels in m->dc scaled into m->coef, m->dc zero again;
+ * returns a bit for each that isn't 0 */
+int h264_luma_dc(struct h264_mb *m);
 
 /* mvpred.c */
 #define MVP_MEDIAN 0

@@ -81,10 +81,11 @@
 #define NP_STRIP_PAGE_OFF   0u
 #define NP_STRIP_BODY_SIZE  (NP_LCD_W * 220 * 2)                   /* 140,800 */
 
-/* Lyrics (frozen default 9.9): the UTF-8 text (cut at 8 KB, logged) and
+/* Lyrics (frozen default 9.9): the UTF-8 text (cut at 16 KB, logged:
+ * the times of a synchronised file take room too) and
  * the start offset of each wrapped line, after the page (Rev 3 fix B; was
  * after the row captures). */
-#define NP_LYRICS_MAX       8192
+#define NP_LYRICS_MAX       16384
 #define NP_LYRICS_LINES_MAX 512     /* uint16_t line starts */
 #define NP_STRIP_LYRICS_OFF \
     NP_ALIGN4(NP_STRIP_PAGE_OFF + NP_STRIP_BODY_SIZE)              /* 140,800 */
@@ -101,7 +102,7 @@
 #define NP_STRIP_VIZ_SIZE   2048
 #define NP_STRIP_END        (NP_STRIP_VIZ_OFF + NP_STRIP_VIZ_SIZE)
 #define NP_STRIP_LIMIT      180000  /* UI_STRIP_SIZE (anim.h) on this target */
-NP_STATIC_ASSERT(NP_STRIP_END <= NP_STRIP_LIMIT);                  /* 152,064 */
+NP_STATIC_ASSERT(NP_STRIP_END <= NP_STRIP_LIMIT);                  /* 160,256 */
 NP_STATIC_ASSERT(NP_STRIP_BODY_SIZE <= NP_STRIP_LYRICS_OFF);
 NP_STATIC_ASSERT(NP_STRIP_ROW_NEW_OFF + NP_STRIP_ROW_SIZE
                  <= NP_STRIP_LYRICS_OFF);
@@ -132,13 +133,13 @@ NP_STATIC_ASSERT(NP_STRIP_ROW_NEW_OFF + NP_STRIP_ROW_SIZE
 #define NP_BLK_GLYPHS_SIZE  2624    /* struct np_styles (2,578 B; asserted
                                        in nowplaying.c) */
 #define NP_BLK_TRACK_OFF    NP_ALIGN4(NP_BLK_GLYPHS_OFF + NP_BLK_GLYPHS_SIZE)
-#define NP_BLK_TRACK_SIZE   576     /* struct np_track (P6: + book, 528 B host) */
+#define NP_BLK_TRACK_SIZE   592     /* struct np_track (+ book, format) */
 #define NP_BLK_STATE_OFF    NP_ALIGN4(NP_BLK_TRACK_OFF + NP_BLK_TRACK_SIZE)
 #define NP_BLK_STATE_SIZE   256     /* struct np_state */
 #define NP_BAR_W            216     /* the longest bar (np_bar_span) */
 #define NP_BLK_TICKS_OFF    NP_ALIGN4(NP_BLK_STATE_OFF + NP_BLK_STATE_SIZE)
 #define NP_BLK_TICKS_SIZE   NP_ALIGN4((NP_BAR_W + 7) / 8)          /*     28 */
-#define NP_BLK_END          (NP_BLK_TICKS_OFF + NP_BLK_TICKS_SIZE)  /* 57,540 */
+#define NP_BLK_END          (NP_BLK_TICKS_OFF + NP_BLK_TICKS_SIZE)  /* 57,556 */
 /* + nowplaying.c's struct np_scr at NP_BLK_END rounded up to 8, asserted there
  * to end inside NP_BLK_SIZE (P11 geometry + glass-floor reflection:
  * 58,368 B, was 54,272; docs/hardware.md, orchestrator) */

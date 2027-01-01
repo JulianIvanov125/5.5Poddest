@@ -388,8 +388,9 @@ def main(argv):
  ****************************************************************************/
 #include "h264_int.h"
 
+#if !H264_VC2_CAVLC || H264_CAVLC_REF
 ''' % (total, total * 2, total * 2 + rb3 + rowbytes)
-    text = prokbox_header.convert(head + '\n'.join(out), '.c')[0]
+    text = prokbox_header.convert(head + '\n'.join(out) + '#endif\n', '.c')[0]
     path = os.path.join(HERE, 'vlc_tables.c')
     if '--check' in argv:
         old = open(path).read() if os.path.exists(path) else ''

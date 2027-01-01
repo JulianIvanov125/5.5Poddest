@@ -1,0 +1,41 @@
+# The third way to connect: the computer's sound card. Its screen takes the
+# wheel for the volume and stays; Menu asks anew; with the cable out nothing
+# has been handed over.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-usb-dac.script
+# needs: library usb-ident
+# timeout: 160
+# golden: skip
+# logbetween: d0 d1 usb dac on
+# logbetween: d0 d1 no usb enter
+# logbetween: d1 d2 vol step
+# logbetween: d1 d2 no usb dac off
+# logbetween: d2 d3 usb dac off
+# logbetween: d2 d3 usb ask
+# logbetween: d3 d4 no usb enter
+
+wait 4000
+wait_db 45000
+ab_mark d0
+usb_connect
+wait 1000
+wheel +1 20
+wait 300
+wheel +1 20
+wait 400
+shot row
+key SELECT 50
+wait 1500
+shot dac
+ab_mark d1
+wheel +4 60
+wait 12000
+shot volume
+ab_mark d2
+key MENU 50
+wait 1500
+shot again
+ab_mark d3
+usb_disconnect
+wait 2500
+shot after
+ab_mark d4

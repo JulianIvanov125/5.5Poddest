@@ -1,0 +1,59 @@
+# Cover Flow, the row before the last of Music: turned with the wheel, a
+# cover turned over to its songs and back, and a song of it played.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-coverflow.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: cflow albums=
+# log: cflow turn state=1
+
+wait 1000
+bcm_drift off
+wait_db 30000
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+wheel +40 20
+wait 400
+wheel -2 200
+wait 800
+shot a_music
+key SELECT          # Cover Flow
+wait 4000
+shot b_open
+wheel +1
+wait 120
+shot c_moving
+wait 1500
+shot d_next
+wheel +12 40
+wait 150
+shot e_spin
+wait 2500
+shot f_far
+key SELECT
+wait 120
+shot g_turn
+wait 1200
+shot h_songs
+wheel +2 200
+wait 600
+shot i_song
+key MENU
+wait 1200
+shot j_back
+key SELECT
+wait 1200
+key SELECT
+wait 2500
+shot k_playing
+key MENU
+wait 1500
+shot l_return
+key MENU
+wait 1200
+key MENU
+wait 1200
+shot m_music
+quit

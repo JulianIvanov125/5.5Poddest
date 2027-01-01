@@ -177,6 +177,11 @@ ipodui/screens/stub.c
 ipodui/qscroll.c
 ipodui/screens/browse.c
 ipodui/screens/audiobooks.c
+ipodui/screens/mixes.c
+ipodui/screens/smart.c
+ipodui/screens/historylist.c
+ipodui/screens/coverflow.c
+ipodui/cflow_draw.c
 ipodui/screens/playlists.c
 ipodui/artkey.c
 ipodui/artfmt.c
@@ -261,6 +266,7 @@ ipodui/sleep.c
 ipodui/clockpol_core.c
 ipodui/clockpol.c
 #endif
+ipodui/eqfile_core.c            /* EQ files, the 10 Bands EQ */
 ipodui/eqlab_core.c             /* the EQ model: level plan, slots (#203, #82) */
 ipodui/eqtable_core.c           /* preset tables per rate family (#352) */
 #ifdef HAVE_IPOD_UI_DEVMODE
@@ -332,6 +338,9 @@ ipodui/ab_store_core.c
 ipodui/ab_book.c
 ipodui/ab_store.c
 ipodui/ab_speed.c
+ipodui/night.c
+ipodui/sleepend.c
+ipodui/history.c
 /* P11 (docs/phase11-brief.md section 4): owners append their files here */
 ipodui/screens/setwidgets.c
 ipodui/menucfg.c
@@ -376,6 +385,7 @@ ipodui/screens/datetime.c
 ipodui/screens/brightness.c
 ipodui/screens/eq.c
 ipodui/screens/eqedit.c
+ipodui/screens/eqten.c
 ipodui/eq_hw_presets.c
 ipodui/volcurve.c
 ipodui/sc_hw.c

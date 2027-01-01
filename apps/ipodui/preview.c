@@ -181,6 +181,7 @@ static struct {
                                            found none (not again) */
     unsigned char bank_seen[PV_BANK_SETS]; /* covers shown since the read
                                            (bit j: bank entry j) */
+    bool lent, lent2;               /* the slots hold Cover Flow's */
     int  scratch;                   /* panel scratch handle, 0 = none */
     int  count;                     /* the set's panel count, last read */
     signed char set;                /* panel set of the slot's cover, -1 */
@@ -586,6 +587,7 @@ static bool slot_read(int set, int i)
 
     ui_anim_idle();                 /* never boosted across I/O */
     pv.seq = artcache_panel_seq();  /* before: a change meanwhile shows */
+    pv.lent = false;
     core_pin(pv.slot);
 #ifdef HAVE_BCMFW_VIDEO
     {
@@ -612,6 +614,40 @@ static bool slot_read(int set, int i)
     pv.cover = i;
     pv.cover_key = key;
     return true;
+}
+
+_Static_assert(UI_PANEL_SLOT_SIZE == SLOT_SIZE, "the slot lent");
+
+void *ui_panel_lend(int i, bool *kept)
+{
+    int h = i ? pv.slot2 : pv.slot;
+
+    /* the first slot is asked for first */
+    if (i == 0)
+    {
+        *kept = pv.lent;
+        if (!pv.lent)
+        {
+            pv.cover = pv.cover2 = -1;
+            pv.set = pv.set2 = -1;
+            pv.lent2 = false;
+        }
+        pv.lent = true;
+    }
+    else
+    {
+        *kept = pv.lent2;
+        pv.lent2 = true;
+    }
+    if (h <= 0)
+        return NULL;
+    core_pin(h);
+    return core_get_data(h);
+}
+
+void ui_panel_lend_end(int i)
+{
+    core_unpin(i ? pv.slot2 : pv.slot);
 }
 
 /* The set's keys, in pv.count too. Only when storage may be read (the
@@ -2295,6 +2331,7 @@ static int drift_tick(long phase, long now)
                 core_unpin(pv.slot);
                 pv.seq = pv.next_seq;   /* as of the prefetch's read */
                 pv.set = pv.next_set;
+                pv.lent = false;
                 pv.cover = -1;      /* its index in this set: unknown */
                 pv.cover_key = pv.next_key;
 #ifdef HAVE_BCMFW_VIDEO

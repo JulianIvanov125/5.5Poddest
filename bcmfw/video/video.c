@@ -95,15 +95,87 @@ static uint32_t dump_pic;       /* HP_OPEN_DUMP */
 static uint32_t first_done, first_fp[7];
 static uint32_t selftest_done;  /* HP_OPEN_SELFTEST ran since the start */
 
+/* wrap, back: a plane's in the ring (struct h264_picture), 0: whole */
 static uint32_t fnv_rows(const uint8_t *p, uint32_t stride, uint32_t w,
-                         uint32_t h)
+                         uint32_t h, uint32_t wrap, uint32_t back)
 {
     uint32_t hsh = 0x811C9DC5u, x, y;
 
     for (y = 0; y < h; y++, p += stride)
+    {
+        if (wrap && y == wrap)
+            p -= back * stride;
         for (x = 0; x < w; x++)
             hsh = (hsh ^ p[x]) * 0x01000193u;
+    }
     return hsh;
+}
+
+/* ---- copies by DMA channel 7 (HP_OPEN_SRAM_WORK, HP_OPEN_STAGE) ------- */
+
+/* Apple's dma_memcpy words, proven on silicon up to 16 KB a block (PW8).
+ * One copy at a time, whole 32 bytes, both ends aligned, one end in SRAM.
+ * After RockWheel's show.c */
+#define DMA7            (0x10000800 + 7 * 0x80)
+#define DMA7_BLOCK      16384
+#define DMA7_DONE       0x4000
+#define DMA7_LIMIT_US   20000   /* a block takes 0.11 ms */
+
+static uint32_t dma_cb[8] __attribute__((aligned(32)));
+static uint32_t dma_from;
+static int dma_on;
+static int stage_on;            /* HP_OPEN_STAGE */
+
+/* A block that never ends is copied by the core */
+static int dma_busy(void)
+{
+    if (!dma_on)
+        return 0;
+    if (!(REG(DMA7 + 0x04) & DMA7_DONE))
+    {
+        if (REG(TIMER_CLO) - dma_from < DMA7_LIMIT_US)
+            return 1;
+        REG(DMA7) = 0;
+        memcpy((void *)dma_cb[2], (const void *)dma_cb[1], 32 * dma_cb[3]);
+    }
+    dma_on = 0;
+    return 0;
+}
+
+static int dma_start(void *dst, const void *src, size_t n)
+{
+    if (dma_busy())
+        return 0;
+    dma_cb[0] = 0;
+    dma_cb[1] = (uint32_t)src;
+    dma_cb[2] = (uint32_t)dst;
+    dma_cb[3] = n / 32;
+    dma_cb[4] = 0x01025151;
+    dma_cb[5] = dma_cb[6] = dma_cb[7] = 0;
+    dma_on = 1;
+    dma_from = REG(TIMER_CLO);
+    REG(DMA7) = 0x0000E802;
+    REG(DMA7 + 0x04) = 0xFFFFFFFF;
+    REG(DMA7 + 0x58) = (uint32_t)dma_cb;
+    return 1;
+}
+
+/* A packet to its place in SRAM.  The ring asks for the channel only while a
+ * picture is decoded, and has it back by then */
+static void stage_copy(uint8_t *d, const uint8_t *s, uint32_t n)
+{
+    while (n)
+    {
+        uint32_t k = n > DMA7_BLOCK ? DMA7_BLOCK : n;
+
+        while (!dma_start(d, s, k))
+            ;
+        s += k;
+        d += k;
+        n -= k;
+    }
+    while (dma_busy())
+        ;
 }
 
 static void guard_open(uint32_t flags)
@@ -371,6 +443,9 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
      * when they don't, or always for a diagnostic OPEN */
     dec = h264_open((void *)VIDEO_ARENA, VIDEO_ARENA_SIZE);
     h264_frames_arena_first(dec, !(flags & HP_OPEN_SDRAM_DPB));
+    h264_set_ring(dec, !!(flags & HP_OPEN_SRAM_WORK), (void *)VIDEO_RING_U,
+                  VIDEO_RING_U_SIZE, dma_start, dma_busy);
+    stage_on = !!(flags & HP_OPEN_STAGE);
     if (!dec || h264_set_frames(dec, (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
                                 VIDEO_DPB_SIZE))
     {
@@ -383,13 +458,18 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
     memset(&st, 0, sizeof(st));
     q_rd = q_wr = 0;
     mode = m;
+#if BCMFW_VIDEO_REF
     /* the kernels: vectors, or scalar C per family (dev14's A/B) */
     h264_vpu_off = (flags & HP_OPEN_C_MASK & ~HP_OPEN_C_DISP)
                  >> HP_OPEN_C_SHIFT;
+#endif
     disp_use_c = !!(flags & HP_OPEN_C_DISP);
     dump_pic = !!(flags & HP_OPEN_DUMP);
+#if BCMFW_VIDEO_REF
     video_st_dumped = 0;
+#endif
     guard_open(flags);
+#if BCMFW_VIDEO_REF
     if ((flags & HP_OPEN_SELFTEST) && !selftest_done)
     {
         selftest_done = 1;
@@ -426,6 +506,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
         GUARD(16) = VIDEO_ST_MAGIC | fail;
         guard_check(VIDEO_GC_SELFTEST);
     }
+#endif
     gw = gh = 0;
     ovl_w = 0;
     ovl_shift = 0;
@@ -439,6 +520,8 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
 void video_close(void)
 {
     lcd_blit_wait();
+    if (dec)
+        h264_ring_drain(dec);
     dec = 0;
     q_rd = q_wr = 0;
     video_clock(0);
@@ -733,7 +816,7 @@ static void present(void)
 {
     const struct h264_picture *pic = h264_frame(dec);
     uint16_t *fb = (uint16_t *)VIDEO_FB;
-    uint32_t ys = pic->stride_y;
+    uint32_t ys = pic->stride_y, wrap = pic->wrap, back = pic->back;
 
     st.decoded++;
     st.concealed += pic->concealed;
@@ -747,11 +830,13 @@ static void present(void)
         uint8_t *d = (uint8_t *)(VIDEO_SDRAM + VIDEO_DUMP_PIC);
         uint32_t w = pic->width, h = pic->height, r;
 
-        for (r = 0; r < h; r++, d += w)
+        /* a picture small enough for the dump's place is never in the
+         * ring: its frames are in the arena */
+        for (r = 0; r < h && !wrap; r++, d += w)
             memcpy(d, pic->y + r * ys, w);
-        for (r = 0; r < h / 2; r++, d += w / 2)
+        for (r = 0; r < h / 2 && !wrap; r++, d += w / 2)
             memcpy(d, pic->u + r * (ys >> 1), w / 2);
-        for (r = 0; r < h / 2; r++, d += w / 2)
+        for (r = 0; r < h / 2 && !wrap; r++, d += w / 2)
             memcpy(d, pic->v + r * (ys >> 1), w / 2);
         GUARD(39) |= VIDEO_DUMP_MAGIC | 1;
     }
@@ -759,11 +844,12 @@ static void present(void)
     {
         uint32_t g = 3 * (st.decoded - 1);
 
-        first_fp[g] = fnv_rows(pic->y, ys, pic->width, pic->height);
+        first_fp[g] = fnv_rows(pic->y, ys, pic->width, pic->height, wrap,
+                               back);
         first_fp[g + 1] = fnv_rows(pic->u, ys >> 1, pic->width >> 1,
-                                   pic->height >> 1);
+                                   pic->height >> 1, wrap >> 1, back >> 1);
         first_fp[g + 2] = fnv_rows(pic->v, ys >> 1, pic->width >> 1,
-                                   pic->height >> 1);
+                                   pic->height >> 1, wrap >> 1, back >> 1);
         if (st.decoded == 2)
             first_done |= 2;
     }
@@ -788,14 +874,29 @@ static void present(void)
     lcd_blit_wait();             /* the previous picture is still going out */
     if (scale == 2)
         disp_scale2(fb, VIDEO_FB_PITCH, pic->y, pic->u, pic->v, ys, ow, oh,
-                    (uint8_t *)VIDEO_STRIP);
+                    (uint8_t *)VIDEO_STRIP, wrap, back);
     else
-        disp_convert(fb, VIDEO_FB_PITCH, pic->y + cy * ys + cx,
-                     pic->u + (cy >> 1) * (ys >> 1) + (cx >> 1),
-                     pic->v + (cy >> 1) * (ys >> 1) + (cx >> 1), ys, ow, oh);
+    {
+        /* in pieces where the ring goes on elsewhere: a piece may run into
+         * the rows that are in both places */
+        uint32_t r, n = wrap ? 16 : oh;
+
+        for (r = 0; r < oh; r += n)
+        {
+            uint32_t y = cy + r;
+            int32_t s = y - (wrap && y >= wrap ? back : 0);
+
+            disp_convert(fb + r * (VIDEO_FB_PITCH / 2), VIDEO_FB_PITCH,
+                         pic->y + s * (int32_t)ys + cx,
+                         pic->u + (s >> 1) * (int32_t)(ys >> 1) + (cx >> 1),
+                         pic->v + (s >> 1) * (int32_t)(ys >> 1) + (cx >> 1),
+                         ys, ow, oh - r < n ? oh - r : n);
+        }
+    }
     if (st.decoded == 1 && !(first_done & 4))
     {
-        first_fp[6] = fnv_rows((const uint8_t *)fb, VIDEO_FB_PITCH, 2 * ow, oh);
+        first_fp[6] = fnv_rows((const uint8_t *)fb, VIDEO_FB_PITCH, 2 * ow, oh,
+                               0, 0);
         first_done |= 4;
     }
     {
@@ -869,7 +970,23 @@ static void decode_packet(const struct packet *p)
     uint8_t *buf = (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF) + p->off;
     int len = p->len, pos = 0, nal, nal_len, next, r;
 
-    if (p->off + p->len > VIDEO_FIFO_SIZE)
+    if (stage_on && p->len <= VIDEO_STAGE_SIZE)
+    {
+        /* into SRAM first: the bit reader and the escapes' removal touch
+         * every byte, several times over, and SDRAM is uncached.  Whole
+         * 32-byte units (packets start 64-byte aligned in the FIFO) */
+        uint32_t first = p->off + p->len > VIDEO_FIFO_SIZE ?
+                         VIDEO_FIFO_SIZE - p->off : p->len;
+        uint8_t *stage = (uint8_t *)VIDEO_STAGE;
+
+        stage_copy(stage, buf, (first + 31) & ~31u);
+        if (first < p->len)
+            stage_copy(stage + first,
+                       (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF),
+                       (p->len - first + 31) & ~31u);
+        buf = stage;
+    }
+    else if (p->off + p->len > VIDEO_FIFO_SIZE)
     {
         /* the packet wraps the FIFO's end: decode a linear copy */
         uint32_t first = VIDEO_FIFO_SIZE - p->off;

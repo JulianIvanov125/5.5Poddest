@@ -31,7 +31,7 @@
  * to the button queue. Everything else runs on the UI thread, never
  * allocates, never splashes, never boosts.
  *
- * Static RAM: 4 + 4 + 4 + 1 + 1 + 4 (+ 8 in the sim) bytes here; the
+ * Static RAM: 4 + 4 + 4 + 1 + 1 + 4 + 5 (+ 8 in the sim) bytes here; the
  * library source's state is in lib_shuffle.c.
  *
  * Trace (UPDATE_TRACE: sim.log in the simulator, logf with LOGF_ENABLE,
@@ -54,6 +54,7 @@
  *                                 lib_shuffle.c then logs "shuf: mode"
  * Mode names: off, songs, albums. */
 
+#include <stdio.h>
 #include <string.h>
 #include "string-extra.h"
 #include "config.h"
@@ -73,6 +74,7 @@
 #include "appevents.h"
 #include "tagcache.h"
 #include "logf.h"
+#include "ipodui/night.h"
 #include "ipodui/anim.h"        /* UPDATE_TRACE */
 #include "ipodui/uilog.h"       /* ui_log (#278) */
 #include "ipodui/fe_be.h"       /* fe_settings_save() */
@@ -471,7 +473,64 @@ void np_pb_queue_pos(struct np_track *t)
     t->lib_songs = t->lib_pos > 0 ? lib_song_count() : 0;
 }
 
-enum np_snap np_pb_snapshot(struct np_track *t)
+/* ---- lyrics files ------------------------------------------------------- */
+
+/* Where the current track's .lrc file may be, in the order they are tried:
+ * beside the song under its name; then in /Lyrics, as "Artist - Title" and
+ * as "Title" (a computer's sync gives the songs names of its own). False:
+ * no such name for this track. Never yields. */
+#define LRC_DIR     "/Lyrics"
+#define LRC_PLACES  3
+static bool lrc_name(int k, char *path, size_t size)
+{
+    struct mp3entry *id3 = audio_current_track();
+    size_t len;
+
+    if (!id3 || !id3->path[0])
+        return false;
+    if (k == 0)
+    {
+        char *dot, *slash;
+
+        strlcpy(path, id3->path, size);
+        dot = strrchr(path, '.');
+        slash = strrchr(path, '/');
+        if (!dot || dot < slash)
+            return false;
+        len = dot - path;
+    }
+    else
+    {
+        const char *who = id3->artist ? id3->artist : id3->albumartist;
+
+        if (!id3->title || !*id3->title || (k == 1 && (!who || !*who)))
+            return false;
+        len = k == 1 ? snprintf(path, size, LRC_DIR "/%s - %s", who,
+                                id3->title)
+                     : snprintf(path, size, LRC_DIR "/%s", id3->title);
+        if (len >= size)
+            return false;
+        fix_path_part(path, sizeof(LRC_DIR), len - sizeof(LRC_DIR));
+    }
+    return strlcpy(path + len, ".lrc", size - len) < size - len;
+}
+
+/* The file's place for the current track, or -1; may yield */
+static int lrc_find(char *path, size_t size)
+{
+    int k;
+
+    for (k = 0; k < LRC_PLACES; k++)
+        if (lrc_name(k, path, size) && file_exists(path))
+            return k;
+    return -1;
+}
+
+/* Looked up once a track: the snapshot is taken again at every seq move */
+static uint32_t lrc_track;
+static bool lrc_there;
+
+static enum np_snap snapshot(struct np_track *t, bool lyrics)
 {
     uint32_t before = np_pb_seq(), track = pb_track;
     const struct audiobook_chapters *ab;
@@ -484,6 +543,15 @@ enum np_snap np_pb_snapshot(struct np_track *t)
         return NP_SNAP_BUSY;
     if (!(audio_status() & AUDIO_STATUS_PLAY))
         return NP_SNAP_NONE;
+    if (lyrics && (lrc_track != track || !track))
+    {
+        char path[MAX_PATH];
+
+        lrc_there = lrc_find(path, sizeof(path)) >= 0;  /* may yield */
+        if (np_pb_seq() != before || pb_track != track)
+            return NP_SNAP_BUSY;
+        lrc_track = track;
+    }
     id3 = audio_current_track();
     if (!id3 || !id3->path[0])
         return NP_SNAP_NONE;
@@ -499,10 +567,13 @@ enum np_snap np_pb_snapshot(struct np_track *t)
     copy_str(t->title, title);
     copy_str(t->artist, id3->artist ? id3->artist : id3->albumartist);
     t->is_audiobook = np_pb_is_book(id3, &t->is_podcast);
-    t->has_lyrics = metadata_has_lyrics(id3);
+    t->has_lyrics = lrc_there || metadata_has_lyrics(id3);
     t->stars = np_rating_from_tag(id3->rating);
     np_pb_queue_pos(t);
     t->length_ms = id3->length;
+    t->codec = id3->codectype;
+    t->kbps = MIN(id3->bitrate, 0xffff);
+    t->hz = id3->frequency;
     memset(&t->scrub, 0, sizeof(t->scrub));
     memset(&t->book, 0, sizeof(t->book));  /* P6: B fills it (book map) */
     t->scrub.length_ms = id3->length;
@@ -550,6 +621,16 @@ enum np_snap np_pb_snapshot(struct np_track *t)
                  (unsigned long)t->track_id, (unsigned long)t->seq,
                  t->length_ms, t->scrub.ch.count, (int)t->is_audiobook);
     return NP_SNAP_OK;
+}
+
+enum np_snap np_pb_snapshot(struct np_track *t)
+{
+    return snapshot(t, true);
+}
+
+enum np_snap np_pb_snapshot_ram(struct np_track *t)
+{
+    return snapshot(t, false);
 }
 
 int np_pb_book_entry(uint64_t *key)
@@ -717,6 +798,27 @@ int np_pb_read_lyrics(uint32_t seq, char *buf, size_t size, bool *truncated)
         *truncated = false;
     if (!size || seq_track_why(seq))
         return -1;
+    /* an .lrc file has the times of the lines: before the song's own text */
+    if (lrc_there && lrc_find(path, sizeof(path)) >= 0
+        && (fd = open(path, O_RDONLY)) >= 0)
+    {
+        n = read(fd, buf, size - 1);
+        if (truncated)
+            *truncated = n == (int)size - 1 && ffilesize(fd) > n;
+        close(fd);
+        if (seq_track_why(seq))
+        {
+            UPDATE_TRACE("np lyrics dropped (%s)", "track");
+            buf[0] = '\0';
+            return -1;
+        }
+        if (n > 0)
+        {
+            buf[n] = '\0';
+            return n;
+        }
+        buf[0] = '\0';
+    }
     id3 = audio_current_track();
     if (!id3 || !metadata_has_lyrics(id3))
         return -1;
@@ -832,7 +934,7 @@ bool np_pb_seek_book(uint32_t book_ms, uint32_t track_id)
  * Trace: "vol step=<n> db=<v> bar=<0..1024>". */
 void np_pb_volume_step(int clicks)
 {
-    int step, db, lim = global_settings.volume_limit;
+    int step, db, lim = ui_volume_limit();
 
     if (clicks == 0)
         return;
@@ -876,7 +978,8 @@ bool np_pb_set_rating(long tc_idx, int32_t bind, const char *path, int stars)
     long value = np_rating_to_tag(stars);
     bool ok = tc_idx > 0 && path
         && tagcache_ui_update_stats(path, tc_idx - 1, bind, 1, &tag, &value);
-    UPDATE_TRACE("np rating tc=%ld stars=%d %s", tc_idx, stars,
+    UPDATE_TRACE("np rating tc=%ld stars=%d%s %s", tc_idx, stars / 2,
+                 stars & 1 ? ".5" : "",
                  ok ? "ok" : (tc_idx > 0 ? "dropped" : "dropped (no-entry)"));
     return ok;
 }

@@ -32,7 +32,7 @@ art_wait 120000
 record 1000 10 tour       # main menu
 key SELECT                # Music
 record 800 10 tour
-wheel +8 300              # Search (the last Music row)
+wheel +7 300              # Search (Smart Mixes is the last row)
 record 600 10 tour
 key SELECT
 record 1200 10 tour       # the empty strip, A boxed
@@ -178,7 +178,7 @@ key MENU                  # nothing chosen
 record 900 10 tour
 
 # -- 8. Reset Settings prompt ----------------------------------------------
-wheel +8 200              # Reset Settings (the last row, 17)
+wheel +10 200             # Reset Settings (the last row, 19)
 record 600 10 tour
 key SELECT
 record 1500 10 tour       # Reset | Cancel, Cancel preselected

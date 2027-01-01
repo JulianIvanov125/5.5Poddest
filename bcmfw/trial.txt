@@ -1,0 +1,15 @@
+# Embedded VideoCore images on trial: NOT verified on a device.
+#
+# The lines have verified.txt's format, and mkdevtest.py and mkvideo.py read
+# them the same way: the boot path takes the image, and the player may run
+# the chip at 150 MHz with it.  What still guards a unit is the player's own
+# check (apps/video/vcheck.c): before the first video with an image it has
+# not seen, it plays a short test stream, compares every picture, and takes
+# the fastest clock that got all of them right, or none.
+#
+# A line moves to verified.txt, with the session and the log line, once the
+# bench's stages pass on a real unit; until then it says what is missing.
+#
+# name        fnv       state
+bcmvideo_jobs 13a64988  (merged, 218616 bytes): on trial, 2026-12-31: RockWheel's decoder; passed the simulator's rows only, no device session yet
+clock150      13a64988  bcmvideo_jobs (merged, 218616 bytes): on trial, 2026-12-31: RockWheel's decoder; passed the simulator's rows only, no device session yet

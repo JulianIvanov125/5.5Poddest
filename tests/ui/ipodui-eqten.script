@@ -1,0 +1,80 @@
+# The 10 Bands EQ (screens/eqten.c) and a file of /EQ (screens/eq.c): both in
+# Settings > EQ after the custom slots. A band is raised, compared and kept
+# over a reboot; then the file is chosen.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-eqten.script
+# needs: eq-file
+# golden: skip
+# timeout: 120
+# log: eqten saved 0 0 5 0 0 0 0 0 0 0
+# log: eqten at 32 7 64 14 160 19 250 14
+# log: eq file fd=1 bands=3 left out=0 precut=60
+# log: eq engine=sw preset=26 maxerr=0 precut=5
+# log: eq engine=sw preset=27 maxerr=0 precut=6
+
+rm_file /.rockbox/config.cfg
+rm_file /.rockbox/config.cfg.new
+rm_file /.rockbox/config.cfg.old
+reboot
+wait 5000
+battery 100
+wheel +3             # Settings
+wait 400
+key SELECT
+wait 1500
+wheel +9             # EQ
+wait 400
+key SELECT
+wait 1500
+wheel +40 40         # the last row: the file
+wait 400
+wheel -1             # 10 Bands
+wait 600
+shot list
+key SELECT
+wait 1500
+shot open
+wheel +2 60          # 125 Hz
+wait 300
+key SELECT
+wait 300
+wheel +5 60
+wait 500
+shot level
+key PLAY
+wait 500
+shot compare
+key PLAY
+wait 300
+key SELECT           # its frequency: 160 Hz
+wait 300
+wheel +2 60
+wait 500
+shot frequency
+key SELECT           # its width: Q 1.9
+wait 300
+wheel +5 60
+wait 500
+shot width
+key MENU
+wait 400
+key MENU
+wait 1000
+reboot
+wait 5000
+wheel +3
+wait 400
+key SELECT
+wait 1500
+wheel +9
+wait 800
+shot caption_ten
+key SELECT
+wait 1500
+shot kept
+wheel +1             # the file
+wait 2000
+shot file
+key SELECT
+wait 1500
+shot caption_file
+quit

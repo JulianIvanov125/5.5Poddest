@@ -62,6 +62,9 @@
 #include "ipodui/dbqueue_core.h"    /* #109: dbq_resume_refused() */
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
+#include "ipodui/night.h"
+#include "ipodui/sleepend.h"
+#include "ipodui/history.h"
 #include "ipodui/input.h"
 #include "ipodui/screen_stack.h"
 #include "ipodui/header.h"
@@ -97,6 +100,7 @@
 #include "usb_buf_alloc.h"       /* usb_buf_set_log() */
 #include "ipodui/usbbusy.h"
 #include "ipodui/updscreen.h"
+#include "ipodui/menucfg.h"
 #include "ipodui/notice.h"
 #include "ipodui/sysscreen.h"
 #include "ipodui/np_playback.h"
@@ -1627,6 +1631,7 @@ static void shell_main(void);
 void ipodui_main(void)
 {
     fe_be_init();                   /* the now record, the playback events */
+    history_init();                 /* the songs heard */
     ui_log_init();                  /* the log's idle flush (idempotent) */
     usb_buf_set_log(usb_buf_trace); /* before any USB configuration */
 #ifdef HAVE_PCM_WAIT_REPORT
@@ -1674,6 +1679,7 @@ void ipodui_main(void)
     powerlog_boot();                /* #10, devmode: a log left on resumes */
     /* P18 Q4 (18-1 review M1): the idle timer now asks the shell for a
      * soft sleep (input.c, sleep.c) instead of powering off */
+    ui_menucfg_boot();              /* rows newer than the stored menu */
     ui_sleep_soft_boot();           /* the developer switch, default Off */
     powermgmt_set_sleep_handler(true);
     batcal_boot();                  /* #70: a run's end, the learned table
@@ -1901,6 +1907,8 @@ static void shell_main(void)
 #endif
         lib_window_log();           /* 8b: a closed empty window, once */
         ui_theme_cjk_poll();        /* #235: the glyph tier after a commit */
+        ui_sleepend_poll();         /* Sleep Timer > End of Song */
+        ui_night_poll(false);       /* Night Mode's hours */
         np_hires_poll();            /* #278: hi-res held at full speed */
         ui_eq_rate_poll();          /* #352: the preset table's family */
         if (ui_unlit_active())
@@ -2023,6 +2031,9 @@ static void shell_main(void)
             timeout = min_wait(timeout, ipodui_devmode_ab_wait());
             /* cfgsafe: a changed setting's write (BE_PASS) */
             timeout = min_wait(timeout, (int)settings_save_wait());
+            timeout = min_wait(timeout, ui_sleepend_wait());
+            if (lit && global_settings.ipodui_night == UI_NIGHT_AUTO)
+                timeout = min_wait(timeout, 30 * HZ);
             if (lit)                /* the next title <-> clock swap */
                 timeout = min_wait(timeout, header_wake);
         }
@@ -2053,7 +2064,14 @@ static void shell_main(void)
             r = UI_HANDLED;
         else
 #endif
-        if (!ui_notice_up() && !battcell_question_up() && global_hold(&in))
+        if (in.key == UI_KEY_QUICK)
+        {
+            if (!ui_notice_up() && !battcell_question_up())
+                ui_quick_open(s);
+            r = UI_HANDLED;
+        }
+        else if (!ui_notice_up() && !battcell_question_up()
+                 && global_hold(&in))
             r = UI_HANDLED;
         else
             r = s->ops->input ? s->ops->input(s, &in) : UI_IGNORED;

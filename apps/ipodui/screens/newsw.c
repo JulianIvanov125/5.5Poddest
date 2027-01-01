@@ -36,7 +36,10 @@
  * cold path. (It was rolo_load(), which copied the image over a running
  * system and waited without bound for the second core: it froze on the
  * device, 2026-11-12.) Later does nothing, the new software starts at the
- * next restart. MENU is Later. */
+ * next restart. MENU is Later.
+ *
+ * Settings > Restart is the same prompt by the listener's own wish:
+ * Restart | Cancel, Cancel preselected. */
 
 #include "config.h"
 #include <stdbool.h>
@@ -55,6 +58,13 @@
 enum { SEG_RESTART, SEG_LATER, SEG_COUNT };
 static const short seg_lang[SEG_COUNT] = { LANG_IPODUI_NEWSW_RESTART,
                                            LANG_IPODUI_NEWSW_LATER };
+static const short ask_lang[SEG_COUNT] = { LANG_IPODUI_NEWSW_RESTART,
+                                           LANG_CANCEL_0 };
+
+static bool asked(const struct ui_screen *s)
+{
+    return s->ops == &ui_restart_screen;
+}
 
 static int seg(const struct ui_screen *s)
 {
@@ -63,7 +73,6 @@ static int seg(const struct ui_screen *s)
 
 static void newsw_restart(void)
 {
-    UPDATE_TRACE("bootfile changed choice=%s", "restart");
     /* on the disk before anything stops (input.c flushes the ring again
      * with the SYS_REBOOT's own lines) */
     ui_log("boot", "restart chosen");
@@ -79,15 +88,34 @@ static int newsw_enter(struct ui_screen *s, const void *arg)
     return 0;
 }
 
+static int restart_enter(struct ui_screen *s, const void *arg)
+{
+    (void)arg;
+    s->title = str(LANG_IPODUI_NEWSW_RESTART);
+    s->priv = (void *)(intptr_t)SEG_LATER;
+    return 0;
+}
+
+static void newsw_choice(const struct ui_screen *s, const char *choice)
+{
+    UPDATE_TRACE("%s choice=%s", asked(s) ? "restart" : "bootfile changed",
+                 choice);
+    (void)s; (void)choice;              /* trace only */
+}
+
 static void newsw_draw(struct ui_screen *s, unsigned dirty)
 {
+    const short *lang = asked(s) ? ask_lang : seg_lang;
+
     if (dirty & UI_DIRTY_BODY)
     {
-        ui_prompt_draw(LANG_IPODUI_NEWSW_HEADING, LANG_IPODUI_NEWSW_BODY);
-        ui_seg_draw(seg_lang, SEG_COUNT, seg(s), true);
+        ui_prompt_draw(LANG_IPODUI_NEWSW_HEADING,
+                       asked(s) ? LANG_IPODUI_RESTART_BODY
+                                : LANG_IPODUI_NEWSW_BODY);
+        ui_seg_draw(lang, SEG_COUNT, seg(s), true);
     }
     else if (dirty & UI_DIRTY_BAND)
-        ui_seg_draw(seg_lang, SEG_COUNT, seg(s), false);
+        ui_seg_draw(lang, SEG_COUNT, seg(s), false);
 }
 
 static enum ui_result newsw_input(struct ui_screen *s,
@@ -109,15 +137,14 @@ static enum ui_result newsw_input(struct ui_screen *s,
         case UI_KEY_SELECT:
             if (!in->release || in->long_press)
                 return UI_HANDLED;
+            newsw_choice(s, v == SEG_RESTART ? "restart" : "later");
             if (v == SEG_RESTART)
                 newsw_restart();
-            else
-                UPDATE_TRACE("bootfile changed choice=%s", "later");
             return UI_POP;          /* back here only if the restart failed */
         case UI_KEY_MENU:
             if (!in->release || in->long_press)
                 return UI_HANDLED;
-            UPDATE_TRACE("bootfile changed choice=%s", "later");
+            newsw_choice(s, "later");
             return UI_POP;
         default:
             return UI_IGNORED;
@@ -134,6 +161,16 @@ static enum ui_result newsw_input(struct ui_screen *s,
 const struct ui_screen_ops ui_newsw_screen = {
     .name    = "newsw",
     .enter   = newsw_enter,
+    .leave   = NULL,
+    .draw    = newsw_draw,
+    .input   = newsw_input,
+    .timeout = NULL,
+    .tick    = NULL,
+};
+
+const struct ui_screen_ops ui_restart_screen = {
+    .name    = "restart",
+    .enter   = restart_enter,
     .leave   = NULL,
     .draw    = newsw_draw,
     .input   = newsw_input,
