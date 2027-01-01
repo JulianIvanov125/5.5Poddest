@@ -212,6 +212,7 @@ static struct {
     bool np_deferred;               /* drawn plain: storage was asleep */
     const void *row;                /* the main menu's row (ui_panel_row()) */
     bool fresh;                     /* its slideshow owes another cover */
+    long fresh_at;                  /* ... once the wheel rested till then */
     bool fresh_read;                /* ... and drift_tick() may read it */
     bool np_sharp_wait;             /* np-sharp: the stand-in is up, its
                                        panel queued (artcache_npcover_queue()) */
@@ -1364,6 +1365,13 @@ static bool fresh_draw(int set)
         return false;
     if (!bank_rotate(set))
     {
+        if (TIME_BEFORE(current_tick, pv.fresh_at))
+        {
+            /* the wheel may go on: the cover in RAM now, the other one
+             * by ui_panel_tick()'s fade once it rested */
+            pv.fresh = true;
+            return false;
+        }
         if (!np_storage_ok())
             return false;
         ui_anim_idle();             /* never boosted across I/O */
@@ -2876,11 +2884,18 @@ void ui_panel_select(const struct ui_preview_ops *ops, const void *item_arg)
     pv.visible = true;
 }
 
+/* A cover is a read of 180 KB and an upload, with the wheel waiting: not
+ * while it turns */
+#define FRESH_REST  (HZ / 2)
+
 void ui_panel_row(const void *row)
 {
     /* scripted shots (a frozen phase) keep the cover they are at */
     if (row != pv.row)
+    {
         pv.fresh = row && !phase_frozen();
+        pv.fresh_at = current_tick + FRESH_REST;
+    }
     pv.row = row;
 }
 
@@ -3026,7 +3041,10 @@ int ui_panel_tick(void)
     {
         int dw;
         ui_anim_idle();             /* the drift never runs boosted */
-        if (pv.fresh && !pv.sched.pending)
+        if (pv.fresh && !pv.sched.pending && TIME_BEFORE(now, pv.fresh_at))
+            wake = MIN(wake == TIMEOUT_BLOCK ? INT_MAX : wake,
+                       pv.fresh_at - now);
+        else if (pv.fresh && !pv.sched.pending)
         {
             /* from one row of this slideshow to another: its next cycle
              * begins now, with the cross-fade every cycle has */

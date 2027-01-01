@@ -361,12 +361,16 @@ static bool frame_begin(int h, uint64_t key)
 #ifndef SIMULATOR
             unsigned long t0 = USEC_TIMER;
 #endif
-            int r = bcmjob_upload_handle(&dj.slot, h, DJ_BYTES, 0, DJ_BYTES);
+            int r;
+
+            cpu_boost(true);
+            r = bcmjob_upload_handle(&dj.slot, h, DJ_BYTES, 0, DJ_BYTES);
+            cpu_boost(false);
 
 #ifndef SIMULATOR
-            /* engine 2 for the 300 rows, ~16 ms at 11 MB/s with the
-             * core ~97 % free [silicon S37]: bus-bound, so no boost; the
-             * bench reads this line (L4) */
+            /* engine 2 for the 300 rows: 22 ms boosted, 59 ms not, with
+             * the shell waiting [silicon, a 5.5G's logs]; the bench reads
+             * this line (L4) */
             ui_log("panel", "drift upload us=%lu rc=%d",
                    (unsigned long)(USEC_TIMER - t0), r);
 #endif
