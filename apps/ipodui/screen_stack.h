@@ -287,6 +287,9 @@ void     ui_arena_reset(uint16_t mark); /* mark <= top, else logged and
 #define UI_ARENA_B_SMART        384     /* screens/smart.c, each of two */
 #define UI_ARENA_B_HISTORY      768     /* screens/historylist.c, each */
 #define UI_ARENA_B_COVERFLOW    640     /* screens/coverflow.c */
+#define UI_ARENA_B_PHOTOS       3200    /* screens/photos.c: the albums */
+#define UI_ARENA_B_PHGRID       192     /* ... its thumbnails */
+#define UI_ARENA_B_PHVIEW       32      /* ... a photo */
 #define UI_ARENA_B_BROWSE       512     /* screens/browse.c (U1) */
 #define UI_ARENA_B_BOOK_PAGE    320     /* screens/audiobooks.c (U1) */
 #define UI_ARENA_B_CHOICE       384     /* screens/settings.c choice (U2a) */

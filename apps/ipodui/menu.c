@@ -128,6 +128,11 @@ VIS_MM(search, UI_MM_SEARCH)
 #ifdef HAVE_BCMFW_VIDEO
 VIS_MM(videos, UI_MM_VIDEOS)
 #endif
+/* no row without a photo: the computer puts them there */
+static bool mm_vis_photos(void)
+{
+    return ui_mm_visible(UI_MM_PHOTOS) && ui_photos_any();
+}
 VIS_MM(podcasts, UI_MM_PODCASTS)
 VIS_MM(extras, UI_MM_EXTRAS)
 /* P12: the Extras the Main Menu checklist can add, each in its fixed slot
@@ -185,8 +190,8 @@ static struct ui_menu music_menu = {
 
 /* The Main Menu rows in the 7G's fixed slots (main-menu-custom-hold.jpg:
  * a checked item takes its own place, not the end of the list): the
- * canonical order of menucfg.h's bits. Photos is hidden (its bit is reserved);
- * Videos shows in a video build (Phase 14a). Settings is never
+ * canonical order of menucfg.h's bits. Photos shows once
+ * some were synced; Videos shows in a video build (Phase 14a). Settings is never
  * hidden. Now Playing is not a checklist item: it shows while there is a
  * queue. */
 static struct ui_menu_item main_items[] = {
@@ -207,6 +212,8 @@ static struct ui_menu_item main_items[] = {
     { NULL, &ui_videos_screen, NULL, mm_vis_videos, NULL,
       &ui_preview_videos, NULL },
 #endif
+    { NULL, &ui_photos_screen, NULL, mm_vis_photos, NULL,
+      &ui_preview_photos, NULL },
     { NULL, &ui_browse_screen, &ui_podcasts_arg, mm_vis_podcasts, NULL,
       &ui_preview_podcasts, NULL },
     { NULL, &ui_menu_screen, &ui_extras_menu, mm_vis_extras, NULL,
@@ -245,7 +252,7 @@ static const short main_lang[] = {
 #ifdef HAVE_BCMFW_VIDEO
     LANG_IPODUI_VIDEOS,
 #endif
-    LANG_IPODUI_PODCASTS, LANG_IPODUI_EXTRAS,
+    LANG_IPODUI_PHOTOS, LANG_IPODUI_PODCASTS, LANG_IPODUI_EXTRAS,
     LANG_IPODUI_X_ALARMS, LANG_IPODUI_X_CALENDARS, LANG_IPODUI_X_CLOCKS,
     LANG_IPODUI_X_CONTACTS, LANG_IPODUI_X_GAMES, LANG_IPODUI_X_NOTES,
     LANG_IPODUI_X_SCREEN_LOCK, LANG_IPODUI_X_STOPWATCH,

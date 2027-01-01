@@ -2638,3 +2638,4 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui shuffle lists` (in place of `shuffle albums`), `ipodui usb mode` | how lists start, an album in its order with Auto; what a computer's cable does (both RockWheel's ideas) | `HAVE_IPOD_UI` | No (shell) |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui podcast speed`, `ipodui song notes`; `ipodui audiobook speed` up to 2x | speed from Now Playing's hold menu; the comment as a page (RockWheel's ideas) | `HAVE_IPOD_UI` | No (shell) |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui tone` (0..2) | the Sepia, Amber and Black themes | `HAVE_IPOD_UI` | No (shell) |
+| `apps/SOURCES` | `photos.c`, `photodb_core.c` | the synced photos (RockWheel's idea; the record layouts as libgpod documents them) | `HAVE_IPOD_UI` | No (shell) |

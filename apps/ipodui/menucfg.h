@@ -51,7 +51,7 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
  * Compilations (off per G12 p.30, ⚠️ C4). */
 #define UI_MM_DEFAULT_BASE ((1u<<UI_MM_MUSIC)|(1u<<UI_MM_PODCASTS)|(1u<<UI_MM_EXTRAS)| \
                        (1u<<UI_MM_SETTINGS)|(1u<<UI_MM_SHUFFLE)| \
-                       (1u<<UI_MM_SHUFFLE_ALBUMS))
+                       (1u<<UI_MM_SHUFFLE_ALBUMS)|(1u<<UI_MM_PHOTOS))
 #define UI_MU_DEFAULT ((1u<<UI_MU_PLAYLISTS)|(1u<<UI_MU_ARTISTS)|(1u<<UI_MU_ALBUMS)| \
                        (1u<<UI_MU_SONGS)|(1u<<UI_MU_GENRES)|(1u<<UI_MU_COMPOSERS)| \
                        (1u<<UI_MU_AUDIOBOOKS)|(1u<<UI_MU_SEARCH)| \
@@ -60,7 +60,7 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 /* The rows offered (shipped screens only, ⚠️ C1; compile-time constants,
  * owner section 1.2): Main = MUSIC..COMPOSERS, then
  * AUDIOBOOKS, SEARCH, PODCASTS, EXTRAS, SETTINGS, SHUFFLE. Music =
- * PLAYLISTS..SEARCH, COVERFLOW. Genius, Videos, Photos and the Extras
+ * PLAYLISTS..SEARCH, COVERFLOW. Genius, Videos and the Extras
  * children keep their bits and are offered when their phase ships (the
  * Extras children: UI_MM_EXTRAS_LANDED). */
 #define UI_MM_OFFERED_BASE ((1u<<UI_MM_MUSIC)|(1u<<UI_MM_PLAYLISTS)|(1u<<UI_MM_ARTISTS)| \
@@ -69,7 +69,7 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
                        (1u<<UI_MM_SEARCH)|(1u<<UI_MM_PODCASTS)|(1u<<UI_MM_EXTRAS)| \
                        (1u<<UI_MM_SETTINGS)|(1u<<UI_MM_SHUFFLE)| \
                        (1u<<UI_MM_MIXES)|(1u<<UI_MM_COVERFLOW)| \
-                       (1u<<UI_MM_SHUFFLE_ALBUMS)| \
+                       (1u<<UI_MM_SHUFFLE_ALBUMS)|(1u<<UI_MM_PHOTOS)| \
                        UI_MM_EXTRAS_LANDED)
 /* P12: the Extras children that have shipped (wave 1, and Contacts in
  * wave 3; Calendars and Games follow); offered, off by default (stock) */
@@ -84,7 +84,8 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
  * release included, since basic video ships in the first 0.8.x
  * (docs/release-plan.md 1.3a). p19-bcm-release had hidden it outside the
  * simulator and the developer build, so the 0.7.0-alpha release build had
- * no Videos row. Photos stays hidden (its bit kept, not offered). */
+ * no Videos row. Photos (photos.c) is
+ * on by default too; its row shows once some were synced. */
 #ifdef HAVE_BCMFW_VIDEO
 #define UI_MM_DEFAULT (UI_MM_DEFAULT_BASE | (1u<<UI_MM_VIDEOS))
 #define UI_MM_OFFERED (UI_MM_OFFERED_BASE | (1u<<UI_MM_VIDEOS))
@@ -105,10 +106,11 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
  * they stayed hidden. They are switched on once: what is hidden after that
  * stays hidden. New rows that are on by default: a new number, and their
  * bits for the numbers below it. */
-#define UI_MENU_ROWS_NOW 2
+#define UI_MENU_ROWS_NOW 3
 #define UI_MU_ROWS_1  ((1u<<UI_MU_COVERFLOW)|(1u<<UI_MU_MIXES)| \
                        (1u<<UI_MU_HISTORY))
 #define UI_MM_ROWS_2  (1u<<UI_MM_SHUFFLE_ALBUMS)
+#define UI_MM_ROWS_3  (1u<<UI_MM_PHOTOS)
 void ui_menucfg_boot(void);              /* after the settings are loaded */
 
 bool ui_mm_visible(enum ui_mm_bit b);    /* setting & offered; SETTINGS always */

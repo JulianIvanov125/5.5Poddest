@@ -31583,3 +31583,54 @@
     ipodui: "Black"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_ALL_PHOTOS
+  desc: iPod UI shell, Photos: the album of all of them
+  user: core
+  <source>
+    *: none
+    ipodui: "All Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "All Photos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "All Photos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_PHOTOS
+  desc: iPod UI shell, Photos: nothing could be read
+  user: core
+  <source>
+    *: none
+    ipodui: "No Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "No Photos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "No Photos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_N_PHOTOS
+  desc: iPod UI shell, Photos: how many an album has (also 1)
+  user: core
+  <source>
+    *: none
+    ipodui: "Photos: %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Photos: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Photos: %d"
+  </voice>
+</phrase>

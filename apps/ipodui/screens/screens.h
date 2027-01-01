@@ -56,6 +56,11 @@ struct ui_screen;
 void ui_quick_open(const struct ui_screen *s);
 extern const struct ui_screen_ops ui_mixes_screen;  /* Smart Mixes */
 extern const struct ui_screen_ops ui_history_screen;    /* Listening History */
+/* Photos (photos.c): the albums, one's thumbnails, a photo */
+extern const struct ui_screen_ops ui_photos_screen;
+extern const struct ui_screen_ops ui_photogrid_screen;
+extern const struct ui_screen_ops ui_photo_screen;
+bool ui_photos_any(void);       /* some were synced */
 /* Smart playlists (smart.c); arg: the playlist's number + 1 as a pointer,
  * or NULL for a new one */
 extern const struct ui_screen_ops ui_smart_screen;

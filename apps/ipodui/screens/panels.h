@@ -40,6 +40,9 @@
 
 /* Main menu > Podcasts: podcast glyph + "N Podcasts" (LANG_*). arg NULL. */
 extern const struct ui_preview_ops ui_preview_podcasts;
+/* Main menu > Photos (photos.c): the first photo. arg NULL. Unlike the
+ * others here it reads storage, when it is awake. */
+extern const struct ui_preview_ops ui_preview_photos;
 /* Main menu > Extras: world map + clock + date (stub art in v1). arg
  * NULL. Animated: draw() returns ticks to the next minute. */
 extern const struct ui_preview_ops ui_preview_extras;

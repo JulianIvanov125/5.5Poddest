@@ -1,0 +1,59 @@
+# Photos: the main menu's row and panel, the albums, an album's thumbnails
+# (a row further, and back), a photo, the next one, a slide show, and the
+# thumbnails again at the photo seen last
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-photos.script
+# needs: library
+# needs: photos
+# golden: skip
+# timeout: 120
+# log: photos index photos=45
+# log: photo 33 of 45 ok=1
+# log: photo show=1
+# log: photo 34 of 45 ok=1
+# log: photo show=0
+wait 1000
+wait_db 30000
+battery 100
+wait 1500
+wheel +2 200
+wait 1500
+shot a_menu
+key SELECT
+wait 1500
+shot b_albums
+key MENU
+wait 1000
+wait 1500
+shot c_menu
+key SELECT
+wait 1200
+key SELECT
+wait 1200
+shot d_grid
+wheel +32 60
+wait 800
+shot e_grid
+key SELECT
+wait 1500
+shot f_photo
+key SELECT
+wait 1200
+shot g_show
+key SELECT
+wait 300
+key MENU
+wait 1200
+shot h_grid
+key MENU
+wait 1000
+wheel +1 200
+wait 400
+key SELECT
+wait 1200
+shot i_vacation
+key SELECT
+wait 1200
+wheel +2 300
+wait 800
+shot j_upright
+quit

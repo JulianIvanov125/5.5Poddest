@@ -30846,3 +30846,54 @@
     ipodui: "ブラック"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_ALL_PHOTOS
+  desc: iPod UI shell, Photos: the album of all of them
+  user: core
+  <source>
+    *: none
+    ipodui: "All Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "すべての写真"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "すべての写真"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_PHOTOS
+  desc: iPod UI shell, Photos: nothing could be read
+  user: core
+  <source>
+    *: none
+    ipodui: "No Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "写真なし"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "写真なし"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_N_PHOTOS
+  desc: iPod UI shell, Photos: how many an album has (also 1)
+  user: core
+  <source>
+    *: none
+    ipodui: "Photos: %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "写真: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "写真: %d"
+  </voice>
+</phrase>
