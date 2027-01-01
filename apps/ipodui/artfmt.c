@@ -734,6 +734,29 @@ int artpool_pick(struct artpool_idx *x, const struct artpanel_hdr *ph,
     return p.out;
 }
 
+bool artpanel_read_part(const char *path, uint32_t slot_bytes,
+                        const struct artpanel_ent *e, void *pix, size_t n,
+                        size_t from, size_t len, const volatile int *seq,
+                        int seq0)
+{
+    struct artpak_tag tag;
+    off_t off = artpanel_slot_offset(slot_bytes, e->slot) + from;
+    bool ok;
+    int fd = open(path, O_RDONLY);
+
+    if (fd < 0)
+        return false;
+    if (len > n - from)
+        len = n - from;
+    ok = lseek(fd, off, SEEK_SET) == off
+         && read(fd, (char *)pix + from, len) == (ssize_t)len;
+    if (ok && from + len == n)
+        ok = read(fd, &tag, sizeof(tag)) == (ssize_t)sizeof(tag)
+             && tag.magic == ARTPAK_TAG_MAGIC && tag.key == e->key;
+    close(fd);
+    return ok && *seq == seq0;
+}
+
 bool artpanel_read(const char *path, uint32_t slot_bytes,
                    const struct artpanel_ent *e, void *pix, size_t n,
                    const volatile int *seq, int seq0)

@@ -205,6 +205,9 @@ static struct {
     signed char df_k;               /* drift fade: steps done, 0 idle */
     long df_start;                  /* tick the drift fade began */
     long prefetch_failed;           /* cycle whose prefetch failed */
+    size_t part_done;               /* a prefetch in parts: read so far */
+    uint64_t part_key;              /* ... its cover */
+    signed char part_set;           /* ... and set */
     uint32_t np_track;              /* np_pb_track() the Now Playing
                                        row's cover was drawn for */
     uint64_t np_woke;               /* its key, read with storage asleep */
@@ -2234,6 +2237,54 @@ static void prefetch(int set, int nxt, long cycle)
     ui_strip_put();
 }
 
+/* The same a part a call on solid storage: whole, it holds the screen for
+ * 70 ms and more. True while there is more to read */
+static bool prefetch_part(int set, const uint64_t *keys, int n, int nxt,
+                          long cycle)
+{
+    fb_data *strip;
+    bool kept;
+    int cw = 0, at;
+
+    if (!ata_disk_isssd())
+    {
+        prefetch(set, nxt, cycle);
+        return false;
+    }
+    strip = claim(UI_STRIP_OWNER_DRIFT, &kept);
+    at = pv.part_done ? key_index(keys, n, pv.part_key) : -1;
+    if (!kept || at < 0 || pv.part_set != set
+        || pv.next_seq != artcache_panel_seq())
+    {
+        SET_TRACE(set, "read-prefetch");
+        pv.part_done = 0;
+        pv.part_set = set;
+        pv.next_seq = artcache_panel_seq();
+        pv.next = -1;
+        at = nxt;
+    }
+    if (!strip || artcache_panel_part(set, at, strip, UI_STRIP_SIZE,
+                                      &pv.part_done, &pv.part_key, &cw)
+                  != ARTCACHE_OK || pv.part_key == pv.cover_key)
+    {
+        pv.next = -1;
+        pv.prefetch_failed = cycle;
+        pv.part_done = 0;
+    }
+    else if (pv.part_done >= ARTCACHE_PANEL_BYTES)
+    {
+        pv.next = at;
+        pv.next_set = set;
+        pv.next_key = pv.part_key;
+#ifdef HAVE_BCMFW_VIDEO
+        pv.next_cw = cw;
+#endif
+        pv.part_done = 0;
+    }
+    ui_strip_put();
+    return pv.part_done != 0;
+}
+
 /* p19-battery: the last drift step the CPU drew and pushed itself (not
  * the BCM's jobs, not the still cover): the lit clock's stream signal */
 static long cpu_drift_tick;
@@ -2323,11 +2374,9 @@ static int drift_tick(long phase, long now)
     switch (act)
     {
         case NAV_DRIFT_PREFETCH:
-            if (pv.prefetch_failed != pos.cycle && nxt >= 0)
-            {
-                prefetch(set, nxt, pos.cycle);
+            if (pv.prefetch_failed != pos.cycle && nxt >= 0
+                && !prefetch_part(set, keys, n, nxt, pos.cycle))
                 break;
-            }
             /* tried this dwell already: just pan */
             if (NAV_DRIFT_SUB(&pos) == pv.shown_pan)
                 break;
@@ -2367,6 +2416,14 @@ static int drift_tick(long phase, long now)
             break;
 
         case NAV_DRIFT_FADE_DIRECT:
+            /* solid storage: into the strip first, a part a pass; the
+             * cover on screen stands still for that long */
+            if (nxt >= 0 && ata_disk_isssd() && !phase_frozen()
+                && pv.prefetch_failed != pos.cycle)
+            {
+                prefetch_part(set, keys, n, nxt, pos.cycle);
+                return 1;
+            }
             pv.next = -1;
             if (nxt >= 0)
                 SET_TRACE(set, "read-direct");
@@ -2412,6 +2469,8 @@ static int drift_hold_tick(long now)
         long cycle = pv.phase.ticks / NAV_DRIFT_CYCLE;
         int n, nxt;
 
+        if (covers_wait())
+            return HZ / 5;          /* (HOLD_CAP ends the hold) */
         pv.hold_prep = false;
         if (pv.cover >= 0 && pv.set == set && storage_ok()
             && !(pv.next >= 0 && pv.next_set == set
@@ -2420,8 +2479,12 @@ static int drift_hold_tick(long now)
         {
             n = set_keys(set, keys);
             nxt = drift_pick_next(keys, n, pv.cover, pv.cover_key);
-            if (nxt >= 0 && pv.prefetch_failed != cycle)
-                prefetch(set, nxt, cycle);
+            if (nxt >= 0 && pv.prefetch_failed != cycle
+                && prefetch_part(set, keys, n, nxt, cycle))
+            {
+                pv.hold_prep = true;
+                return 1;
+            }
         }
         now = current_tick;         /* the read took its time */
     }

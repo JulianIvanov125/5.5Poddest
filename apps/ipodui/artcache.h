@@ -230,6 +230,15 @@ int artcache_panel_seq(void);
 int artcache_panel_keys(int set, uint64_t *keys, int max);
 int artcache_panel_get(int set, int i, struct bitmap *bm, void *buf,
                        size_t size, uint64_t *key);
+/* One part of artcache_panel_get()'s read, for a screen that goes on
+ * meanwhile: the next ARTCACHE_PANEL_PART bytes after *done, which moves;
+ * all of it once *done is ARTCACHE_PANEL_BYTES or more. *key: 0 at the first
+ * part, then the cover's: ARTCACHE_ERR if the set has another one there by
+ * then, or it was rewritten meanwhile (start again with *done 0) */
+#define ARTCACHE_PANEL_BYTES (300 * 300 * 2)
+#define ARTCACHE_PANEL_PART  (32 * 1024)
+int artcache_panel_part(int set, int i, void *buf, size_t size,
+                        size_t *done, uint64_t *key, int *cw);
 /* #92: the drift's bank refresh. Up to n (<= ARTCACHE_PANEL_RUN_MAX)
  * covers of 'set' from its i0-th, in set order, wrapping, the cover keyed
  * 'skip' left out, into 'buf' (size >= n * ARTCACHE_PANEL_SLOT_BYTES) at

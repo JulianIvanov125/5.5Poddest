@@ -2381,6 +2381,45 @@ int artcache_panel_get(int set, int i, struct bitmap *bm, void *buf,
     return res;
 }
 
+int artcache_panel_part(int set, int i, void *buf, size_t size,
+                        size_t *done, uint64_t *key, int *cw)
+{
+    static int seq0;
+    struct artpanel_ent e, at;
+    const char *path;
+    size_t n = (size_t)panel.w * panel.h * sizeof(fb_data);
+    int k;
+
+    if (!rblk || !buf || size < n || i < 0)
+        return ARTCACHE_ERR;
+    panel_sync(rblk);
+    k = panel_entry(rblk, set, i);
+    if (k < 0)
+        return ARTCACHE_ERR;
+    e = rblk->ph.ent[k];
+    if (!*done)
+    {
+        *key = e.key;
+        seq0 = rblk->pseq;
+    }
+    else if (*key != e.key)
+        return ARTCACHE_ERR;
+    path = panel_file(rblk, &e, &at);
+    if (*done < n
+        && !artpanel_read_part(path, panel_slot_bytes, &at, buf, n, *done,
+                               ARTCACHE_PANEL_PART, &panel_seq, seq0))
+        return ARTCACHE_ERR;
+    *done += ARTCACHE_PANEL_PART;
+    if (*done >= n)
+        *done = MAX(n, (size_t)ARTCACHE_PANEL_BYTES);
+#ifdef HAVE_BCMFW_VIDEO
+    *cw = ARTPANEL_CW(&e);
+#else
+    *cw = 0;
+#endif
+    return ARTCACHE_OK;
+}
+
 /* The main menu's Now Playing row (np-art-quality): a window of 'key''s
  * 300 x 300 panel from wherever one is built though the shown set does
  * not name it: panels.pak's default set (behind a shown set, #100), else
