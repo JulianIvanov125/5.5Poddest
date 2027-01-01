@@ -216,6 +216,8 @@ void fe_be_stats_get(struct fe_be_stats *st);
 /* the ui thread, once per key or wheel event: the back end's input notes
  * (artcache_note_input(), clockpol_note_input()) by post, not by call */
 void fe_note_input(bool ui_competes);
+/* be_svc's side: no key and no turn of the wheel for so long */
+bool fe_input_rests(long ticks);
 
 /* uilog.c's COP ring got its first line: be_svc drains it (P19 S7) */
 void fe_be_log_kick(void);

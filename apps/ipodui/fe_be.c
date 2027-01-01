@@ -227,6 +227,7 @@ static uint32_t post_drops XCORE_BSS;
  * counts it taken BEFORE it runs the notes, so a note that finds one
  * waiting is covered by that one, and a note after the take posts again.
  * note_posted, note_comp: the ui thread's; note_taken: be_svc's. */
+static long input_at;                   /* be_svc's, or the one thread's */
 static uint32_t note_posted XCORE_BSS, note_taken XCORE_BSS;
 static uint32_t note_comp XCORE_BSS;    /* the latest "UI competes" */
 #endif
@@ -436,7 +437,8 @@ static intptr_t be_dispatch(uint32_t kind, uint32_t *args, unsigned n)
          * their old order; the ui thread waits, as it did */
         ui_log_service();           /* a due log rotation, disk spinning */
         powerlog_service();         /* #10, devmode: rotation, overflow */
-        history_service();          /* the songs heard, disk up */
+        if (fe_input_rests(2 * HZ))
+            history_service();      /* the songs heard, disk up */
         stall_service();            /* a card that did not answer */
         battlog_service();          /* P19 PW4: the battery session line */
         batcal_service();           /* #70: a run's fit, writes, disk up */
@@ -469,6 +471,7 @@ static intptr_t be_dispatch(uint32_t kind, uint32_t *args, unsigned n)
         /* taken first: a note the ui thread latches from here on posts
          * again (fe_note_input()) */
         note_taken++;
+        input_at = current_tick;
         artcache_note_input();      /* the art builder keeps off for 2 s */
         clockpol_note_input(note_comp != 0);
         return 0;
@@ -901,6 +904,11 @@ void fe_be_stats_get(struct fe_be_stats *st)
 #endif
 }
 
+bool fe_input_rests(long ticks)
+{
+    return !input_at || !TIME_BEFORE(current_tick, input_at + ticks);
+}
+
 void fe_note_input(bool ui_competes)
 {
 #ifdef HAVE_UI_THREAD_SPLIT
@@ -916,6 +924,7 @@ void fe_note_input(bool ui_competes)
         return;
     }
 #endif
+    input_at = current_tick;
     artcache_note_input();          /* the art builder keeps off for 2 s */
     clockpol_note_input(ui_competes);
 }
