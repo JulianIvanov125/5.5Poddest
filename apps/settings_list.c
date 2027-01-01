@@ -1391,8 +1391,12 @@ const struct settings_list settings[] = {
     INT_SETTING(0, ipodui_night_until, LANG_IPODUI_NIGHT_UNTIL, 7,
                 "ipodui night until", UNIT_INT, 0, 23, 1, NULL, NULL, NULL),
     /* Settings > Effects > Song Speed (ipodui/ab_speed.c) */
+    OFFON_SETTING(0, ipodui_np_speed, LANG_IPODUI_NP_SPEED, true,
+                  "ipodui speed page", NULL),
+    OFFON_SETTING(0, ipodui_history, LANG_IPODUI_HISTORY_KEEP, true,
+                  "ipodui history", NULL),
     INT_SETTING(0, ipodui_song_speed, LANG_IPODUI_SONG_SPEED, 100,
-                "ipodui song speed", UNIT_PERCENT, 50, 200, 5,
+                "ipodui song speed", UNIT_PERCENT, 50, 200, 1,
                 NULL, NULL, NULL),
     INT_SETTING(0, ipodui_ui_core, LANG_IPODUI_ABOUT, 0,
                 "ipodui ui core", UNIT_INT, 0, 3, 1,

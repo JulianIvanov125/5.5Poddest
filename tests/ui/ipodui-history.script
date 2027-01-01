@@ -18,6 +18,12 @@ wait 1500
 key SELECT          # Period: 2021
 wait 1000
 shot page
+wheel +1 300
+key SELECT          # Highlights
+wait 2500
+shot recap
+key MENU
+wait 800
 wheel +2 300
 key SELECT          # Top Artists
 wait 1500

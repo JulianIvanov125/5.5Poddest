@@ -809,6 +809,8 @@ struct user_settings
     bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */
     int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
     int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
+    bool ipodui_np_speed;       /* ... has its page in Now Playing */
+    bool ipodui_history;        /* Listening History notes the plays */
     int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */
     /* P19 19-9: where the shell runs from the next boot (hidden, set in

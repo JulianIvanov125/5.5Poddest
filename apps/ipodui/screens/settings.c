@@ -706,6 +706,12 @@ static void sp_set(int i)
     global_settings.ipodui_song_speed = sp_values[i];
     ab_speed_changed();                 /* at once to a playing song */
 }
+
+static void act_np_speed(void)
+{
+    global_settings.ipodui_np_speed = !global_settings.ipodui_np_speed;
+    changed();
+}
 #endif
 
 /* Backlight (stock values; no 15 s): seconds, -1 = Off, 0 = Always On */
@@ -1354,12 +1360,16 @@ static struct ui_menu_item fx_items[] = {
     ROW(&choice_screen, &c_sc, NULL, t_sc),
 #ifdef HAVE_PITCHCONTROL
     ROW(&choice_screen, &c_speed, NULL, t_speed),
+    VALUE(act_np_speed, t_speed),
 #endif
     ROW(&choice_screen, &c_wide, NULL, t_wide),
     ROW(&choice_screen, &c_tape, NULL, t_tape),
 };
 
 static char fx_value[48];
+#ifdef HAVE_PITCHCONTROL
+static char fx_speed[64];
+#endif
 
 static struct ui_menu fx_menu = {
     NULL, fx_items, ARRAYLEN(fx_items), true, false, fx_refresh
@@ -1375,6 +1385,10 @@ static void fx_refresh(void)
     fx_items[2].label = str(LANG_IPODUI_SOUND_CHECK);
 #ifdef HAVE_PITCHCONTROL
     fx_items[3].label = str(LANG_IPODUI_SONG_SPEED);
+    snprintf(fx_speed, sizeof(fx_speed), "%s%c%s", str(LANG_IPODUI_NP_SPEED),
+             UI_VALUE_SEP,
+             str(global_settings.ipodui_np_speed ? LANG_ON : LANG_OFF));
+    fx_items[4].label = fx_speed;
 #endif
     fx_items[ARRAYLEN(fx_items) - 2].label = str(LANG_IPODUI_WIDE);
     fx_items[ARRAYLEN(fx_items) - 1].label = str(LANG_IPODUI_TAPE);

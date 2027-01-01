@@ -103,6 +103,7 @@
 #define MP4_avc1 FOURCC('a', 'v', 'c', '1')
 #define MP4_avc3 FOURCC('a', 'v', 'c', '3')
 #define MP4_pcst FOURCC('p', 'c', 's', 't')
+#define MP4_rtng FOURCC('r', 't', 'n', 'g')
 #define MP4_stik FOURCC('s', 't', 'i', 'k')
 #define MP4_tves FOURCC('t', 'v', 'e', 's')
 #define MP4_tvsh FOURCC('t', 'v', 's', 'h')
@@ -593,6 +594,7 @@ static bool read_mp4_tags(int fd, struct mp3entry* id3,
 
         case MP4_stik:      /* 1-byte ints ... */
         case MP4_pcst:
+        case MP4_rtng:
         case MP4_tvsn:      /* ... and 4-byte ones */
         case MP4_tves:
             {
@@ -606,6 +608,8 @@ static bool read_mp4_tags(int fd, struct mp3entry* id3,
                     id3->stik = v <= 0xff ? v : 0;
                 else if (type == MP4_pcst)
                     id3->is_podcast = v != 0;
+                else if (type == MP4_rtng)
+                    id3->is_explicit = v == 1 || v == 4;    /* 2: clean */
                 else if (type == MP4_tvsn)
                     id3->tv_season = MIN(v, 0xffu);
                 else

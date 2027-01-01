@@ -1,0 +1,57 @@
+# Now Playing: the small E after the title of a song marked explicit (an M4A
+# with the rtng atom, an MP3 with ITUNESADVISORY whose title moves), and the
+# Song Speed page after Brightness; off in Settings > Effects, it goes.
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-np-speed-explicit.script
+# needs: library
+# golden: skip
+# add-file: tests/fixtures/explicit/marked.m4a Music/marked.m4a
+# add-file: tests/fixtures/explicit/long.mp3 Music/long.mp3
+# log: np mode bright -> speed
+# log: song speed=110
+# log: song speed=50
+wait 4000
+wait_db 45000
+key SELECT          # Music
+wait 800
+wheel +1 300
+key SELECT          # Artists
+wait 900
+shot a_artists
+expect_drawn AAA Explicit
+key SELECT          # its album, or songs
+wait 900
+key SELECT
+wait 900
+shot b_songs
+key SELECT
+wait_pos 800 20000
+shot c_first
+key SELECT          # Scrubber
+wait 400
+key SELECT          # Rating
+wait 400
+key SELECT          # Shuffle
+wait 400
+key SELECT          # Repeat
+wait 400
+key SELECT          # Brightness
+wait 400
+key SELECT          # Song Speed
+wait 700
+shot d_speed
+wheel +10 100
+wait 500
+shot e_110
+wheel -80 30        # no further than the end
+wait 500
+shot f_50
+wheel +50 30
+wait 300
+key SELECT          # changed: back to the bar
+wait 600
+key RIGHT           # the other one
+wait 2200
+shot g_other
+wait 1700
+shot h_moves
+quit

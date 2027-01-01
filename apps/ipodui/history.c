@@ -140,6 +140,8 @@ static void song_ended(unsigned short id, void *data)
     began = current_tick;
     if (!history_counts(heard, id3->length))
         return;
+    if (!global_settings.ipodui_history)
+        return;
     tm = get_time();
     if (!valid_time(tm) || tm->tm_year + 1900 < HISTORY_FIRST)
         return;

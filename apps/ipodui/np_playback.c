@@ -567,6 +567,7 @@ static enum np_snap snapshot(struct np_track *t, bool lyrics)
     copy_str(t->title, title);
     copy_str(t->artist, id3->artist ? id3->artist : id3->albumartist);
     t->is_audiobook = np_pb_is_book(id3, &t->is_podcast);
+    t->is_explicit = id3->is_explicit;
     t->has_lyrics = lrc_there || metadata_has_lyrics(id3);
     t->stars = np_rating_from_tag(id3->rating);
     np_pb_queue_pos(t);

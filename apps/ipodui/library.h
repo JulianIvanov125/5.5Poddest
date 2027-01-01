@@ -322,6 +322,7 @@ struct lib_played {
 struct lib_played_total {
     int  plays;
     long secs;
+    int  hour[24];                      /* the plays begun in each */
 };
 int  lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
                  int max, struct lib_played_total *tot);

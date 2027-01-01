@@ -30523,3 +30523,122 @@
     ipodui: "ホイールで選択"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_NP_SPEED
+  desc: iPod UI shell, the switch of the Song Speed page in Now Playing (Settings > Effects)
+  user: core
+  <source>
+    *: none
+    ipodui: "Speed Page"
+  </source>
+  <dest>
+    *: none
+    ipodui: "再生画面の速度"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再生画面の速度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_KEEP
+  desc: iPod UI shell, the switch of the Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Keep History"
+  </source>
+  <dest>
+    *: none
+    ipodui: "履歴を記録"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "履歴を記録"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP
+  desc: iPod UI shell, a year's highlights, on one screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Highlights"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ハイライト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ハイライト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_SONG
+  desc: iPod UI shell, the highlights: the song played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Song"
+  </source>
+  <dest>
+    *: none
+    ipodui: "曲"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "曲"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_ARTIST
+  desc: iPod UI shell, the highlights: the artist played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Artist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アーティスト"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アーティスト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_ALBUM
+  desc: iPod UI shell, the highlights: the album played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アルバム"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アルバム"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_HOUR
+  desc: iPod UI shell, the highlights: the hour with the most plays, 0..23
+  user: core
+  <source>
+    *: none
+    ipodui: "Most often at %d:00"
+  </source>
+  <dest>
+    *: none
+    ipodui: "いちばん聴く時刻 %d:00"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "いちばん聴く時刻 %d:00"
+  </voice>
+</phrase>

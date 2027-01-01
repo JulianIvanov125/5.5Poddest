@@ -7972,6 +7972,7 @@ static void tally_files(int h, int size, int year,
 
                 tot->plays++;
                 tot->secs += r[i].secs;
+                tot->hour[(r[i].when - r[i].secs) / 3600 % 24]++;
                 if (!t->plays)
                 {
                     if (used >= size / 4 * 3)
@@ -8087,7 +8088,7 @@ int lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
     struct tagcache_context *held = tagcache_context_acquire();
     int n;
 
-    *tot = (struct lib_played_total) { 0, 0 };
+    memset(tot, 0, sizeof(*tot));
     n = history_held(year, kind, row, max, tot);
     tagcache_context_release(held);
     UPDATE_TRACE("lib history year=%d kind=%d n=%d plays=%d", year, kind, n,

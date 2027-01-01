@@ -27,5 +27,5 @@
 #include <time.h>
 struct tm *get_time(void);
 #define valid_time(tm) ((tm)->tm_year > 100)
-extern struct user_settings { _Bool ipodui_lastfm; } global_settings;
+extern struct user_settings { _Bool ipodui_lastfm, ipodui_history; } global_settings;
 #endif

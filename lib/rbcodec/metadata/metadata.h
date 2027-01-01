@@ -419,6 +419,7 @@ struct mp3entry {
      * parser that knows nothing leaves NONE. The LAST member on purpose:
      * every other field keeps its offset (codecs and plugins reach the
      * entry through a pointer; nothing outside this tree sizes it). */
+    bool    is_explicit;    /* marked so: MP4 rtng, ITUNESADVISORY = 1 */
     uint8_t unplayable_reason;
 #endif
 };

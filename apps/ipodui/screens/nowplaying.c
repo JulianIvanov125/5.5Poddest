@@ -77,6 +77,7 @@
 #endif
 #include "ipodui/ab_book.h"
 #include "ipodui/np_layout.h"
+#include "ipodui/fe_be.h"           /* fe_settings_save() */
 #include "ipodui/viz.h"
 #include "ipodui/header.h"          /* UI_HEADER_NONE (#126 full screen) */
 #include "ipodui/preview.h"         /* ui_fb_settle() */
@@ -1182,7 +1183,8 @@ struct mq_spec
     int font;
     unsigned fg;
     int band_y, cap_top, cap;
-    int w;                      /* the text's width */
+    int w;                      /* the text's width, the E with it */
+    bool e;                     /* the E of an explicit song ends it */
     bool over;                  /* too wide: it may move */
 };
 
@@ -1190,6 +1192,7 @@ static void mq_spec_of(struct np_mem *m, int line, struct mq_spec *s)
 {
     struct np_scr *sc = m->sc;
 
+    s->e = false;
     if (line == MQL_ARTIST || line == MQL_ALBUM)
     {
         bool ar = line == MQL_ARTIST;
@@ -1213,6 +1216,34 @@ static void mq_spec_of(struct np_mem *m, int line, struct mq_spec *s)
     s->cap = CAP_UI;
     s->w = sc->title_w;
     s->over = s->w > MQ_WIN;
+    s->e = m->t->is_explicit;
+}
+
+/* The line's text at x, and behind it the E: a small box in the text's
+ * colour, its strokes in the ground's */
+#define E_W         10
+#define E_GAP       6
+static void mq_text(const struct mq_spec *s, struct viewport *vp, int x,
+                    int y)
+{
+    int top = s->cap_top - s->band_y, ex = x + s->w - E_W, i;
+    unsigned fg = vp->fg_pattern, bg = vp->bg_pattern;
+
+    lcd_putsxy(x, y, (const unsigned char *)s->text);
+    if (!s->e)
+        return;
+    lcd_set_foreground(C_DIM);
+    for (i = 0; i < CAP_UI; i++)
+    {
+        int in = i == 0 || i == CAP_UI - 1;
+
+        lcd_hline(ex + in, ex + E_W - 1 - in, top + i);
+    }
+    lcd_set_foreground(bg);
+    lcd_fillrect(ex + 3, top + 2, 1, CAP_UI - 4);
+    for (i = 0; i < 3; i++)
+        lcd_hline(ex + 3, ex + 6, top + 2 + i * (CAP_UI - 5) / 2);
+    lcd_set_foreground(fg);
 }
 
 static bool mq_over(struct np_mem *m, int line)
@@ -1263,10 +1294,11 @@ static void draw_line_plain(struct np_mem *m, int line)
     y = cell_y(s.font, s.cap_top, s.cap) - s.band_y;
     if (moving)
     {
-        lcd_putsxy(-m->sc->mq_x, y, (const unsigned char *)s.text);
-        lcd_putsxy(s.w + MQ_GAP - m->sc->mq_x, y,
-                   (const unsigned char *)s.text);
+        mq_text(&s, &vp, -m->sc->mq_x, y);
+        mq_text(&s, &vp, s.w + MQ_GAP - m->sc->mq_x, y);
     }
+    else if (s.e && s.w <= TXT_W)
+        mq_text(&s, &vp, 0, y);
     else
         put_fit(0, y, TXT_W, s.text, s.font);
     lcd_set_viewport(NULL);
@@ -1684,6 +1716,42 @@ static void draw_volume(struct np_mem *m, bool full)
     sc->vol_px = px;
 }
 
+#ifdef HAVE_PITCHCONTROL
+/* Song Speed: its name and the per cent, then the bar, whose middle is the
+ * song's own speed: 50 % at the left end, 200 % at the right */
+#define SPEED_CAP       200
+#define SPEED_BAR_Y     212
+static void draw_speed(struct np_mem *m)
+{
+    struct np_canvas cv = lcd_canvas();
+    int v = global_settings.ipodui_song_speed, font = font_bold12(), tw, px;
+    char pct[16], buf[64];
+    struct viewport vp;
+
+    px = v < 100 ? (v - 50) * VOL_W / 100 : v * VOL_W / 200;
+    snprintf(pct, sizeof(pct), str(LANG_IPODUI_PERCENT), v);
+    snprintf(buf, sizeof(buf), "%s: %s", str(LANG_IPODUI_SONG_SPEED), pct);
+    bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
+    font_getstringsize((const unsigned char *)buf, &tw, NULL, font);
+    text_vp(&vp, font, C_TITLE, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
+    lcd_set_viewport(&vp);
+    lcd_putsxy((LCD_WIDTH - tw) / 2,
+               cell_y(font, SPEED_CAP, CAP_SMALL) - NP_ROW_Y,
+               (const unsigned char *)buf);
+    lcd_set_viewport(NULL);
+    np_bar_cols(&cv, VOL_X, SPEED_BAR_Y, VOL_W, 0, VOL_W, px, NULL,
+                &m->sty->bar);
+}
+
+static void speed_step(int clicks)
+{
+    int v = global_settings.ipodui_song_speed + clicks;
+
+    global_settings.ipodui_song_speed = MIN(MAX(v, 50), 200);
+    ab_speed_changed();                 /* heard at once */
+}
+#endif
+
 /* One cell of the rating row: a glossy star with its flat reflection
  * (a pre-composed tile copy, i < n / 2), its left half if n is odd, or a
  * plain dot (no reflection) */
@@ -1902,6 +1970,11 @@ static void draw_row(struct np_mem *m)
     case NP_BRIGHT:
         draw_volume(m, true);
         break;
+#ifdef HAVE_PITCHCONTROL
+    case NP_SPEED:
+        draw_speed(m);
+        break;
+#endif
 #ifdef IPODUI_NP_INFO
     case NP_INFO:
         draw_info_row(m);
@@ -2439,7 +2512,8 @@ static void marquee_reset(struct np_mem *m)
     }
 #endif
 
-    sc->title_w = text_w(m->t->title, ui_theme->font_ui);
+    sc->title_w = text_w(m->t->title, ui_theme->font_ui)
+                  + (m->t->is_explicit ? E_GAP + E_W : 0);
     sc->artist_w = text_w(m->t->artist, font_bold12());
     sc->album_w = text_w(m->t->album, font_bold12());
     sc->mq_line = mq_pick(m, MQL_TITLE, true);
@@ -2473,11 +2547,11 @@ static void marquee_render(struct np_mem *m, fb_data *strip)
     /* past the cap the text is cut where the gap starts */
     vp.width = w;
     lcd_set_viewport(&vp);
-    lcd_putsxy(0, y, (const unsigned char *)s.text);
+    mq_text(&s, &vp, 0, y);
     vp.x = w + MQ_GAP;
     vp.width = MQ_WIN;
     lcd_set_viewport(&vp);
-    lcd_putsxy(-(vp.x - w - MQ_GAP), y, (const unsigned char *)s.text);
+    mq_text(&s, &vp, 0, y);
     lcd_set_viewport(NULL);
     boost(false);
     sc->mq_ok = true;
@@ -3110,6 +3184,12 @@ static void apply(struct np_mem *m, const struct np_result *r,
         ui_brightness_step(r->bright_clicks);
     if (r->bright_commit)
         ui_brightness_save();
+#ifdef HAVE_PITCHCONTROL
+    if (r->speed_clicks)
+        speed_step(r->speed_clicks);
+    if (r->speed_commit)
+        fe_settings_save();
+#endif
     if (r->seek)
     {
         if (!book_on(m))
@@ -3165,7 +3245,8 @@ static void np_feed(struct np_mem *m, const struct np_event *ev)
     {
         static const char * const names[] = {
             "normal", "scrubber", "rating", "shuffle", "lyrics",
-            "visualizer", "info", "repeat", "bright" };
+            "visualizer", "info", "repeat", "bright",
+            "speed" };
         /* "np mode <from> -> <to> ev=<np_event_type>" (#58: SELECT
          * after a change returns to Normal; tests/ui) */
         UPDATE_TRACE("np mode %s -> %s ev=%d", names[was], names[r.mode],
@@ -3277,6 +3358,9 @@ static bool track_sync(struct np_mem *m)
     else
     {
         m->st->rating_half = global_settings.ipodui_half_stars;
+#ifdef HAVE_PITCHCONTROL
+        np_set_speed(m->st, global_settings.ipodui_np_speed);
+#endif
         r = np_set_track(m->st, t->is_audiobook, t->has_lyrics, 0, 0,
                          scrub_ctx(m), current_tick);
         if (sc->have_track)

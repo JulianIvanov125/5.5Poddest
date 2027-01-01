@@ -31176,3 +31176,122 @@
     ipodui: "Am Rad drehen"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_NP_SPEED
+  desc: iPod UI shell, the switch of the Song Speed page in Now Playing (Settings > Effects)
+  user: core
+  <source>
+    *: none
+    ipodui: "Speed Page"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Tempo-Seite"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Tempo-Seite"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_KEEP
+  desc: iPod UI shell, the switch of the Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Keep History"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Verlauf führen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Verlauf führen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP
+  desc: iPod UI shell, a year's highlights, on one screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Highlights"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Highlights"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Highlights"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_SONG
+  desc: iPod UI shell, the highlights: the song played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Song"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Titel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Titel"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_ARTIST
+  desc: iPod UI shell, the highlights: the artist played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Artist"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Interpret"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Interpret"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_ALBUM
+  desc: iPod UI shell, the highlights: the album played most
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Album"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Album"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECAP_HOUR
+  desc: iPod UI shell, the highlights: the hour with the most plays, 0..23
+  user: core
+  <source>
+    *: none
+    ipodui: "Most often at %d:00"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Am häufigsten um %d:00"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Am häufigsten um %d:00"
+  </voice>
+</phrase>

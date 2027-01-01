@@ -155,6 +155,8 @@ int main(int c, char **v)
 
     now = 1800000000;                   /* January 2027 */
     history_init();
+    hear(3, 200000, 200000, 0);         /* Keep History off: not noted */
+    global_settings.ipodui_history = true;
     CHECK(lib_history(2027, 0, r, 50, &t) == 0 && t.plays == 0, "empty");
     hear(1, 200000, 200000, 0);
     hear(1, 150000, 200000, 0);
@@ -172,6 +174,7 @@ int main(int c, char **v)
     n = lib_history(2027, LIB_PLAYED_SONGS, r, 50, &t);
     CHECK(n == 5 && r[0].idx == 1 && r[0].plays == 2, "songs %d", n);
     CHECK(t.plays == 6 && t.secs == 1150, "total %d %ld", t.plays, t.secs);
+    CHECK(t.hour[8] == 6, "by hour %d", t.hour[8]);
     n = lib_history(2027, LIB_PLAYED_ARTISTS, r, 50, &t);
     CHECK(n == 2 && r[0].plays == 3 && r[1].plays == 3, "artists %d", n);
     n = lib_history(2027, LIB_PLAYED_ALBUMS, r, 50, &t);

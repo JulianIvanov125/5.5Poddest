@@ -13,7 +13,7 @@ Choose **Music** on the main menu. You will see these lists:
 - **Album Flow**: the covers of your albums side by side. Turn the wheel to go through them; press **Select** to turn a cover over and see its songs, then **Select** again to play one, or **Menu** to turn it back. It opens at the album that plays. Hold **Select** on a cover for its menu. If the row is missing after an update, tick it in **Settings > Music Menu**.
 - **Smart Mixes**: songs that have something in common, played shuffled. **Recently Added** has the 100 songs copied last, in a library of more than 200. **Forgotten Favourites** are songs you played three times or more, but not among your last 500 plays; **Never Played** are songs with no plays at all. **Most Played** has about 100 songs, the ones with the most plays. Then come your largest genres and decades. A mix needs at least 50 songs. For a mix of your own, hold **Select** on a song, or in Now Playing, and choose **Start Mix**: that song plays, then songs like it, by the same artist or of its genre and about its time.
   **New Smart Playlist**, the last row, makes a playlist of your own rules: a genre, a decade, a rating, how often and when the songs were played, how new they are, how many there may be and which are taken first. It is worked out again every time, so it follows your library. It is saved as you make it and sits at the top of Smart Mixes; open it to play, change or delete it. You can have eight.
-- **History**: what you listened to, by year. **Top Songs**, **Top Artists** and **Top Albums** are the 50 with the most plays, then come the number of songs and the hours. Press **Select** on **Period** for another year or **All Time**. A song counts once you have heard half of it, or 4 minutes, if it is at least 30 seconds long; podcasts, audiobooks and videos do not count. It starts with the first song played after the update, and needs the right date. **Last.fm Log** writes each song played to `.scrobbler.log` on the iPod's disk, for a program on a computer that sends such files to Last.fm.
+- **History**: what you listened to, by year. **Highlights** puts the year on one screen: songs and hours, the song, artist and album with the most plays, and the hours of the day when you listen. Turn off **Keep History** and nothing more is noted. **Top Songs**, **Top Artists** and **Top Albums** are the 50 with the most plays, then come the number of songs and the hours. Press **Select** on **Period** for another year or **All Time**. A song counts once you have heard half of it, or 4 minutes, if it is at least 30 seconds long; podcasts, audiobooks and videos do not count. It starts with the first song played after the update, and needs the right date. **Last.fm Log** writes each song played to `.scrobbler.log` on the iPod's disk, for a program on a computer that sends such files to Last.fm.
 - **Audiobooks** (see [Audiobooks](audiobooks.md))
 - **Search**
 
@@ -42,11 +42,14 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
   3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
   4. **Repeat.** Choose **Off**, **One**, **All** or **Album**.
   5. **Brightness** of the screen. Turn the wheel.
-  6. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
-  7. **Visualiser** (see below).
-  8. Back to normal.
+  6. **Song Speed**, from 50% to 200%; the middle of the bar is the song's own speed. To leave this page out, turn off **Settings › Effects › Speed Page**.
+  7. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
+  8. **Visualiser** (see below).
+  9. Back to normal.
 
   If you do nothing for a few seconds, it returns to the normal view by itself.
+
+A small **E** after the title marks a song its publisher calls explicit.
 
 ### Lyrics that follow the song
 
