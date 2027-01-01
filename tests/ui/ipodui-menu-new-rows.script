@@ -1,0 +1,28 @@
+# A Music menu stored before Album Flow, Smart Mixes and History were made
+# gets those rows once; one stored afterwards without them keeps them hidden.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-menu-new-rows.script
+# needs: library
+# golden: skip
+# timeout: 90
+# log: menu rows=1 music=0x1ffd
+wait 2000
+copy ../../tests/ui/fixtures/menu-before-flow.cfg /.rockbox/config.cfg
+reboot
+wait 3000
+wait_db 30000
+key SELECT          # Music
+wait 800
+wheel +40 20
+wait 800
+shot added          # Album Flow, Smart Mixes and History are the last rows
+copy ../../tests/ui/fixtures/menu-hidden-after.cfg /.rockbox/config.cfg
+reboot
+wait 3000
+wait_db 30000
+key SELECT
+wait 800
+wheel +40 20
+wait 800
+shot hidden         # Search is the last row
+rm_file /.rockbox/config.cfg
+quit

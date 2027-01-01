@@ -98,6 +98,15 @@ enum ui_mu_bit { UI_MU_COVERFLOW, UI_MU_GENIUS, UI_MU_PLAYLISTS, UI_MU_ARTISTS,
 #define UI_MM_MASK    ((1u<<UI_MM_BITS) - 1)        /* 0x7ffffff */
 #define UI_MU_MASK    ((1u<<UI_MU_BITS) - 1)        /* 0x1fff */
 
+/* A menu chosen before these rows were made was stored without them, and
+ * they stayed hidden. They are switched on once: what is hidden after that
+ * stays hidden. New rows that are on by default: a new number, and their
+ * bits for the numbers below it. */
+#define UI_MENU_ROWS_NOW 1
+#define UI_MU_ROWS_1  ((1u<<UI_MU_COVERFLOW)|(1u<<UI_MU_MIXES)| \
+                       (1u<<UI_MU_HISTORY))
+void ui_menucfg_boot(void);              /* after the settings are loaded */
+
 bool ui_mm_visible(enum ui_mm_bit b);    /* setting & offered; SETTINGS always */
 bool ui_mu_visible(enum ui_mu_bit b);
 

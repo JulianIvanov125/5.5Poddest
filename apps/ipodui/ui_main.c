@@ -100,6 +100,7 @@
 #include "usb_buf_alloc.h"       /* usb_buf_set_log() */
 #include "ipodui/usbbusy.h"
 #include "ipodui/updscreen.h"
+#include "ipodui/menucfg.h"
 #include "ipodui/notice.h"
 #include "ipodui/sysscreen.h"
 #include "ipodui/np_playback.h"
@@ -1678,6 +1679,7 @@ void ipodui_main(void)
     powerlog_boot();                /* #10, devmode: a log left on resumes */
     /* P18 Q4 (18-1 review M1): the idle timer now asks the shell for a
      * soft sleep (input.c, sleep.c) instead of powering off */
+    ui_menucfg_boot();              /* rows newer than the stored menu */
     ui_sleep_soft_boot();           /* the developer switch, default Off */
     powermgmt_set_sleep_handler(true);
     batcal_boot();                  /* #70: a run's end, the learned table

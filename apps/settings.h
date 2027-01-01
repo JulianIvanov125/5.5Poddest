@@ -745,6 +745,8 @@ struct user_settings
      * checklists: bit masks of enum ui_mm_bit / ui_mu_bit (menucfg.h) */
     int ipodui_main_menu;
     int ipodui_music_menu;
+    /* the newest rows a stored menu has been offered (UI_MENU_ROWS_NOW) */
+    int ipodui_menu_rows;
     /* Volume Limit combination: -1 none, else 0..9999 (vlimit.h) */
     int ipodui_vlimit_code;
     /* P12 Extras > Screen Lock (lock.h): its own combination, -1 none,
