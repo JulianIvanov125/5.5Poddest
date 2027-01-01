@@ -13415,6 +13415,34 @@ static void ui_itpl_run(void)
 }
 #endif
 
+#if defined(HAVE_IPOD_UI) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+#include "fat.h"
+/* The next-free hint a computer left at the start of the disk, moved past
+ * the used clusters before this thread's first write: in short steps, so
+ * neither that write nor a screen's read waits for the whole walk (26 s on
+ * a 512 GB unit).  Nothing to do, one read, when the hint is good. */
+static void tc_warm_free(void)
+{
+    unsigned long pos = 0, from = 0;
+    long t0 = current_tick;
+    int rc, n = 0;
+
+    while ((rc = fat_warm_free(IF_MV(0,) &pos, &from)) > 0
+           && !ui_commit_cancel && !tagcache_usb_quiescing)
+    {
+        if (++n % 8 == 0)
+            sleep(1);
+        else
+            yield();
+    }
+    if (n > 0)
+        ui_log("fat", "free hint from=0x%lx runs=%d ms=%ld rc=%d", from, n,
+               (current_tick - t0) * (1000 / HZ), rc);
+}
+#else
+#define tc_warm_free()  do { } while (0)
+#endif
+
 static void tagcache_thread(void)
 {
     struct queue_event ev;
@@ -13553,6 +13581,7 @@ static void tagcache_thread(void)
             ui_pathq = memset(core_get_data(ph), 0, sizeof(*ui_pathq));
     }
 #endif
+    tc_warm_free();
 #if defined(HAVE_IPOD_UI) && defined(UI_COMMIT)
     ui_itpl_run();
 #endif
@@ -13859,6 +13888,7 @@ static void tagcache_thread(void)
                        ev.data != 1, ui_usb_walk_owed);
                 ui_usb_walk_owed = false;
 #endif
+                tc_warm_free();
 #ifdef UI_COMMIT
                 ui_win_scan = current_tick;     /* lib window: scan */
 #endif

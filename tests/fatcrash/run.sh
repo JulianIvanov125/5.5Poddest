@@ -135,6 +135,24 @@ if [ -z "$FATCRASH_NO_CONTROLS" ] && git -C "$top" cat-file -e 9507ca6c6e 2>/dev
     echo "fsreplay negative control (9507ca6c6e fat.c panics) caught"
 fi
 
+# freescan: a next-free hint at the start of a long used stretch (what a
+# computer leaves) is passed in runs of sectors, not one by one under the
+# file system's lock. Control: without the runs the read counts must fail.
+cc $CFLAGS -I"$fs" -o "$out/freescan" "$here/freescan.c" "$fs/disk_cache.c" \
+   "$fs/linked_list.c"
+"$out/freescan" >"$out/freescan.txt" 2>&1 || {
+    echo "freescan FAILED"; cat "$out/freescan.txt"; exit 1; }
+echo "freescan $(head -1 "$out/freescan.txt")"
+if [ -z "$FATCRASH_NO_CONTROLS" ]; then
+    cc $CFLAGS -I"$fs" -DFAT_NO_RUN_SEARCH -o "$out/freescan_ctl" \
+       "$here/freescan.c" "$fs/disk_cache.c" "$fs/linked_list.c"
+    if "$out/freescan_ctl" >"$out/freescan_ctl.txt" 2>&1; then
+        echo "freescan negative control (sector by sector) passed: no teeth"
+        exit 1
+    fi
+    echo "freescan negative control caught: $(head -1 "$out/freescan_ctl.txt")"
+fi
+
 # p081-fatdb: dbgen's prepare never removes or truncates through a damaged
 # chain (apps/chaincheck.c, dbgen.c guard_directory()): a cut, a
 # chain past its size into another folder's file or the generation's own

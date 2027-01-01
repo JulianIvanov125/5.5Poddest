@@ -29,6 +29,7 @@
 #define letoh32(x) (x)
 #define htole16(x) (x)
 #define htole32(x) (x)
+#define STORAGE_ALIGN_ATTR
 #define MIN(a,b) ((a)<(b)?(a):(b))
 #define MAX(a,b) ((a)>(b)?(a):(b))
 #define ALIGN_DOWN(n,a) ((n)/(a)*(a))
