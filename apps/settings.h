@@ -732,9 +732,10 @@ struct user_settings
      * means the localised default "iPod". This unit's config.cfg sets
      * "device name: Sam's iPod" (owner, #38 Rev 6) */
     unsigned char ipodui_device_name[48];
-    /* Settings > Shuffle "Albums" (with playlist_shuffle on): the 7G's
-     * third value. Stored only until album shuffle lands (Phase 5) */
-    bool ipodui_shuffle_albums;
+    /* Settings > Shuffle: how the lists start (enum lib_lists in
+     * ipodui/lib_shuffle.h); playlist_shuffle is what plays now */
+    int ipodui_shuffle_lists;
+    int ipodui_usb_mode;        /* UI_USB_MODE_*: ipodui/usbscreen.h */
     /* Settings > Audiobooks speed (enum ab_speed: 0 Slower 0.75x, 1 Normal,
      * 2 Faster 1.25x); audiobooks only (P6 D14) */
     int ipodui_ab_speed;

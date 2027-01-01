@@ -87,7 +87,8 @@ static const short seg_lang[SEG_COUNT] = { LANG_IPODUI_RESET, LANG_CANCEL_0 };
 /* the settings the 7G's Settings tree shows, back to their defaults */
 static void *const reset_vars[] = {
     &global_settings.playlist_shuffle,
-    &global_settings.ipodui_shuffle_albums,
+    &global_settings.ipodui_shuffle_lists,
+    &global_settings.ipodui_usb_mode,
     &global_settings.repeat_mode,
     &global_settings.ipodui_main_menu,
     &global_settings.ipodui_music_menu,

@@ -1293,9 +1293,10 @@ static long usb_charge_run(void)
 /* the choice made: this long for the computer to take the disk */
 #define ASK_WAIT    (8 * HZ)
 
-static long usb_choose(void)
+static long usb_choose(bool first)
 {
     int sel = 0, drawn = -1, bar;       /* sync */
+    int mode = global_settings.ipodui_usb_mode;
     long given = 0, moved = current_tick - ASK_STEP, btn;
 
     if (!ui_shell_started() || usb_ask_left() < 0)
@@ -1303,6 +1304,28 @@ static long usb_choose(void)
     ui_fb_settle(0, 0, LCD_WIDTH, LCD_HEIGHT);
     backlight_on();
     UPDATE_TRACE("usb ask%s", "");
+    /* Settings > USB Mode: no question, unless the centre button is held
+     * while the cable goes in, or the charging screen asks anew */
+    if (first && mode != UI_USB_MODE_ASK && usb_ask_left() > 0
+        && !(button_status() & BUTTON_SELECT))
+    {
+        UPDATE_TRACE("usb mode %d", mode);
+        ui_log("usb", "mode %d", mode);
+        if (mode == UI_USB_MODE_CHARGE)
+        {
+            usb_ask_answer(USB_ASK_CHARGE);
+            return usb_charge_run();
+        }
+        if (mode == UI_USB_MODE_DAC)
+        {
+            audio_stop();
+            usb_ask_answer(USB_ASK_DAC);
+            return usb_dac_run();
+        }
+        sel = mode - UI_USB_MODE_SYNC;
+        usb_ask_answer(ask_how[sel]);
+        given = current_tick | 1;
+    }
     while (1)
     {
         long left = usb_ask_left();
@@ -1368,10 +1391,13 @@ static long usb_choose(void)
 long ui_usb_choose(void)
 {
     long btn;
+    bool first = true;
 
     do                          /* the charging screen may ask anew */
-        btn = usb_choose();
-    while (btn == SYS_USB_ASK);
+    {
+        btn = usb_choose(first);
+        first = false;
+    } while (btn == SYS_USB_ASK);
     return btn;
 }
 

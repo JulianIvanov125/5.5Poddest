@@ -207,6 +207,17 @@ enum np_shuffle lib_shuffle_mode(void);
  * not a library source, or not known. Any thread, RAM only. */
 int  lib_shuffle_entry(int after);
 int  lib_shuffle_set_mode(enum np_shuffle mode);
+
+/* Settings > Shuffle (global_settings.ipodui_shuffle_lists): how a list of
+ * music starts. Except Albums, RockWheel's idea: an album picked as one
+ * plays in its order, any other list shuffled. */
+enum lib_lists { LIB_LISTS_OFF, LIB_LISTS_SONGS, LIB_LISTS_ALBUMS,
+                 LIB_LISTS_EXCEPT, LIB_LISTS_NUM };
+enum np_shuffle lib_shuffle_lists(bool album);
+/* A queue started in 'mode'; random: its songs are shuffled already */
+void lib_shuffle_started(enum np_shuffle mode, bool random);
+/* The setting is another one: what plays follows it (not a book) */
+void lib_shuffle_lists_changed(void);
 /* Now Playing's counter: the playing entry's position in the lap of a
  * library source (lib_shuf_count_pos()), 'after' = entries queued after
  * it (playlist_amount() - playlist_get_display_index()); 0 for an

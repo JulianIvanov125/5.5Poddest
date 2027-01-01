@@ -31250,3 +31250,105 @@
     ipodui: "Meestal om %d:00"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle: songs shuffled, but an album in its order; inline value
+  user: core
+  <source>
+    *: none
+    ipodui: "Auto"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Auto"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Auto"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle, Except Albums: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Lists, Play Albums in Order"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Lijsten in willekeurige volgorde, albums op volgorde"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Lijsten in willekeurige volgorde, albums op volgorde"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE
+  desc: iPod UI shell, Settings: what connecting to a computer does; row and title
+  user: core
+  <source>
+    *: none
+    ipodui: "USB Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USB-modus"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USB-modus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_ASK
+  desc: iPod UI shell, Settings > USB Mode: ask every time
+  user: core
+  <source>
+    *: none
+    ipodui: "Ask"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Vragen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Vragen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_CHARGE
+  desc: iPod UI shell, Settings > USB Mode: no connection, charge only
+  user: core
+  <source>
+    *: none
+    ipodui: "Charge"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Opladen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Opladen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_USB_MODE
+  desc: iPod UI shell, Settings > USB Mode: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "When Connected to a Computer. Hold Select to Choose Another"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Bij verbinden. Houd Select vast om anders te kiezen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Bij verbinden. Houd Select vast om anders te kiezen"
+  </voice>
+</phrase>

@@ -74,6 +74,7 @@
 #include "ipodui/rowart.h"
 #include "tagcache.h"
 #include "crc32.h"
+#include "ipodui/lib_shuffle.h"
 
 #define PL_MAX      64          /* files listed */
 #define PL_BYTES    2048        /* their names */
@@ -204,12 +205,18 @@ void ui_pl_changed(void)
 
 bool ui_pl_play(const char *name)
 {
+    enum np_shuffle mode;
+
     if (playlist_create(is_synced(name) ? UI_PL_ITDIR : UI_PL_DIR, name) < 0 || playlist_amount() <= 0)
     {
         logf("ipodui: playlists: %s empty or unreadable", name);
         return false;
     }
+    mode = lib_shuffle_lists(false);
+    if (mode == NP_SHUFFLE_SONGS)
+        playlist_shuffle(current_tick, -1);
     playlist_start(0, 0, 0);
+    lib_shuffle_started(mode, mode == NP_SHUFFLE_SONGS);
     ui_show_wps();
     return true;
 }

@@ -1283,8 +1283,11 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, playlist_shuffle,
                   LANG_SHUFFLE, false, "shuffle", shuffle_playlist_callback),
 #ifdef HAVE_IPOD_UI
-    OFFON_SETTING(0, ipodui_shuffle_albums, LANG_IPODUI_ALBUMS, false,
-                  "shuffle albums", NULL),
+    INT_SETTING(0, ipodui_shuffle_lists, LANG_SHUFFLE, 0,
+                "ipodui shuffle lists", UNIT_INT, 0, 3, 1,
+                NULL, NULL, NULL),
+    INT_SETTING(0, ipodui_usb_mode, LANG_IPODUI_USB_MODE, 0,
+                "ipodui usb mode", UNIT_INT, 0, 4, 1, NULL, NULL, NULL),
     /* P6 D14: 0 Slower, 1 Normal, 2 Faster (enum ab_speed in ab_book.h) */
     INT_SETTING(0, ipodui_ab_speed, LANG_IPODUI_AUDIOBOOKS, 1,
                 "ipodui audiobook speed", UNIT_INT, 0, 2, 1,

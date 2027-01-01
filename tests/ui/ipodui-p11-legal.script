@@ -11,7 +11,7 @@ wheel +4             # Settings
 wait 400
 key SELECT
 wait 1500
-wheel +20            # Legal
+wheel +21            # Legal
 wait 400
 key SELECT
 wait 1500

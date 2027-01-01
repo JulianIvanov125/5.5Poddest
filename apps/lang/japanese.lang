@@ -30642,3 +30642,105 @@
     ipodui: "いちばん聴く時刻 %d:00"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle: songs shuffled, but an album in its order; inline value
+  user: core
+  <source>
+    *: none
+    ipodui: "Auto"
+  </source>
+  <dest>
+    *: none
+    ipodui: "自動"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "自動"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle, Except Albums: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Lists, Play Albums in Order"
+  </source>
+  <dest>
+    *: none
+    ipodui: "リストはシャッフル、アルバムは曲順に再生"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "リストはシャッフル、アルバムは曲順に再生"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE
+  desc: iPod UI shell, Settings: what connecting to a computer does; row and title
+  user: core
+  <source>
+    *: none
+    ipodui: "USB Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USBモード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USBモード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_ASK
+  desc: iPod UI shell, Settings > USB Mode: ask every time
+  user: core
+  <source>
+    *: none
+    ipodui: "Ask"
+  </source>
+  <dest>
+    *: none
+    ipodui: "確認する"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "確認する"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_CHARGE
+  desc: iPod UI shell, Settings > USB Mode: no connection, charge only
+  user: core
+  <source>
+    *: none
+    ipodui: "Charge"
+  </source>
+  <dest>
+    *: none
+    ipodui: "充電のみ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "充電のみ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_USB_MODE
+  desc: iPod UI shell, Settings > USB Mode: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "When Connected to a Computer. Hold Select to Choose Another"
+  </source>
+  <dest>
+    *: none
+    ipodui: "接続時の動作。Selectを押したまま接続すると選択できます"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "接続時の動作。Selectを押したまま接続すると選択できます"
+  </voice>
+</phrase>

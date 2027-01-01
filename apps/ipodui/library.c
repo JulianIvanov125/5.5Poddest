@@ -4565,6 +4565,8 @@ static int lib_play_held(int view, int idx, bool shuffle)
         if (r >= 0)
             start = r;
     }
+    else if (shuffle)
+        start = rand() % lib_count(child);
     rc = play_view(child, start, shuffle, elapsed, offset, NULL,
                        false);
     grp_book = rc == 0 && v_is_book;
@@ -4574,10 +4576,43 @@ static int lib_play_held(int view, int idx, bool shuffle)
     return rc;
 }
 
+/* How Settings > Shuffle has row idx's list start */
+static enum np_shuffle list_mode(int view, int idx)
+{
+    struct view *v = get_view(view);
+
+    if (!v || idx < 0 || idx >= v->count)
+        return NP_SHUFFLE_OFF;
+#ifdef LIB_P11
+    if (v->cat == LIB_OTG)
+        return lib_shuffle_lists(false);
+    if (v->cat == LIB_SEARCH)
+    {
+        unsigned kind = SRCH_ROW_KIND((uint32_t)v->rows[idx]);
+
+        return kind == SRCH_SONG || kind == SRCH_ARTIST || kind == SRCH_ALBUM
+               ? lib_shuffle_lists(kind == SRCH_ALBUM) : NP_SHUFFLE_OFF;
+    }
+#endif
+    if (v->cls != C_MUSIC)
+        return NP_SHUFFLE_OFF;
+    return lib_shuffle_lists(v->group == G_ALBUM
+                             || (v->group == G_NONE
+                                 && view_f[view - 1].album != LIB_ANY));
+}
+
 int lib_play(int view, int idx, bool shuffle)
 {
     struct tagcache_context *held = tagcache_context_acquire();
-    int result = lib_play_held(view, idx, shuffle);
+    enum np_shuffle mode = shuffle ? NP_SHUFFLE_OFF : list_mode(view, idx);
+    struct view *v = get_view(view);
+    bool otg = v && v->cat == LIB_OTG;
+    int result;
+
+    shuffle = shuffle || (mode == NP_SHUFFLE_SONGS && !otg);
+    result = lib_play_held(view, idx, shuffle);
+    if (result == 0)
+        lib_shuffle_started(mode, shuffle);
     tagcache_context_release(held);
     return result;
 }
@@ -7620,6 +7655,8 @@ static int search_play(int view, int idx, bool shuffle)
         h = build(LIB_SONGS, &f, &src);
         if (h <= 0)
             return -1;
+        if (shuffle)
+            start = rand() % lib_count(h);
     }
     else
         return -1;

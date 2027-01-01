@@ -31379,3 +31379,105 @@
     ipodui: "Most often at %d:00"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle: songs shuffled, but an album in its order; inline value
+  user: core
+  <source>
+    *: none
+    ipodui: "Auto"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Auto"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Auto"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SHUF_EXCEPT
+  desc: iPod UI shell, Settings > Shuffle, Except Albums: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Lists, Play Albums in Order"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Shuffle Lists, Play Albums in Order"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Shuffle Lists, Play Albums in Order"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE
+  desc: iPod UI shell, Settings: what connecting to a computer does; row and title
+  user: core
+  <source>
+    *: none
+    ipodui: "USB Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "USB Mode"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "USB Mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_ASK
+  desc: iPod UI shell, Settings > USB Mode: ask every time
+  user: core
+  <source>
+    *: none
+    ipodui: "Ask"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ask"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ask"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_USB_MODE_CHARGE
+  desc: iPod UI shell, Settings > USB Mode: no connection, charge only
+  user: core
+  <source>
+    *: none
+    ipodui: "Charge"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Charge"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Charge"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_USB_MODE
+  desc: iPod UI shell, Settings > USB Mode: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "When Connected to a Computer. Hold Select to Choose Another"
+  </source>
+  <dest>
+    *: none
+    ipodui: "When Connected to a Computer. Hold Select to Choose Another"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "When Connected to a Computer. Hold Select to Choose Another"
+  </voice>
+</phrase>

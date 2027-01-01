@@ -1,0 +1,50 @@
+# Settings > USB Mode: Disk hands the disk over without a question, Charge
+# only charges; Select held while the cable goes in asks.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-usb-mode.script
+# needs: library usb-ident
+# timeout: 120
+# golden: skip
+# logbetween: u0 u1 usb mode 2
+# logbetween: u0 u1 usb enter
+# logbetween: u1 u2 usb mode 4
+# logbetween: u1 u2 usb charge on
+# logbetween: u1 u2 no usb enter
+wait 3000
+wait_db 45000
+wheel +4 300
+wait 300
+key SELECT          # Settings
+wait 800
+wheel +19 100       # USB Mode
+wait 500
+shot a_row
+key SELECT
+wait 800
+wheel +2 300        # Disk
+key SELECT
+wait 800
+key MENU
+wait 800
+ab_mark u0
+usb_connect
+wait 2500
+shot b_disk
+usb_disconnect
+wait 5000
+ab_mark u1
+key SELECT          # Settings
+wait 800
+key SELECT
+wait 800
+wheel +2 300        # Charge
+key SELECT
+wait 800
+key MENU
+wait 800
+usb_connect
+wait 2500
+shot c_charge
+ab_mark u2
+usb_disconnect
+wait 4000
+quit
