@@ -1,0 +1,42 @@
+# Podcasts iTunes synced, whose files say nothing about it: Apple's own list
+# does (itdbname.h). First without the list (songs, as an older version had
+# them), then with it: they move to Podcasts, the song stays one.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-podcasts-synced.script
+# golden: skip
+# needs: library video
+
+wait 4000
+wait_db 45000
+mkdir /iPod_Control
+mkdir /iPod_Control/Music
+mkdir /iPod_Control/Music/F00
+copy ../../tests/fixtures/itdb/untagged.mp3 /iPod_Control/Music/F00/PODA.mp3
+copy ../../tests/fixtures/itdb/untagged.mp3 /iPod_Control/Music/F00/PODB.mp3
+copy ../../tests/fixtures/itdb/untagged.mp3 /iPod_Control/Music/F00/SONG.mp3
+update_db_wait_change 60000
+mkdir /iPod_Control/iTunes
+copy ../../tests/fixtures/itdb/podcasts.itdb /iPod_Control/iTunes/iTunesDB
+reboot
+wait 4000
+wait_db 45000
+wait 6000           # the boot scan moves them
+wheel +2 300        # Podcasts (after Music, Videos)
+wait 600
+key SELECT
+wait 1200
+shot a_shows
+expect_drawn Fixture Show
+key SELECT
+wait 1200
+shot b_episodes
+expect_drawn First Episode
+expect_drawn Second Episode
+key SELECT
+wait 2500
+shot c_playing
+audio_stop
+rm_file /iPod_Control/iTunes/iTunesDB
+rm_file /iPod_Control/Music/F00/PODA.mp3
+rm_file /iPod_Control/Music/F00/PODB.mp3
+rm_file /iPod_Control/Music/F00/SONG.mp3
+quit

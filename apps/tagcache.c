@@ -3812,7 +3812,8 @@ static bool ui_is_one_of(const char *s, const char *a, const char *b)
 
 /* The shell keeps audiobooks and podcasts apart from music and lists
  * compilations separately. Decided once here, while the file is open;
- * video is never a book, a podcast wins over an audiobook (chaptered
+ * video is never a book, what iTunes synced as a podcast is one (itdbname.h;
+ * its files often have no genre), a podcast wins over an audiobook (chaptered
  * podcast episodes), then the type, a book genre or an Audiobooks folder
  * makes a book (#146, rules in ipodui/bookclass.h). */
 static int32_t ui_classify(const struct mp3entry *id3, const char *path)
@@ -3822,7 +3823,8 @@ static int32_t ui_classify(const struct mp3entry *id3, const char *path)
     if (id3->is_video)
         return flag | TAGCACHE_UI_VIDEO;
 
-    switch (bookclass_of(id3->is_audiobook, id3->genre_string, path))
+    switch (itdb_is_podcast(path) ? BOOKCLASS_PODCAST
+            : bookclass_of(id3->is_audiobook, id3->genre_string, path))
     {
         case BOOKCLASS_PODCAST:
             flag |= TAGCACHE_UI_PODCAST;
@@ -4072,7 +4074,11 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
 #endif
             /* No changes to file. */
 #ifdef UI_COMMIT
-            if (ui_title_owed(path, &idx, ui_title, sizeof(ui_title)))
+            if (ui_title_owed(path, &idx, ui_title, sizeof(ui_title))
+                /* a podcast listed as music by an older version */
+                || (!(idx.flag & (TAGCACHE_UI_PODCAST
+                                  | TAGCACHE_UI_ANY_VIDEO))
+                    && itdb_is_podcast(path)))
             {
                 if (ui_probe)
                 {
@@ -4139,6 +4145,8 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
 
 #ifdef HAVE_IPOD_UI
 #ifdef HAVE_BCMFW_VIDEO
+    if (itdb_is_podcast(path))
+        id3.is_podcast = true;
     if (id3.is_video && id3.video_avc)
         entry.flag = ui_classify_video(&id3, path, ui_title, sizeof(ui_title));
     else

@@ -14,13 +14,13 @@ The player files a track under **Audiobooks** if any one of these is true:
 - its genre is a book genre, such as Audiobook, Audio Book, Books, Spoken Word, or the Dutch and German equivalents (for example Luisterboek or Hörbuch);
 - it sits in a folder called `Audiobooks` or `Audio Books`, at any depth (capital letters don't matter).
 
-Audio podcasts are kept apart, in **Podcasts**. If a file is both, Podcasts wins. A track in an Audiobooks folder is treated as a book even if it is really music, so keep music out of that folder.
+Audio podcasts are kept apart, in **Podcasts**. Episodes synced from the Podcasts app or iTunes go there by themselves; for a file you copy yourself, set its genre to Podcast or put it in a folder named Podcasts. If a file is both, Podcasts wins. A track in an Audiobooks folder is treated as a book even if it is really music, so keep music out of that folder.
 
 ## Listening
 
 1. Choose **Music**, then **Audiobooks**. (You can also add Audiobooks to the main menu in **Settings › Main Menu**.)
 2. The book you listened to most recently is at the top, so getting back to it never needs scrolling.
-3. Choose a book. Its page lists the chapters. Once you've listened to part of it, a **Resume** row appears at the top.
+3. Choose a book. Its page lists the chapters. Once you've listened to part of it, a **Resume** row appears at the top, with the time left.
 4. Choose **Resume** to carry on where you stopped, or choose a chapter to start there.
 
 ![Audiobook chapters](../images/audiobooks-audiobook-chapters.png)

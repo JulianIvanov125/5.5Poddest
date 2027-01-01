@@ -119,6 +119,23 @@ int main(int ac, char **av)
     T(itdb_pl_label("5%" ITDB_PL_EXT, b, sizeof b) && !strcmp(b, "5%"));
     T(itdb_pl_label("Band%3A Deep Cuts" ITDB_PL_EXT, cut, sizeof cut) && !strcmp(cut, "Band: D"));
     T(!itdb_pl_label("Focus.m3u8", b, sizeof b) && !itdb_pl_label(ITDB_PL_EXT, b, sizeof b));
+    /* song S101 synced as a podcast: known by its path, also read back */
+    T(!itdb_is_podcast(M "F01/S101.m4a"));
+    for (size_t i = 0, h = 0; i + 8 < len; i++)
+        if (!memcmp(db + i, "mhit", 4))
+            h = i;
+        else if (!memcmp(db + i, "S\0001\0000\0001\0", 8))
+        {
+            memcpy(x, db, len);
+            x[h + 0xd0] = 5;
+            break;
+        }
+    put(t, x, len, 1000001);
+    T(run(dir) == 7);
+    T(itdb_is_podcast(M "F01/S101.m4a") && itdb_is_podcast("/<HDD0>/ipod_control/music/f01/s101.m4a"));
+    T(!itdb_is_podcast(M "F02/S102.m4a") && !itdb_is_podcast("/Music/S101.m4a"));
+    put(t, db, len, 1000000);
+    T(run(dir) == 7 && !itdb_is_podcast(M "F01/S101.m4a"));
     /* the same database: nothing is read or written */
     no_mem = true;
     T(run(dir) == ITDB_PL_SAME);

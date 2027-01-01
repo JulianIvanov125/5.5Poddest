@@ -83,6 +83,10 @@ int itdb_ratings(struct itdb_rate_ops *o);
 /* One song's new stars into the file itdb_ratings() left. false: no such
  * song or file; the next itdb_ratings() has them */
 bool itdb_rate_one(const char *path, int stars);
+/* iTunes synced the file as a podcast: many have nothing in their own tags
+ * that says so. The list comes with itdb_playlists() (kept in its 'dir');
+ * RAM only, any thread. */
+bool itdb_is_podcast(const char *path);
 /* the name to show for such a file name; false: not one */
 bool itdb_pl_label(const char *file, char *buf, size_t size);
 #endif
