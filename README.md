@@ -1,122 +1,111 @@
-# 5.5Poddest
-
-Firmware for the **iPod Video 5.5G (and 5G)**: menus and a Now Playing screen that feel like the original's, almost every audio format, video, audiobooks, album covers everywhere, Cyrillic, and syncing from the Mac's Finder.
-
-**It is a fork of [ProkBox5g](https://github.com/prokbox/prokbox5g) by prokopto-dev**, which is itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see here are their work. Thank you! The first part of the changes below is offered back to ProkBox5g in [pull request 19](https://github.com/prokbox/prokbox5g/pull/19). For the original project, its releases and its guide, go [there](https://github.com/prokbox/prokbox5g).
-
-> 5.5Poddest is not Apple software. It is an independent fork, and Apple Inc. has not made, approved, endorsed or supported it in any way. It contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
-
 <p align="center">
-  <img src="docs/user/images/readme/navigation.gif" width="640" alt="Moving through the menus, an album and Now Playing">
+  <img src="docs/fork/banner.png" alt="5.5Poddest: firmware for the iPod Video 5.5G">
 </p>
 
-## What this fork adds
-
-The pictures show a made-up test library in the simulator.
-
-### Album Flow
-
-Your albums' covers side by side. Turn the wheel to go through them, press Select to turn a cover over and play one of its songs. **Music > Album Flow**.
-
 <p align="center">
-  <img src="docs/fork/album-flow.gif" width="480" alt="Album Flow: going through the covers and turning one over">
+  <a href="https://github.com/JulianIvanov125/5.5Poddest/releases"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="docs/user/guide/">Guide</a> ·
+  <a href="https://github.com/JulianIvanov125/Ipod-Converter">iPod Converter for the Mac</a> ·
+  <a href="https://github.com/JulianIvanov125/5.5Poddest/issues">Report a problem</a>
 </p>
 
-### Lyrics that follow the song
+Firmware for the **iPod Video 5.5G (and 5G)** with the feel of the original's menus: covers everywhere, lyrics that follow the song, films and TV shows, almost every audio format, and syncing from the Mac's Finder.
 
-Lyrics with times are shown in large letters, and the page follows the song. They come from the song's own tags or from an `.lrc` file beside it. Lyrics stay open from song to song until you close them.
+It is a fork of **[ProkBox5g](https://github.com/prokbox/prokbox5g)** by prokopto-dev, itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see are their work. Thank you!
 
 <p align="center">
-  <img src="docs/fork/lyrics.gif" width="480" alt="Large lyrics that move with the song">
+  <img src="docs/fork/navigation.gif" width="480" alt="From the main menu to an album and Now Playing">
 </p>
 
-### Light and dark, and seven accent colours
+## Your covers, side by side
 
-**Settings > Appearance**. Now Playing can also take its colours from the cover.
+**Music > Album Flow.** Turn the wheel to go through the albums. Press Select to turn a cover over and play one of its songs. Hold Select on a playlist, and your playlists open the same way.
 
 <p align="center">
-  <img src="docs/fork/themes.gif" width="480" alt="Choosing the dark theme and an orange accent">
+  <img src="docs/fork/album-flow.gif" width="480" alt="Going through the covers in Album Flow and turning one over">
+</p>
+
+## Lyrics in large letters
+
+The line being sung is on top, and the page moves with the song. Lyrics with times come from the song's tags or from an `.lrc` file beside it.
+
+<p align="center">
+  <img src="docs/fork/lyrics.gif" width="480" alt="Large lyrics moving with the song">
+</p>
+
+## Light, dark and seven colours
+
+**Settings > Appearance.** Pick a theme and an accent, or let Now Playing take its colours from the cover. Night Mode can dim the screen and silence the wheel by itself in the evening.
+
+<p align="center">
+  <img src="docs/fork/themes.gif" width="480" alt="Choosing the dark theme and the graphite accent">
 </p>
 <p align="center">
   <img src="docs/fork/now-playing.png" width="320" alt="Now Playing, light">
-  <img src="docs/fork/now-playing-dark.png" width="320" alt="Now Playing, dark">
+  <img src="docs/fork/now-playing-dark.png" width="320" alt="Now Playing, dark, with the audio format">
 </p>
 
-### Repeat and brightness on Now Playing
+## Something to play
 
-Press Select to step through the controls. The brightness is in the video player too.
-
-<p align="center">
-  <img src="docs/fork/repeat.png" width="320" alt="The Repeat shelf: Off, One, All, Album">
-  <img src="docs/fork/brightness.png" width="320" alt="The brightness bar">
-</p>
-
-### Smart Mixes and playlists
-
-Mixes the player makes by itself: recently added, never played, by genre, by decade and more. Playlists synced from the computer have covers and the number of songs.
+**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums by year. Playlists synced from the computer have covers too.
 
 <p align="center">
   <img src="docs/fork/smart-mixes.png" width="320" alt="Smart Mixes">
-  <img src="docs/fork/playlists.png" width="320" alt="Playlists with covers">
+  <img src="docs/fork/playlists-flow.png" width="320" alt="Album Flow over the playlists">
 </p>
 
-### Search with covers
-
-It finds Cyrillic names, and shows the cover beside each result.
+**Search** shows covers beside the results and understands Cyrillic. Select and Menu together open the **Quick Menu** from almost any screen.
 
 <p align="center">
-  <img src="docs/fork/search.png" width="480" alt="Search results with covers">
+  <img src="docs/fork/search.png" width="320" alt="Search results with covers">
+  <img src="docs/fork/quick-menu.png" width="320" alt="The Quick Menu">
 </p>
 
-### Ten-band equaliser and effects
+## Films and TV shows
 
-Ten bands to set with the wheel, and equaliser files for headphones. Crossfeed, mono, Sound Check by song or by album, and song speed from 50 to 200%.
+Posters, seasons, music videos by artist, and **Continue** for what you did not finish. H.264 up to 640 × 480.
 
 <p align="center">
-  <img src="docs/fork/equaliser.png" width="320" alt="The ten bands">
-  <img src="docs/fork/effects.png" width="320" alt="The Effects page">
+  <img src="docs/fork/videos.png" width="320" alt="Videos, with a poster">
+  <img src="docs/fork/tv-shows.png" width="320" alt="TV Shows">
 </p>
 
-### Three ways to connect
+## Plug it in and choose
 
-When you plug the player in, it asks: **Sync with Computer** (the Finder syncs songs, covers, playlists and star ratings, after a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player)), **Disk**, or **USB DAC**, which makes it a sound card for the computer. macOS mounts a 512 GB player in about 9 seconds, where it gave up after 20.
+- **Sync with Computer**: the Finder syncs songs, covers, playlists and star ratings, after a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player).
+- **Disk**: drag and drop.
+- **USB DAC**: the iPod becomes the computer's sound card.
+- Choose nothing, and after ten seconds it only charges.
 
 <p align="center">
   <img src="docs/fork/connect-as.png" width="320" alt="Connect As: Sync with Computer, Disk, USB DAC">
-  <img src="docs/fork/usb-dac.png" width="320" alt="The USB DAC screen">
+  <img src="docs/fork/charging.png" width="320" alt="Charging only">
 </p>
 
-### Video
+## Sound your way
 
-A Music Videos list by artist. Films that did not start or lost their sound now play, seeking is steadier, and the decoder does about 30% less work for the same picture.
+Presets, slots of your own on a graph, ten bands with a frequency and a width each, and equaliser files for headphones. Crossfeed, surround, analog sound, Sound Check by song or by album, and song speed from 50 to 200%.
 
 <p align="center">
-  <img src="docs/fork/music-videos.png" width="480" alt="Music Videos by artist">
+  <img src="docs/fork/equaliser.png" width="480" alt="An equaliser of your own, on a graph">
 </p>
 
-### Ukrainian, and Cyrillic everywhere
+## Українською теж
 
-The whole interface in Ukrainian, Cyrillic in every list, and text fonts nearer the original's.
+The whole interface is in Ukrainian, and Cyrillic is in every list. English, German, Dutch and Japanese come from ProkBox5g.
 
 <p align="center">
-  <img src="docs/fork/ukrainian.png" width="480" alt="A page in Ukrainian">
+  <img src="docs/fork/ukrainian.png" width="480" alt="The Music menu in Ukrainian">
 </p>
 
-### And smaller things
+## Also inside
 
-- Covers load ahead, stay in memory for a small library, and are sharper in the main menu.
-- Songs with no tags get their names from the synced library.
-- Shuffle goes back through the songs you heard, and shows the whole library's count.
-
-## What comes from ProkBox5g
-
-MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and many more, without gaps between the tracks of an album. H.264 films and TV shows. Audiobooks and podcasts with chapters, a saved place and a choice of speed. A visualiser, ratings, On-The-Go playlists, clocks, alarms, a stopwatch, a screen lock, notes, contacts and calendars. English, German, Dutch and Japanese.
-
-Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](docs/changes-from-rockbox.md).
+MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and more, without gaps between an album's tracks · audiobooks and podcasts with chapters and a saved place · ratings with half stars · On-The-Go playlists · a visualiser · a sleep timer that can wait for the end of a song · clocks, alarms, a stopwatch, a screen lock, notes, contacts and calendars.
 
 ## Before you try it
 
-- It has run on **one player**: a 5.5G with 512 GB of flash storage and 32 MB of memory, with a Mac. Hard drives, the 5G, Windows and Linux are untested. Album Flow, the effects, the brightness bar and the faster decoder are checked in the simulator and not yet confirmed on a real player.
+- It has run on **one player**: a 5.5G with 512 GB of flash storage and 32 MB of memory, with a Mac. Hard drives, the 5G, Windows and Linux are untested. Many of the newer features are checked in the simulator and not yet one by one on a player.
 - **Back up your music first.** If the computer offers to restore or update the player while it is syncing, refuse: a restore erases it.
 - On the player it still calls itself ProkBox.
 
@@ -129,6 +118,8 @@ Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](
 
 To go back, copy the folder from ProkBox5g's own zip the same way.
 
+[iPod Converter](https://github.com/JulianIvanov125/Ipod-Converter) prepares music and video for the iPod on a Mac: size, bitrate, tags and covers.
+
 ## Build
 
 You need GCC 16 for ARM (`arm-none-eabi-gcc`), a native compiler, and Python 3 with Pillow for the zip's Japanese, Korean and Chinese fonts.
@@ -139,16 +130,16 @@ mkdir -p build/fw && cd build/fw
 make -j8 && make zip
 ```
 
-The original project's README, with the full build notes, is in [docs/README-ProkBox5g.md](docs/README-ProkBox5g.md).
+The original project's README, with the full build notes, is in [docs/README-ProkBox5g.md](docs/README-ProkBox5g.md). Every change to Rockbox's own files is listed in [docs/changes-from-rockbox.md](docs/changes-from-rockbox.md).
 
-## Videos and music for it
+## Thanks and licence
 
-[iPod Converter](https://github.com/JulianIvanov125/Ipod-Converter) prepares video and music for the iPod: the right size and bitrate, tags and covers.
+- **prokopto-dev** for [ProkBox5g](https://github.com/prokbox/prokbox5g), and the **Rockbox** project. The first part of this fork's changes is offered back in [pull request 19](https://github.com/prokbox/prokbox5g/pull/19).
+- **[RockWheel](https://github.com/ssarkisy/RockWheel)** by Sergei Sarkisian: many features here follow its own, and some of its code is used: the faster H.264 decoder, surround and analog sound. Details are in [CREDITS](CREDITS).
+- The changes in this fork are written with Claude Code (AI), and tried on a real player by JulianIvanov125.
 
-## How it is made
+GNU General Public License, version 2 or later ([docs/COPYING](docs/COPYING)). Each library and font keeps its own licence.
 
-The changes in this fork are written with Claude Code (AI), and tried on a real player by JulianIvanov125.
+The pictures are taken in the simulator. Album covers and posters belong to their owners and only show what the screens look like; none come with the firmware. The poem is by Taras Shevchenko, 1847.
 
-## Licence
-
-GNU General Public License, version 2 or later ([docs/COPYING](docs/COPYING)), like ProkBox5g and Rockbox. Credits are in [CREDITS](CREDITS), and each library and font keeps its own licence.
+> 5.5Poddest is not Apple software. Apple Inc. has not made, approved, endorsed or supported it in any way, and it contains no Apple software. iPod is a trademark of Apple Inc. It is not an official ProkBox5g or Rockbox build either: please report problems with it here, not to them.
