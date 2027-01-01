@@ -76,5 +76,5 @@ bool cp_lit_step(struct cp_lit *l, bool raw, long now, long release)
 
 bool cp_input_boost(bool lit, bool playing, bool decode_here)
 {
-    return lit && playing && decode_here;
+    return lit && (!playing || decode_here);
 }

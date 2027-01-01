@@ -152,7 +152,8 @@ static void test_input_boost(void)
 
     CHECK(cp_input_boost(true, true, true));
     CHECK(!cp_input_boost(false, true, true));  /* dark: no boost */
-    CHECK(!cp_input_boost(true, false, true));  /* paused or stopped */
+    CHECK(cp_input_boost(true, false, true));   /* paused or stopped */
+    CHECK(cp_input_boost(true, false, false));
     CHECK(!cp_input_boost(true, true, false));  /* codec on the other core */
     CHECK(!cp_input_boost(false, false, false));
     /* starts released (unlike the lit clock's hold) */

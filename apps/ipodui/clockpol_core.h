@@ -91,8 +91,9 @@ bool cp_lit_step(struct cp_lit *l, bool raw, long now, long release);
  * codec's band (13) is above the UI's (16), so on a shared core a heavy
  * decode (MP3 with its synthesis inline, 19-1c) leaves the UI only the
  * scheduler's aged turns. Held with cp_lit_step() for CP_INPUT_HOLD
- * after the last input. Dark, paused, or the codec on the other core
- * (the UI on the COP, 19-9): no boost. */
+ * after the last input. With nothing playing too: a list's first frame was
+ * drawn at 30 MHz, and the clock went up only for the glide after it. Dark,
+ * or the codec on the other core (the UI on the COP, 19-9): no boost. */
 bool cp_input_boost(bool lit, bool playing, bool decode_here);
 
 #endif /* _IPODUI_CLOCKPOL_CORE_H_ */
