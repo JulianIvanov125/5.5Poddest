@@ -622,8 +622,23 @@ static unsigned int sim_spw_ui = ~0u;   /* the UI thread (ui_main.c) */
 static bool sim_spw_watch;              /* stor_watch_ui on|off */
 static volatile long sim_spw_last;      /* tick of the last access */
 
+static volatile long sim_spw_warm;      /* storage_wake_soon(): up then */
+
 static void sim_spw_tick(void)
 {
+    if (sim_spw_warm && !TIME_BEFORE(current_tick, sim_spw_warm))
+    {
+        /* (the storage thread's, on the device) */
+        sim_spw_warm = 0;
+        if (!sim_spw.on)
+        {
+            sim_spw_last = current_tick;
+            stor_pwr_note_on(&sim_spw, &sim_spw_tune, current_tick,
+                             sim_spw_pwrup, STOR_PWR_R_API, 1000/HZ);
+            fprintf(stderr, "sim stor on by=soon t=%ld\n",
+                    current_tick * 1000 / HZ);
+        }
+    }
     if (!sim_spw.on || !sim_spw_allow || sim_spw_usb)
         return;
 #ifdef HAVE_IPOD_UI
@@ -666,7 +681,19 @@ static void sim_spw_on(int reason)      /* the lock held */
     if (!sim_spw.on)
     {
         long t0 = current_tick;
-        sleep(sim_spw_pwrup);
+        long warm = sim_spw_warm;
+
+        if (warm)               /* on its way: what is left of it */
+        {
+            sleep(MAX(warm - current_tick, 0) + 1);
+            if (sim_spw.on)
+            {
+                sim_spw_last = current_tick;
+                return;
+            }
+        }
+        else
+            sleep(sim_spw_pwrup);
         /* before the state turns on: the tick task (another host
          * thread) must not see it on with the old access time */
         sim_spw_last = current_tick;
@@ -765,6 +792,18 @@ int storage_power_up(int reason)
 bool storage_powered(void)
 {
     return !sim_spw_ready || sim_spw.on;
+}
+
+void storage_wake_soon(void)
+{
+    sim_spw_init();
+    if (sim_disk_solid() && !sim_spw.on && !sim_spw_warm)
+        sim_spw_warm = (current_tick + sim_spw_pwrup) | 1;
+}
+
+bool storage_ready(void)
+{
+    return storage_powered();
 }
 
 bool storage_power_warm(void)          /* the model: no standby */

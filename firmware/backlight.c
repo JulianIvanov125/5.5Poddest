@@ -42,6 +42,9 @@
 #include "button.h"
 #include "timer.h"
 #include "backlight.h"
+#if defined(HAVE_IPOD_UI) && defined(HAVE_STORAGE_POWEROFF)
+#include "stor_pwr.h"
+#endif
 #include "lcd.h"
 #include "screendump.h"
 #ifdef HAVE_POWER_SLEEP
@@ -778,6 +781,11 @@ void backlight_thread(void)
             case BACKLIGHT_HOLD_LIT:
 #endif
                 backlight_update_state();
+#if defined(HAVE_IPOD_UI) && defined(HAVE_STORAGE_POWEROFF) \
+    && !defined(BOOTLOADER)
+                if (is_backlight_on(true))
+                    storage_wake_soon();    /* somebody is there */
+#endif
                 break;
 
             case BACKLIGHT_OFF:

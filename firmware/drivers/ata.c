@@ -1175,6 +1175,43 @@ const struct stor_pwr *ata_power_state(void)
     return &spw;
 }
 
+#ifdef HAVE_STORAGE_JOBS
+static volatile bool spw_waking;
+
+static void spw_wake_job(void)
+{
+    ata_power_up(STOR_PWR_R_API);
+    spw_waking = false;
+}
+
+void ata_wake_soon(void)
+{
+    if (!spw_solid || spw_waking || ata_state >= ATA_SPINUP
+        || ata_state == ATA_BOOT)
+        return;
+    spw_waking = true;
+    if (!storage_post_job(spw_wake_job))
+        spw_waking = false;
+}
+#else
+void ata_wake_soon(void) { }
+#endif
+
+bool ata_ready(void)
+{
+    return ata_state == ATA_ON;
+}
+
+/* Kept out of standby while the screen is lit (STOR_PWR_LIT_AWAKE_S) */
+static long spw_noted;                  /* last_disk_activity at the idle
+                                           notices it had while kept */
+static bool spw_keep_lit(void)
+{
+    return spw_solid && is_backlight_on(true)
+        && !TIME_AFTER(current_tick,
+                       last_disk_activity + STOR_PWR_LIT_AWAKE_S * HZ);
+}
+
 /* the storage thread's tick: time to cut the power of a drive in standby?
  * Flash: the policy's hold (stor_pwr_core.c); a disk: upstream's timer */
 static bool spw_off_due(void)
@@ -1217,6 +1254,13 @@ long ata_tick_wait(bool ticked)
     else
         in.state = QW_ST_OFF;
 #ifdef HAVE_STORAGE_POWEROFF
+    if (in.state == QW_ST_ON && spw_noted == last_disk_activity
+        && spw_keep_lit()) {
+        /* had its notices: the end of the hold, or the screen dark */
+        w = qw_until(current_tick,
+                     last_disk_activity + STOR_PWR_LIT_AWAKE_S * HZ);
+        return MAX(1, MIN(w, 2 * HZ));
+    }
     if (spw_allow && !spw_usb && spw_clean) {
         if (spw_solid) {
             in.lit = is_backlight_on(true);
@@ -1901,7 +1945,11 @@ int ata_event(long id, intptr_t data)
        the first case is frequently hit anyway. */
     if (LIKELY(id == Q_STORAGE_TICK)) {
         /* won't see ATA_BOOT in here */
-        if (ata_state != ATA_ON || !ata_sleep_timed_out()) {
+        if (ata_state != ATA_ON || !ata_sleep_timed_out()
+#ifdef HAVE_STORAGE_POWEROFF
+            || (spw_noted == last_disk_activity && spw_keep_lit())
+#endif
+           ) {
 #ifdef HAVE_STORAGE_POWEROFF
             /* #114: re-checked under the mutex, so a transfer that woke
              * the drive meanwhile is never followed by a cut */
@@ -1938,6 +1986,14 @@ int ata_event(long id, intptr_t data)
         }
     }
     else if (id == Q_STORAGE_SLEEPNOW) {
+#ifdef HAVE_STORAGE_POWEROFF
+        /* (after the idle notices, which may have read or written) */
+        if (spw_keep_lit()) {
+            ata_flush();
+            spw_noted = last_disk_activity;
+            return 0;
+        }
+#endif
         ata_sleepnow();
     }
     else if (id == Q_STORAGE_SLEEP) {
