@@ -2613,6 +2613,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/tagcache.{c,h}` (+45) | `tagcache_ui_give_way()`: the library's walk stops, 5 s at most, while a video or a song starts or a list is read | both wanted the disk: a video took up to 39 s to open during an update | `HAVE_IPOD_UI` | No (shell) |
 | `apps/playback.{c,h}` (+7) | `audio_starting()` | as above | `HAVE_IPOD_UI` | No (shell) |
 | `apps/playlist.c` (+7) | `playlist_end_video_ipodui()` has the walk give way while the sound stops | as above | `HAVE_IPOD_UI` | No (shell) |
+| `apps/tagcache.c` (+30) | `tc_give_way()`: the walk of a ready library stands still while somebody uses the player (`artcache_input_age()` under 1.5 s), 60 s a walk at most | Half the time was not enough: a menu cover took 400 to 790 ms behind the walk on a 512 GB unit (`ipodui.log`); `tests/ui/ipodui-walk-menu.script` | `UI_COMMIT` | No (shell) |
 | `lib/rbcodec/codecs/lib/codeclib.{c,h}` (+15) | `codec_malloc_left()`, `codec_malloc_trim()` | the packed table takes only what it needs | none | Yes (new functions) |
 | `lib/rbcodec/codecs/aac.c` (+3 -1) | with a packed table one bad frame is skipped | the next chunk's place is right again | none | No (bug fix) |
 | `tools/buildzip.pl` (+3 -3) | ships `OFL-SHELLSANS.txt` in place of the DejaVu notice | the text fonts come from Source Sans 3 | `HAVE_IPOD_UI` | Yes |
@@ -2632,6 +2633,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `firmware/drivers/button.c`, `firmware/export/button.h`, `firmware/target/arm/ipod/button-clickwheel.c`, `firmware/target/hosted/sdl/button-sdl.c`; `uisimulator/common/sim_script.c`, `sim_cmd_p11.c` | `button_set_dark_keys()`, `button_stays_dark()`: the keys the shell names act without lighting a dark screen | Settings > Wake Screen, Select & Menu (RockWheel's idea) |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui wake screen` | the same |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui control tiles` | which Quick Menu rows the Control Center's tiles are | `HAVE_IPOD_UI` | No (shell) |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui control page` | the Control Center's second page (RockWheel's idea) | `HAVE_IPOD_UI` | No (shell) |
 | `apps/tagcache.c` (+12 -2) | `ui_classify()` asks `itdb_is_podcast()` first; a podcast an older version listed as music is read again | podcasts synced by iTunes often have no genre; its song database has the media type | `UI_COMMIT` and `HAVE_IPOD_UI` | No (shell) |
 | `lib/rbcodec/metadata/metadata.h`, `mp4.c`, `id3tags.c`, `metadata_common.c` | `mp3entry.is_explicit`, from MP4 `rtng` and `ITUNESADVISORY` | the small E in Now Playing (RockWheel's idea) | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui speed page`, `ipodui history`; `ipodui song speed` by single per cents | Song Speed in Now Playing; Keep History (RockWheel's ideas) | `HAVE_IPOD_UI` | No (shell) |
@@ -2639,3 +2641,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui podcast speed`, `ipodui song notes`; `ipodui audiobook speed` up to 2x | speed from Now Playing's hold menu; the comment as a page (RockWheel's ideas) | `HAVE_IPOD_UI` | No (shell) |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui tone` (0..2) | the Sepia, Amber and Black themes | `HAVE_IPOD_UI` | No (shell) |
 | `apps/SOURCES` | `photos.c`, `photodb_core.c` | the synced photos (RockWheel's idea; the record layouts as libgpod documents them) | `HAVE_IPOD_UI` | No (shell) |
+| `firmware/drivers/ata.c`, `firmware/export/ata.h`, `firmware/target/arm/pp/ata-pp5020.c` | a DMA read from a solid drive is given up after 3 s, not 10; `ata_stalls` counts the transfers that never ended | the 10 s wait outlasted `READWRITE_TIMEOUT` (5 s), so the command was never sent again: the shell stood still for 10 s and the read failed | pp5020 DMA | Yes |
+| `apps/pcmbuf.c` | the lines about a dry buffer name the effects that are on (`fx=`) | to tell which effect asks too much | `HAVE_IPOD_UI` | No (shell) |
+| `lib/rbcodec/dsp/resample.c` | a changed pitch uses the Hermite conversion at every odd ratio | the band-limited path costs up to 70 % of the 80 MHz core by `docs/design/resample-plan.md` 9.3, and the sound ran dry at a changed Song Speed | `dsp_set_pitch()` | No (only the fork has that path) |
+| `firmware/drivers/ata.c` | after a transfer that never ended there is always one try more, and UDMA 2 at most from the second such transfer on | the reset after it took 7 s on a card, longer than `READWRITE_TIMEOUT`, so the read failed without a second try | all ATA DMA targets | Yes (the first half) |

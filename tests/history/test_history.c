@@ -109,6 +109,16 @@ static int smart(struct lib_smart m, int from, int to, int line)
 
     if (n != to - from)
         bad++, printf("FAIL %d: %d songs, want %d\n", line, n, to - from);
+    int h = lib_smart_open(&m);
+
+    if ((h > 0 ? lib_count(h) : 0) != n)
+    {
+        printf("FAIL %d: opened %d songs, want %d\n", line,
+               h > 0 ? lib_count(h) : h, n);
+        bad++;
+    }
+    if (h > 0)
+        lib_close(h);
     if (n > 0 && lib_smart_play(&m) != 0)
         bad++, printf("FAIL %d: not played\n", line);
     for (i = 0; n > 0 && i < fake_pl_n; i++)
@@ -183,6 +193,18 @@ int main(int c, char **v)
     CHECK(!strcmp(lib_played_label(1, LIB_PLAYED_ARTISTS, b, 64), "Скай")
           && !strcmp(lib_played_label(1, 0, b, 64), "Song 001"), "label");
     CHECK(!*lib_played_label(N + 5, 0, b, 64), "label of a song gone");
+
+    /* a play of no known time: counted, in no hour */
+    {
+        struct history_rec u = { now, { 1, 2 }, 100, HISTORY_UNTIMED };
+
+        fd = open("rb/history/2027.dat", O_WRONLY | O_APPEND);
+        write(fd, &u, sizeof(u));
+        close(fd);
+        lib_history(2027, 0, r, 50, &t);
+        CHECK(t.plays == 7 && t.hour[8] == 6 && t.secs == 1250, "untimed");
+        truncate("rb/history/2027.dat", 16 + 6 * 16);
+    }
 
     /* a cut record goes; the next year has a file of its own; a new
      * database keeps the plays; the log for Last.fm */

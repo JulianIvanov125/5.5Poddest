@@ -38,6 +38,7 @@ enum ui_hold_item { UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
                     UI_HOLD_BUILD_ART, UI_HOLD_CANCEL, UI_HOLD_SORT,
                     UI_HOLD_NEXT, UI_HOLD_LAST, UI_HOLD_UP_NEXT,
                     UI_HOLD_FLOW, UI_HOLD_MIX, UI_HOLD_SPEED,
+                    UI_HOLD_ADD_PL,
                     UI_HOLD_ITEMS };
 enum ui_hold_ctx  { UI_HOLD_NP, UI_HOLD_SONG, UI_HOLD_GROUP, UI_HOLD_IN_OTG,
                     UI_HOLD_MUSIC, UI_HOLD_PLAYLIST };

@@ -1,15 +1,14 @@
 # Phase 4: Playlists (docs/phase4-brief.md, Agent B screens/playlists.c):
-# /Playlists/*.m3u[8] plus On-The-Go; selecting a playlist plays it;
+# /Playlists/*.m3u[8] plus On-The-Go; selecting a playlist opens its page;
 # holding SELECT on a song opens the hold menu (P11, holdmenu.c), whose
 # Add to On-The-Go fills the On-The-Go store (otg.h), never the queue.
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-p4-playlists.script
 # needs: library
-# golden: skip pl_wps otg_added otg playlists pl_back
+# golden: skip pl_page pl_marked pl_wps otg_added otg playlists pl_back
 #
 # /Playlists: "Accents & Symbols.m3u" (7), "Empty.m3u" (0), "Focus.m3u8"
 # (6, UTF-8 names), "Road Trip.m3u" (8), listed after On-The-Go.
-# Selecting a playlist plays it at once (docs/phase4-brief.md; the 7G
-# opens its song list first). On-The-Go opens its own list
+# A playlist's page has Shuffle, then its songs, as the 7G's. On-The-Go opens its own list
 # (screens/otglist.c, P11): the song added from the hold menu.
 
 wait 4000           # boot to the main menu, "Music" selected
@@ -53,9 +52,17 @@ wait 800
 
 wheel +3 300        # "Focus"
 wait 400
+key SELECT          # its page
+wait 1200
+shot pl_page
+wheel +1 300
+wait 300
 key SELECT          # replaces the playlist with Focus and plays it
 wait 2000
 shot pl_wps         # Now Playing, "1 of 6" (timing-sensitive)
+key MENU            # back to the page
+wait 800
+shot pl_marked      # the song that plays is marked
 key MENU            # back to Playlists
 wait 800
 shot pl_back        # header play glyph

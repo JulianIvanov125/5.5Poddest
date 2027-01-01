@@ -1740,6 +1740,60 @@ void ipodui_main(void)
     fe_be_start(shell_main);        /* never returns */
 }
 
+/* -- what a slow pass of the loop below spent its time on (the log) ------ */
+
+enum { PM_INPUT, PM_SERVICE, PM_SCREEN, PM_PANEL, PM_N };
+#define PASS_SLOW   (HZ * 8 / 100)  /* seen as a hitch */
+#define PASS_LINES  60              /* a boot: the log is small */
+
+static long pass_at, pass_ticks[PM_N];
+static unsigned long pass_reads;
+
+static unsigned long pass_io(void)
+{
+#if defined(HAVE_ATA_XFER_STATS) && !defined(SIMULATOR)
+    struct ata_xfer_stats x;
+
+    ata_get_xfer_stats(&x);
+    return x.dma_rd + x.pio_rd;
+#else
+    return 0;
+#endif
+}
+
+static void pass_drop(void)
+{
+    memset(pass_ticks, 0, sizeof(pass_ticks));
+    pass_at = current_tick;
+    pass_reads = pass_io();
+}
+
+static void pass_mark(int what)
+{
+    pass_ticks[what] += current_tick - pass_at;
+    pass_at = current_tick;
+}
+
+static void pass_end(const struct ui_screen *s)
+{
+    static int lines;
+    long all = 0;
+    int i;
+
+    pass_mark(PM_PANEL);
+    for (i = 0; i < PM_N; i++)
+        all += pass_ticks[i];
+    if (all < PASS_SLOW || lines >= PASS_LINES)
+        return;
+    lines++;
+    ui_log("ui", "slow ms=%ld in=%ld sv=%ld sc=%ld pn=%ld rd=%lu %s",
+           all * (1000 / HZ), pass_ticks[PM_INPUT] * (1000 / HZ),
+           pass_ticks[PM_SERVICE] * (1000 / HZ),
+           pass_ticks[PM_SCREEN] * (1000 / HZ),
+           pass_ticks[PM_PANEL] * (1000 / HZ), pass_io() - pass_reads,
+           s->ops->name);
+}
+
 static void shell_main(void)
 {
     struct ui_input in;
@@ -1843,6 +1897,7 @@ static void shell_main(void)
     if (!alarm_ringing())
         ui_upd_boot();
 
+    pass_drop();
     for (;;)
     {
         struct ui_screen *s = ui_top();
@@ -1852,6 +1907,7 @@ static void shell_main(void)
         int from_split;             /* hdr_kind() of the screen left */
 
         hang_beat(HANG_UI);         /* a pass: progress */
+        pass_mark(PM_INPUT);        /* (what the last input did) */
 #if defined(SIMULATOR) && defined(HAVE_HANG_RECORD)
         {
             /* tests only (sim script "hang_ui MS"): this thread stuck at
@@ -1868,6 +1924,7 @@ static void shell_main(void)
 #endif
         if (ui_sleep_pending())
         {
+            pass_drop();
             /* P18: dark, the entry window, asleep; back on the screen it
              * left (Q3), redrawn in full from the RTC before the light */
             if (slide.dir)
@@ -1941,9 +1998,11 @@ static void shell_main(void)
             timeout = min_wait(timeout, ipodui_devmode_ab_wait());
             timeout = min_wait(timeout, (int)settings_save_wait());
             ui_input_get(&in, timeout); /* every key goes to the face */
+            pass_drop();
             continue;
         }
         ui_panel_phase_poll();      /* lit time only */
+        pass_mark(PM_SERVICE);
 #ifdef IPODUI_AUDIOPHILE
         /* #270: a high-rate fallback's popup, over whatever is up, once
          * per fallback; lit only, never mid-slide */
@@ -1987,6 +2046,7 @@ static void shell_main(void)
             refresh(s);
             /* #315: the post-USB moment's checks, after the frame */
             ui_usbbusy_after_draw();
+            pass_mark(PM_SCREEN);
             /* the panel: arrivals, drift, animated providers; only at
              * rest on a split screen (D15) */
             if (!animating && ui_screen_is_split(s))
@@ -1997,6 +2057,7 @@ static void shell_main(void)
                 else
                     wake = min_wait(wake, pw);
             }
+            pass_mark(PM_PANEL);
         }
 
         /* a screen that asked to leave from its tick (Now Playing once
@@ -2054,7 +2115,10 @@ static void shell_main(void)
                 timeout = min_wait(timeout, header_wake);
         }
 
-        if (!ui_input_get(&in, timeout))
+        pass_end(s);
+        r = ui_input_get(&in, timeout);
+        pass_drop();                /* the next pass starts here */
+        if (!r)
             continue;
         /* the art builder keeps off for 2 s; np-lag: lit input while the
          * UI's frames compete with decode boosts for a second past the

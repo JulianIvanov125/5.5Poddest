@@ -45,6 +45,7 @@
 #include "fe_be.h"
 #include "cop_job_core.h"
 #include "storage.h"
+#include "ata.h"
 #include "ata_idle_notify.h"
 #include "powerlog.h"
 #include "ipodui/history.h"
@@ -388,6 +389,23 @@ static void cache_ops(unsigned ops)
 #endif
 }
 
+/* A transfer the drive never ended (ata.c): what it was, for the log; the
+ * storage code itself may not write one */
+static void stall_service(void)
+{
+#if defined(HAVE_ATA_DMA) && !defined(SIMULATOR)
+    static unsigned said;
+
+    if (ata_stalls.n == said)
+        return;
+    said = ata_stalls.n;
+    ui_log("ata", "stall n=%u lost=%u sector=%lu count=%d write=%d woken=%d "
+           "reset=%u",
+           said, ata_stalls.lost, ata_stalls.sector, ata_stalls.count,
+           ata_stalls.write, ata_stalls.woken, ata_stalls.reset_ms);
+#endif
+}
+
 static bool cross_core(void)
 {
     return CROSS_POSSIBLE && fe_mode_now == FE_COP;
@@ -418,6 +436,7 @@ static intptr_t be_dispatch(uint32_t kind, uint32_t *args, unsigned n)
         ui_log_service();           /* a due log rotation, disk spinning */
         powerlog_service();         /* #10, devmode: rotation, overflow */
         history_service();          /* the songs heard, disk up */
+        stall_service();            /* a card that did not answer */
         battlog_service();          /* P19 PW4: the battery session line */
         batcal_service();           /* #70: a run's fit, writes, disk up */
         bootbatt_service();         /* the drained latch at 0 % */

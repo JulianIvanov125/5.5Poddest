@@ -164,6 +164,23 @@ else
     echo "FAIL time-stretch 1.5x then x2: $n frames"; fail=1
 fi
 
+# 4b. a changed speed (Song Speed) takes the cheap path: the decoder needs the
+# core. The same as Hermite's output, and as long as it should be
+for r in 51 92 108 137 199; do
+    f=$(printf '%d.%02d' $((r / 100)) $((r % 100)))
+    for q in 0 1; do
+        "$WB" -c "outrate=44100:rsq=$q:rate=$f" "$T/f441_48.wav" \
+            "$T/speed$q.wav" 2>>"$T/warble.log"
+    done
+    n=$(( $(wc -c <"$T/speed1.wav") / 4 )) want=$((66150 * 100 / r))
+    if cmp -s "$T/speed0.wav" "$T/speed1.wav" && [ "$n" -gt $((want - 600)) ] \
+       && [ "$n" -lt $((want + 600)) ]; then
+        echo "ok   speed $r %: Hermite, $n frames"
+    else
+        echo "FAIL speed $r %: $n frames (want $want), or not Hermite"; fail=1
+    fi
+done
+
 # 5. goldens
 if [ $UPDATE = 1 ]; then
     cp "$T/hash.txt" tests/resample/golden.txt

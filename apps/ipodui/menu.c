@@ -751,6 +751,8 @@ static enum ui_result menu_input(struct ui_screen *s,
                     ui_hold_open_music();
                     return UI_HANDLED;
                 }
+                if (ui_quick_add(it))
+                    return UI_HANDLED;
             }
             if (!in->release || in->long_press || m->list.count <= 0)
                 return UI_HANDLED;

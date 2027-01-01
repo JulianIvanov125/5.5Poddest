@@ -22,6 +22,14 @@ wheel +1 300
 key SELECT          # Highlights
 wait 2500
 shot recap
+wheel -1 300        # this year: nothing yet
+wait 1000
+shot recap_now
+wheel +2 300        # All Time
+wait 1500
+shot recap_all
+wheel -1 300        # 2021 again
+wait 1000
 key MENU
 wait 800
 wheel +2 300

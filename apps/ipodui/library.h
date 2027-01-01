@@ -359,6 +359,8 @@ struct lib_smart {
 int  lib_smart_count(const struct lib_smart *m, int *rep);
 /* As lib_mix_covers(), in its order */
 int  lib_smart_covers(const struct lib_smart *m, int *idx, int max);
+/* Its songs as a view, as they are taken (lib_close() it); < 0: none */
+int  lib_smart_open(const struct lib_smart *m);
 /* Replaces the playlist with it: in its order, or at random. 0, or < 0 */
 int  lib_smart_play(const struct lib_smart *m);
 /* Audiobooks/podcasts: listened fraction 0..1000 from the saved resume

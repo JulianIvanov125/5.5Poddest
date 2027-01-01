@@ -35,6 +35,10 @@ wait 2500
 shot list           # covers and song counts
 wheel +3 300        # "Focus"
 wait 400
+key SELECT          # its page
+wait 1200
+wheel +1 300        # the first song
+wait 400
 key SELECT
 wait 700
 key PLAY            # paused on its first song

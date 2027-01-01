@@ -28,7 +28,7 @@ wait 1500
 hold SELECT 1500    # the hold menu
 wait 600
 shot hold_np        # next to hold-select-popup-np-b
-wheel +1 300        # Browse Album
+wheel +2 300        # Browse Album
 wait 400
 key SELECT
 wait 1000

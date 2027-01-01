@@ -1,0 +1,67 @@
+# The Control Center's second page: a tile pressed, one added with the plus,
+# one taken away by holding it, and a row of Settings held, which gets a tile.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-control-page.script
+# golden: skip
+# log: control page2 row=11 on=1
+# log: control page2 row=6 on=0
+# log: control page2 row=19 on=1
+
+wait 3000
+chord SELECT+MENU 200
+wait 900
+wheel +8 100        # past More: the second page
+wait 500
+shot a_page
+wheel +3 200        # Mono
+wait 300
+key SELECT
+wait 500
+shot b_mono
+wheel +3 200        # the plus
+wait 300
+key SELECT
+wait 500
+wheel +3 200        # past the rows that have a tile: Cover Colors
+wait 400
+shot c_plus
+wheel +3 200
+wait 300
+wheel -3 200
+wait 300
+key SELECT
+wait 500
+shot d_added
+wheel -2 200        # Crossfeed, the first
+wait 300
+hold SELECT 1000
+wait 500
+shot e_removed
+key MENU
+wait 900
+wheel +40 20
+wait 300
+wheel -40 20
+wait 300
+wheel +4 200        # Settings
+wait 400
+key SELECT
+wait 900
+wheel +17 60        # Wheel Sensitivity
+wait 400
+shot f_settings
+hold SELECT 1000
+wait 900
+shot g_held
+key MENU
+wait 900
+shot h_back
+hold MENU 1000
+wait 900
+reboot
+wait 3000
+chord SELECT+MENU 200
+wait 900
+wheel +8 100
+wait 500
+shot i_kept
+quit

@@ -71,7 +71,7 @@ static int run(unsigned int fin, unsigned int fout, int nch, int irregular,
     unsigned int r = 7;
 
     f.num_channels = nch;
-    f.frequency = fin;
+    f.frequency = f.codec_frequency = fin;
     data->frequency_out = 0;
     resample_new_delta(data, &f, fout);
     resample_flush_data(data);
@@ -205,7 +205,7 @@ static int wav_mode(unsigned int fout, const char *ip, const char *op)
     struct resample_data *data = &resample_data[CODEC_IDX_AUDIO];
     struct sample_format sf = { 0 };
     sf.num_channels = nch;
-    sf.frequency = fin;
+    sf.frequency = sf.codec_frequency = fin;
     data->frequency_out = 0;
     resample_new_delta(data, &sf, fout);
     rs_bl_flush();
@@ -310,6 +310,28 @@ int main(int argc, char **argv)
                     }
             fail |= !same;
         }
+    }
+
+    /* A changed speed: an odd ratio takes Hermite, half and double speed
+     * keep their half-band, which is as cheap */
+    static const struct { unsigned int codec, fin, fout; int mode; } sp[] = {
+        { 44100, 47628, 44100, RS_HERMITE }, { 44100, 40572, 44100, RS_HERMITE },
+        { 48000, 95520, 48000, RS_HERMITE }, { 44100, 88200, 44100, RS_DOWN },
+        { 44100, 22050, 44100, RS_UP },      { 96000, 103680, 48000, RS_HERMITE },
+        { 44100, 44100, 48000, RS_FRAC },
+    };
+    for (unsigned int k = 0; k < sizeof sp / sizeof sp[0]; k++)
+    {
+        struct sample_format f = { 0 };
+        f.num_channels = 2;
+        f.codec_frequency = sp[k].codec;
+        f.frequency = sp[k].fin;
+        resample_new_delta(&resample_data[CODEC_IDX_AUDIO], &f, sp[k].fout);
+        int ok = rs_bl.mode == sp[k].mode;
+        printf("%s speed: %u played as %u -> %u: mode %d\n",
+               ok ? "ok  " : "FAIL", sp[k].codec, sp[k].fin, sp[k].fout,
+               rs_bl.mode);
+        fail |= !ok;
     }
     return fail;
 }

@@ -33,7 +33,7 @@ wait 1500           # Now Playing up before the hold (the sim's audio now runs a
 wait_pos 3000 30000
 hold SELECT 1500    # Add to On-The-Go / Browse Album / Browse Artist / Cancel
 wait 800
-wheel +1 300        # Browse Album
+wheel +2 300        # Browse Album
 wait 400
 key SELECT          # Sine Studies' songs: Concert A first, marked
 wait 1200

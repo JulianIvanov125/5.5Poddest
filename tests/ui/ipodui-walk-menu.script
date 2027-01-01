@@ -1,0 +1,33 @@
+# The library's check stands still while the wheel turns in the main menu,
+# and no cover is read from behind it
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-walk-menu.script
+# needs: library
+# golden: skip
+# timeout: 120
+# drift: live
+# log: db post-usb check changed=1
+# log: db walk gave way ms=
+# logbetween: p0 p1 no panel set read set=\d why=read
+wait 3000
+wait_db 30000
+art_wait 60000
+wait 2500
+scan_slow 4
+usb_connect
+wait 2500
+mkdir /Music/New
+copy fixtures/refresh.mp3 /Music/New/refresh.txt
+usb_disconnect
+wait 1500
+ab_mark p0
+wheel +5 200
+wheel -5 200
+wheel +5 200
+wheel -5 200
+wait 900
+ab_mark p1
+scan_slow 0
+wait 2000
+wait_db 30000
+shot a_main
+quit

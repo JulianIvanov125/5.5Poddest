@@ -87,6 +87,7 @@
 #include "ipodui/ab_book.h"
 #include "ipodui/ab_store.h"
 #include "ipodui/library.h"
+#include "ipodui/lrc_index.h"
 
 /* Written by the audio thread only (np_pbcore.h). */
 static volatile uint32_t pb_seq;
@@ -479,7 +480,6 @@ void np_pb_queue_pos(struct np_track *t)
  * beside the song under its name; then in /Lyrics, as "Artist - Title" and
  * as "Title" (a computer's sync gives the songs names of its own). False:
  * no such name for this track. Never yields. */
-#define LRC_DIR     "/Lyrics"
 #define LRC_PLACES  3
 static bool lrc_name(int k, char *path, size_t size)
 {
@@ -515,20 +515,32 @@ static bool lrc_name(int k, char *path, size_t size)
     return strlcpy(path + len, ".lrc", size - len) < size - len;
 }
 
-/* The file's place for the current track, or -1; may yield */
-static int lrc_find(char *path, size_t size)
+/* The file's place for the current track, or -1; may yield. *later: /Lyrics
+ * is not read yet (lrc_index.h) */
+static int lrc_find(char *path, size_t size, bool *later)
 {
     int k;
 
+    *later = false;
     for (k = 0; k < LRC_PLACES; k++)
-        if (lrc_name(k, path, size) && file_exists(path))
+    {
+        enum lrc_has has = LRC_LOOK;
+
+        if (!lrc_name(k, path, size))
+            continue;
+        if (k > 0)
+            has = lrc_index_has(path + sizeof(LRC_DIR));
+        if (has == LRC_YES || (has == LRC_LOOK && file_exists(path)))
             return k;
+        *later |= has == LRC_LATER;
+    }
     return -1;
 }
 
 /* Looked up once a track: the snapshot is taken again at every seq move */
 static uint32_t lrc_track;
-static bool lrc_there;
+static int lrc_at = -1;                 /* lrc_name()'s k, or none */
+static bool lrc_late;                   /* asked before /Lyrics was read */
 
 /* A comment that says something: not the numbers some programs leave */
 static bool is_notes(const char *s)
@@ -556,11 +568,13 @@ static enum np_snap snapshot(struct np_track *t, bool lyrics)
     if (lyrics && (lrc_track != track || !track))
     {
         char path[MAX_PATH];
+        bool later;
 
-        lrc_there = lrc_find(path, sizeof(path)) >= 0;  /* may yield */
+        lrc_at = lrc_find(path, sizeof(path), &later);  /* may yield */
         if (np_pb_seq() != before || pb_track != track)
             return NP_SNAP_BUSY;
         lrc_track = track;
+        lrc_late = later && lrc_at < 0;
     }
     id3 = audio_current_track();
     if (!id3 || !id3->path[0])
@@ -578,7 +592,7 @@ static enum np_snap snapshot(struct np_track *t, bool lyrics)
     copy_str(t->artist, id3->artist ? id3->artist : id3->albumartist);
     t->is_audiobook = np_pb_is_book(id3, &t->is_podcast);
     t->is_explicit = id3->is_explicit;
-    t->has_lyrics = lrc_there || metadata_has_lyrics(id3);
+    t->has_lyrics = lrc_at >= 0 || metadata_has_lyrics(id3);
     t->has_notes = is_notes(id3->comment);
     t->stars = np_rating_from_tag(id3->rating);
     np_pb_queue_pos(t);
@@ -737,6 +751,16 @@ bool np_pb_entry_moved(const struct np_track *t)
     return true;
 }
 
+/* /Lyrics was read after the snapshot looked for the song's file */
+bool np_pb_lyrics_moved(const struct np_track *t)
+{
+    if (!lrc_late || !lrc_index_ready() || t->track_id != pb_track)
+        return false;
+    lrc_late = false;
+    lrc_track = 0;                      /* look again */
+    return true;
+}
+
 unsigned long np_pb_elapsed_ms(void)
 {
     struct mp3entry *id3;
@@ -811,7 +835,7 @@ int np_pb_read_lyrics(uint32_t seq, char *buf, size_t size, bool *truncated)
     if (!size || seq_track_why(seq))
         return -1;
     /* an .lrc file has the times of the lines: before the song's own text */
-    if (lrc_there && lrc_find(path, sizeof(path)) >= 0
+    if (lrc_at >= 0 && lrc_name(lrc_at, path, sizeof(path))
         && (fd = open(path, O_RDONLY)) >= 0)
     {
         n = read(fd, buf, size - 1);

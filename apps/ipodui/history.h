@@ -36,8 +36,11 @@ struct history_rec {                    /* on disk, little endian */
     uint32_t when;                      /* local time, seconds from 1970 */
     uint32_t key[2];                    /* history_key(), low word first */
     uint16_t secs;                      /* heard */
-    uint16_t flags;                     /* 0 */
+    uint16_t flags;                     /* HISTORY_UNTIMED or 0 */
 };
+/* From another program's count (scripts/history_from_itunes.py): the time
+ * is a later play's, so the hours of the day leave it out */
+#define HISTORY_UNTIMED 1
 
 /* A song by its names (any may be NULL): a new copy of the file, or a new
  * database, keeps its plays. Never 0. */

@@ -112,11 +112,17 @@ wait 1000
 shot playlists_back
 wheel +2            # Road Trip
 wait 300
+key SELECT          # its page
+wait 1200
+wheel +1            # the first song
+wait 300
 key SELECT
 wait 1500
 shot playlist_wps
 key MENU
 wait 1000
+key MENU
+wait 800
 key MENU
 wait 700
 wheel +3            # Songs  [Compilations off: P11]

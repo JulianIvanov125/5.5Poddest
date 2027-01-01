@@ -3340,6 +3340,7 @@ static bool track_sync(struct np_mem *m)
         if (t->is_audiobook == old_ab && t->is_podcast == old_pod)
         {
             track_same(m);
+            m->st->has_lyrics = t->has_lyrics;
             if (t->tc_idx != old_tc || t->stars != old_stars)
                 track_entry(m);
             return true;
@@ -3506,7 +3507,8 @@ static void np_draw(struct ui_screen *s, unsigned dirty)
      * first (RAM only, no I/O): this full paint, which lcd_awake() may
      * push as it is, shows what plays. A stop pops at the next tick. */
     if (m.sc->have_track && !m.sc->stopped
-        && (np_pb_seq() != m.t->seq || np_pb_entry_moved(m.t)))
+        && (np_pb_seq() != m.t->seq || np_pb_entry_moved(m.t)
+            || np_pb_lyrics_moved(m.t)))
     {
         uint32_t was = m.t->track_id;
 
@@ -3775,7 +3777,7 @@ static int np_tick(struct ui_screen *s)
     /* a new track (or the first snapshot), or the track's database
      * entry arrived after the snapshot (#58) */
     if (!sc->have_track || np_pb_seq() != m.t->seq
-        || np_pb_entry_moved(m.t))
+        || np_pb_entry_moved(m.t) || np_pb_lyrics_moved(m.t))
     {
         if (!track_sync(&m))
         {

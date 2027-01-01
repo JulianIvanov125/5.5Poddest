@@ -299,7 +299,8 @@ static int mix_tick(struct ui_screen *s)
     return HZ;
 }
 
-static struct lib_mix songs_of;         /* what the pushed screen lists */
+static struct lib_mix songs_of;         /* what the pushed screen lists: a mix */
+static int songs_own;                   /* ... or the playlist before it, 0: none */
 static char songs_title[LIB_CACHE_LEN + 24];
 
 static enum ui_result mix_input(struct ui_screen *s, const struct ui_input *in)
@@ -322,10 +323,12 @@ static enum ui_result mix_input(struct ui_screen *s, const struct ui_input *in)
         return UI_HANDLED;
 
     case UI_KEY_SELECT:
-        if (in->long_press && !in->release && n >= p->own
-            && n - p->own < p->n && p->gen == lib_generation())
+        if (in->long_press && !in->release && n - p->own < p->n
+            && p->gen == lib_generation())
         {
-            songs_of = p->mix[n - p->own];
+            songs_own = n < p->own ? n + 1 : 0;
+            if (!songs_own)
+                songs_of = p->mix[n - p->own];
             strlcpy(songs_title, mix_label(p, n, name, sizeof(name)),
                     sizeof(songs_title));
             ui_push(&ui_mixsongs_screen, NULL);
@@ -395,7 +398,8 @@ static int ms_enter(struct ui_screen *s, const void *arg)
     if (!p)
         return -1;
     p->gen = lib_generation();
-    p->view = lib_mix_open(&songs_of);
+    p->view = songs_own ? lib_smart_open(ui_smart_get(songs_own - 1))
+                        : lib_mix_open(&songs_of);
     if (p->view <= 0)
     {
         ui_screen_free(s);

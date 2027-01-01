@@ -61,6 +61,7 @@
 #include "logf.h"
 #include "panic.h"
 #include "timefuncs.h"
+#include "tagcache.h"               /* tagcache_scan_active() */
 #include "ipodui/paint.h"
 #include "ipodui/theme.h"
 #include "ipodui/anim.h"
@@ -212,6 +213,7 @@ static struct {
     bool np_deferred;               /* drawn plain: storage was asleep */
     const void *row;                /* the main menu's row (ui_panel_row()) */
     bool fresh;                     /* its slideshow owes another cover */
+    long fresh_at;                  /* ... once the wheel rested till then */
     bool fresh_read;                /* ... and drift_tick() may read it */
     bool np_sharp_wait;             /* np-sharp: the stand-in is up, its
                                        panel queued (artcache_npcover_queue()) */
@@ -290,6 +292,13 @@ static bool disk_awake(void)
 static bool storage_ok(void)
 {
     return !audio_status() || disk_awake();
+}
+
+/* The library is being checked: every read waits behind it, so the covers
+ * in RAM go on and the next ones come after it */
+static bool covers_wait(void)
+{
+    return tagcache_scan_active();
 }
 
 /* The Now Playing row's rule: solid storage has no platters to spare, so
@@ -1364,6 +1373,13 @@ static bool fresh_draw(int set)
         return false;
     if (!bank_rotate(set))
     {
+        if (TIME_BEFORE(current_tick, pv.fresh_at) || covers_wait())
+        {
+            /* the wheel may go on: the cover in RAM now, the other one
+             * by ui_panel_tick()'s fade once it rested */
+            pv.fresh = true;
+            return false;
+        }
         if (!np_storage_ok())
             return false;
         ui_anim_idle();             /* never boosted across I/O */
@@ -2275,7 +2291,8 @@ static int drift_tick(long phase, long now)
     in.shown_pan = pv.shown_pan;
     in.t = pos.t;
     in.at_rest = true;              /* called only at rest (ui_main.c) */
-    in.storage_ok = storage_ok() || (pv.fresh_read && np_storage_ok());
+    in.storage_ok = !covers_wait()
+                    && (storage_ok() || (pv.fresh_read && np_storage_ok()));
     pv.fresh_read = false;
     in.playing = audio_status() != 0;
     in.next_kept = pv.next >= 0 && pv.next_set == set
@@ -2876,11 +2893,18 @@ void ui_panel_select(const struct ui_preview_ops *ops, const void *item_arg)
     pv.visible = true;
 }
 
+/* A cover is a read of 180 KB and an upload, with the wheel waiting: not
+ * while it turns */
+#define FRESH_REST  (HZ / 2)
+
 void ui_panel_row(const void *row)
 {
     /* scripted shots (a frozen phase) keep the cover they are at */
     if (row != pv.row)
+    {
         pv.fresh = row && !phase_frozen();
+        pv.fresh_at = current_tick + FRESH_REST;
+    }
     pv.row = row;
 }
 
@@ -3026,7 +3050,10 @@ int ui_panel_tick(void)
     {
         int dw;
         ui_anim_idle();             /* the drift never runs boosted */
-        if (pv.fresh && !pv.sched.pending)
+        if (pv.fresh && !pv.sched.pending && TIME_BEFORE(now, pv.fresh_at))
+            wake = MIN(wake == TIMEOUT_BLOCK ? INT_MAX : wake,
+                       pv.fresh_at - now);
+        else if (pv.fresh && !pv.sched.pending && !covers_wait())
         {
             /* from one row of this slideshow to another: its next cycle
              * begins now, with the cross-fade every cycle has */

@@ -1,0 +1,74 @@
+# Add to Playlist (screens/playlists.c): a song held, into a new playlist,
+# then another into the same one; its page lists both, and a song held on
+# the page goes in again, where the page shows it at once.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-playlist-add.script
+# needs: library
+# golden: skip
+# timeout: 90
+# log: playlist add n=1 new=1 ok=1
+# log: playlist add n=1 new=0 ok=1
+# log: playlist open n=3 unresolved=0
+
+wait 1000
+bcm_drift off
+wait_db 30000
+sim_clock 15:04
+clock_format 24
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+wheel +3 300        # Songs
+wait 400
+key SELECT
+wait 1000
+hold SELECT 1000
+wait 700
+shot hold
+wheel +1 300        # Add to Playlist
+wait 400
+key SELECT
+wait 800
+shot pick
+key SELECT          # New Playlist
+wait 1200
+shot back
+wheel +2 300
+wait 400
+hold SELECT 1000
+wait 700
+wheel +1 300
+wait 400
+key SELECT
+wait 800
+wheel +2 300        # New Playlist, Focus, New Playlist 1
+wait 400
+shot pick2
+key SELECT
+wait 1200
+key MENU
+wait 800
+wheel -3 300
+wait 400
+key SELECT          # Playlists
+wait 1500
+wheel +4 300
+wait 800
+shot list
+key SELECT
+wait 1500
+shot page
+wheel +1 300
+wait 400
+hold SELECT 1000
+wait 700
+wheel +1 300
+wait 400
+key SELECT
+wait 800
+wheel +2 300
+wait 400
+key SELECT
+wait 2000
+shot page3
+quit
