@@ -274,4 +274,8 @@ void ui_panel_phase_freeze(bool frozen);
  * (nav_xfade_weight(), nav_xfade_chan()), so no copy of the old picture
  * is kept anywhere. */
 
+/* The last costly step of the panel, for the log of slow passes: a cover
+ * read whole, a part of one, the next one shown, another row's panel */
+extern const char *ui_panel_did;
+
 #endif /* _IPODUI_PREVIEW_H_ */

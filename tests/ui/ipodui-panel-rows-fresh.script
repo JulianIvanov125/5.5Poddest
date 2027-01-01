@@ -7,9 +7,9 @@
 # trace: panelset driftrepeat
 # golden: skip
 # timeout: 90
-# logbetween: m1 m2 panel cover key=\w+ set=0 how=row
-# logbetween: m2 m3 panel cover key=\w+ set=0 how=row
-# logbetween: m3 m4 no panel cover key=\w+ set=0 how=row
+# logbetween: m1 m2 panel cover key=\w+ set=0 how=(row|strip)
+# logbetween: m2 m3 panel cover key=\w+ set=0 how=(row|strip)
+# logbetween: m3 m4 no panel cover key=\w+ set=0 how=(row|strip)
 
 wait 1000
 bcm_drift off
