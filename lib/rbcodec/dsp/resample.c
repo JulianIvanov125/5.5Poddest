@@ -77,8 +77,9 @@ int resample_hermite(struct resample_data *data, struct dsp_buffer *src,
  *   half-band /2 when the source is faster than the output. The half-bands
  *   do the sharp filtering, so the FIR only has to remove its own images
  *   (10 taps for 110 dB). Its phase is exact rational arithmetic: no drift.
- * Only the audio DSP uses it; the voice DSP keeps Hermite, as does
- * RESAMPLE_Q_HERMITE (the fallback for CPU starvation). */
+ * Only the audio DSP uses it; the voice DSP keeps Hermite, as do a changed
+ * pitch (rs_bl_setup()) and RESAMPLE_Q_HERMITE (the fallback for CPU
+ * starvation). */
 enum
 {
     RS_HERMITE = 0, /* plain Hermite (voice DSP, fallback) */
@@ -169,8 +170,9 @@ static const struct hb_coefs *rs_down_design(unsigned int fs, bool last,
     return &hb_t44;
 }
 
-/* Pick the band-limited path for fin -> fout, or RS_HERMITE */
-static void rs_bl_setup(unsigned int fin, unsigned int fout)
+/* Pick the band-limited path for fin -> fout, or RS_HERMITE. pitched: the
+ * music is played faster or slower than it is */
+static void rs_bl_setup(unsigned int fin, unsigned int fout, bool pitched)
 {
     struct resample_bl *b = &rs_bl;
 
@@ -201,6 +203,13 @@ static void rs_bl_setup(unsigned int fin, unsigned int fout)
         b->hb[1] = &hb_r;
         return;
     }
+
+    /* A changed speed is an odd ratio, which takes the fractional path up to
+     * 70 % of the 80 MHz core (docs/design/resample-plan.md, 9.3); with the
+     * decoder's 45 % the sound ran dry. Hermite takes 6 %. Hi-res files too:
+     * what folds back is above 22 kHz */
+    if (pitched)
+        return;
 
     /* Fractional: decimate while the source is at least twice the output */
     int a = 0;
@@ -494,7 +503,7 @@ static bool resample_new_delta(struct resample_data *data,
     data->delta = fp_div(frequency, fout, 16);
 
     if (data == &resample_data[CODEC_IDX_AUDIO])
-        rs_bl_setup(frequency, fout);
+        rs_bl_setup(frequency, fout, frequency != format->codec_frequency);
 
     if (frequency == data->frequency_out)
     {
