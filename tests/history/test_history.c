@@ -194,6 +194,18 @@ int main(int c, char **v)
           && !strcmp(lib_played_label(1, 0, b, 64), "Song 001"), "label");
     CHECK(!*lib_played_label(N + 5, 0, b, 64), "label of a song gone");
 
+    /* a play of no known time: counted, in no hour */
+    {
+        struct history_rec u = { now, { 1, 2 }, 100, HISTORY_UNTIMED };
+
+        fd = open("rb/history/2027.dat", O_WRONLY | O_APPEND);
+        write(fd, &u, sizeof(u));
+        close(fd);
+        lib_history(2027, 0, r, 50, &t);
+        CHECK(t.plays == 7 && t.hour[8] == 6 && t.secs == 1250, "untimed");
+        truncate("rb/history/2027.dat", 16 + 6 * 16);
+    }
+
     /* a cut record goes; the next year has a file of its own; a new
      * database keeps the plays; the log for Last.fm */
     fd = open("rb/history/2027.dat", O_WRONLY | O_APPEND);

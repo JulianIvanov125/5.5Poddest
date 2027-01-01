@@ -270,12 +270,14 @@ struct recap {
     struct lib_played best[3];          /* by enum lib_played_kind */
     bool have[3];
     char title[40];
+    int  at, years;                     /* the page, of how many */
     long next_art_poll;
 };
 _Static_assert(sizeof(struct recap) <= UI_ARENA_B_HISTORY, "history: arena");
 
 #define RC_BIG      52                  /* baselines: the two numbers, */
 #define RC_CAPTION  67                  /* ... their names */
+#define RC_DOTS_Y   75
 #define RC_ART_Y    98                  /* covers, their captions above */
 #define RC_COL      (LCD_WIDTH / 3)
 #define RC_BAR_BOT  222                 /* the hours' bars stand here */
@@ -328,6 +330,37 @@ static void rc_bars(struct viewport *vp, const struct recap *p)
     }
 }
 
+static int this_year(void)
+{
+    struct tm *tm = get_time();
+
+    return valid_time(tm) ? tm->tm_year + 1900 : HISTORY_FIRST;
+}
+
+/* Period's order: this year, the ones before with a file, all */
+static int year_at(int at)
+{
+    int y = this_year();
+
+    for (; at > 0 && y; at--)
+        y = history_year_before(y);
+    return y;
+}
+
+static void recap_read(struct recap *p)
+{
+    int i;
+
+    for (i = 0; i < 3; i++)
+        p->have[i] = lib_history(year, i, &p->best[i], 1, &p->tot) > 0;
+    if (year)
+        snprintf(p->title, sizeof(p->title), "%s %d", str(LANG_IPODUI_RECAP),
+                 year);
+    else
+        snprintf(p->title, sizeof(p->title), "%s: %s",
+                 str(LANG_IPODUI_RECAP), str(LANG_IPODUI_HISTORY_ALL));
+}
+
 static void recap_draw(struct ui_screen *s, unsigned dirty)
 {
     static const short cap[3] = { LANG_IPODUI_RECAP_SONG,
@@ -346,6 +379,14 @@ static void recap_draw(struct ui_screen *s, unsigned dirty)
     vp.height = LCD_HEIGHT;
     vp.flags = VP_DEFAULT_FLAGS;
     vp.drawmode = DRMODE_FG;
+    lcd_set_viewport(&vp);
+    for (i = 0; i < p->years; i++)
+    {
+        lcd_set_foreground(i == p->at ? LCD_WHITE
+                                      : LCD_RGBPACK(0x30, 0x36, 0x3e));
+        lcd_fillrect((LCD_WIDTH - 10 * p->years + 6) / 2 + 10 * i, RC_DOTS_Y,
+                     4, 4);
+    }
     if (p->tot.plays == 0)
     {
         rc_text(&vp, ui_theme->font_ui, LCD_WHITE, LCD_WIDTH / 2, 130,
@@ -385,18 +426,17 @@ static void recap_draw(struct ui_screen *s, unsigned dirty)
 static int recap_enter(struct ui_screen *s, const void *arg)
 {
     struct recap *p = ui_screen_alloc(s, sizeof(*p));
-    int i;
 
     (void)arg;
     if (!p)
         return -1;
-    for (i = 0; i < 3; i++)
-        p->have[i] = lib_history(year, i, &p->best[i], 1, &p->tot) > 0;
-    if (year)
-        snprintf(p->title, sizeof(p->title), "%s %d", str(LANG_IPODUI_RECAP),
-                 year);
-    else
-        strlcpy(p->title, str(LANG_IPODUI_RECAP), sizeof(p->title));
+    for (p->years = 0; year_at(p->years); p->years++)
+        if (year_at(p->years) == year)
+            p->at = p->years;
+    if (!year)
+        p->at = p->years;
+    p->years++;                         /* all */
+    recap_read(p);
     s->title = p->title;
     s->header_w = UI_HEADER_DARK;
     return 0;
@@ -418,9 +458,22 @@ static int recap_tick(struct ui_screen *s)
 static enum ui_result recap_input(struct ui_screen *s,
                                   const struct ui_input *in)
 {
-    (void)s;
-    return in->key == UI_KEY_WHEEL || in->key == UI_KEY_SELECT ? UI_HANDLED
-                                                               : UI_IGNORED;
+    struct recap *p = s->priv;
+    int at = p->at + in->wheel_steps;
+
+    if (in->key != UI_KEY_WHEEL)
+        return in->key == UI_KEY_SELECT ? UI_HANDLED : UI_IGNORED;
+    at = MIN(MAX(at, 0), p->years - 1);
+    if (at != p->at)
+    {
+        p->at = at;
+        year = year_at(at);             /* the list below has it too */
+        recap_read(p);
+        ui_invalidate(UI_DIRTY_HEADER);
+        ui_invalidate_band(ui_theme->header_h,
+                           LCD_HEIGHT - ui_theme->header_h);
+    }
+    return UI_HANDLED;
 }
 
 static const struct ui_screen_ops recap_screen = {
@@ -436,6 +489,7 @@ enum { H_YEAR, H_RECAP, H_SONGS, H_ARTISTS, H_ALBUMS, H_PLAYED, H_TIME,
 struct page {
     struct ui_list list;
     struct lib_played_total tot;
+    int year;                           /* the one tot is of */
 };
 _Static_assert(sizeof(struct page) <= UI_ARENA_B_HISTORY, "history: arena");
 
@@ -493,13 +547,7 @@ static void page_read(struct page *p)
     struct lib_played one;
 
     lib_history(year, LIB_PLAYED_SONGS, &one, 1, &p->tot);
-}
-
-static int this_year(void)
-{
-    struct tm *tm = get_time();
-
-    return valid_time(tm) ? tm->tm_year + 1900 : HISTORY_FIRST;
+    p->year = year;
 }
 
 static int page_enter(struct ui_screen *s, const void *arg)
@@ -522,6 +570,10 @@ static int page_enter(struct ui_screen *s, const void *arg)
 
 static void page_draw(struct ui_screen *s, unsigned dirty)
 {
+    struct page *p = s->priv;
+
+    if (p->year != year)                /* turned in Highlights */
+        page_read(p);
     draw_list(&((struct page *)s->priv)->list, dirty);
 }
 

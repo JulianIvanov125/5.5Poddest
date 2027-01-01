@@ -8100,7 +8100,8 @@ static void tally_files(int h, int size, int year,
 
                 tot->plays++;
                 tot->secs += r[i].secs;
-                tot->hour[(r[i].when - r[i].secs) / 3600 % 24]++;
+                if (!(r[i].flags & HISTORY_UNTIMED))
+                    tot->hour[(r[i].when - r[i].secs) / 3600 % 24]++;
                 if (!t->plays)
                 {
                     if (used >= size / 4 * 3)
