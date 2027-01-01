@@ -34,9 +34,9 @@ Fonts
 
 RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   Sergei Sarkisian's fork of Rockbox: the look of the large lyrics and the
-  letters Search leaves out, and changing playlists on the player, are after it, and the two fonts above come
-  from its files. The USB DAC (firmware/usbstack/usb_dac.c) is after its
-  usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
+  letters Search leaves out, and changing playlists on the player, are
+  after it, and the two fonts above come from its files. The USB
+  DAC (firmware/usbstack/usb_dac.c) is after its usb_audio.c, which builds on Rockbox's by Dana Conrad and Amaury Pouly
   and on work by Anthony Fletcher (PodBox) and John Harvey. Smart Mixes,
   Album Flow, the themes, the ten-band equaliser, the Effects page, Night
   Mode, the Quick Menu, Continue Watching, Sort By on album lists, the
