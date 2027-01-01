@@ -1200,7 +1200,7 @@ P11_OTG_RESOLVE_BLOCK = 32 * 1024       # otg.h: one 32 KB read per block
 # the Music maintenance items, #85, sit before Cancel so it stays last;
 # SORT 128, NEXT 256, LAST 512, UP_NEXT 1024, FLOW 2048, MIX 4096). SORT depends on
 # the list and the queue's three on what plays: P11_HOLD_ANY
-P11_HOLD_ANY = 0x1780
+P11_HOLD_ANY = 0x3f80  # Sort By, Play Next/Last, Up Next, Album Flow, Mix, Speed
 P11_HOLD_CTX = {   # ctx (number or name) -> (full mask, mask without Browse)
     '0': (0x4d, 0x41), 'np': (0x4d, 0x41),
     '1': (0x4d, 0x41), 'song': (0x4d, 0x41),

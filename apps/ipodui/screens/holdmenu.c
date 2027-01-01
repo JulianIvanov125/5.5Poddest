@@ -122,10 +122,9 @@ static const char *const item_name[UI_HOLD_ITEMS] = {
 /* the rows, top to bottom */
 static const unsigned char item_order[UI_HOLD_ITEMS] = {
     UI_HOLD_SPEED, UI_HOLD_UP_NEXT, UI_HOLD_NEXT, UI_HOLD_LAST,
-    UI_HOLD_FLOW,
     UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
     UI_HOLD_BROWSE_ARTIST, UI_HOLD_MIX, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
-    UI_HOLD_SORT, UI_HOLD_CANCEL,
+    UI_HOLD_FLOW, UI_HOLD_SORT, UI_HOLD_CANCEL,
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
                                         "music", "playlist" };
@@ -362,7 +361,7 @@ static int hold_enter(struct ui_screen *s, const void *arg)
         || (seeks && TAGCACHE_UI_UNPLAYABLE(flag)))
         m &= ~BIT(UI_HOLD_ADD_OTG);
     if (seeks && !a.spoken && !TAGCACHE_UI_UNPLAYABLE(flag))
-        m |= BIT(UI_HOLD_MIX);
+        m |= BIT(UI_HOLD_MIX) | (a.ctx == UI_HOLD_NP ? BIT(UI_HOLD_FLOW) : 0);
     if (ui_queue_can_add())
     {
         if (a.ctx == UI_HOLD_NP)
@@ -381,7 +380,7 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     h->otg_pos = a.otg_pos;
     h->ctx = a.ctx;
     h->sort = a.sort;
-    h->swallow = true;
+    h->swallow = !a.to_sort;    /* the input keeps both keys' releases */
     s->title = hold_title ? hold_title : "";
     hold_title = NULL;
 
@@ -390,6 +389,9 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     vp.width = LCD_WIDTH;
     vp.height = LCD_HEIGHT - t->header_h;
     ui_list_init(&h->list, &vp, n, hold_label, h);
+    for (i = 0; a.to_sort && i < n; i++)
+        if (h->item[i] == UI_HOLD_SORT)
+            h->list.selected = i;
     UPDATE_TRACE("hold open ctx=%s items=%u", ctx_name[a.ctx], m);
     (void)ctx_name; (void)item_name;    /* used by the traces only */
     return 0;
@@ -633,9 +635,16 @@ static enum ui_result hold_act(struct hold *h)
         }
         case UI_HOLD_FLOW:
             UPDATE_TRACE("hold act %s rc=0", item_name[it]);
-            ui_pop();
-            ui_pl_flow_open();
+        {
+            bool np = h->ctx == UI_HOLD_NP;
+
+            ui_pop();               /* h is gone */
+            if (np)
+                ui_np_flow_open();
+            else
+                ui_pl_flow_open();
             return UI_HANDLED;
+        }
         case UI_HOLD_REMOVE_OTG:
             rc = otg_remove(h->otg_pos);
             ui_otg_changed();

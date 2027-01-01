@@ -110,6 +110,8 @@ static enum ui_key map_key(long btn)
         case BUTTON_SCROLL_FWD:
         case BUTTON_SCROLL_BACK: return UI_KEY_WHEEL;
         case BUTTON_SELECT | BUTTON_MENU: return UI_KEY_QUICK;
+        case BUTTON_SELECT | BUTTON_PLAY:
+            return sdk_takes_long_menu() ? UI_KEY_NONE : UI_KEY_GO;
         default:                 return UI_KEY_NONE;  /* chord or unknown */
     }
 }
@@ -122,7 +124,7 @@ static enum ui_key map_key(long btn)
 #define WHEEL_DEG_PER_CLICK 15
 #define WHEEL_IDLE_TICKS    (HZ/4)
 
-static bool quick_held;         /* SELECT and MENU, until both are up */
+static bool quick_held;         /* UI_KEY_QUICK, _GO: until both are up */
 static long wheel_tick;         /* tick of the last wheel event */
 static int wheel_dir;
 static unsigned wheel_est;      /* simulator estimate, clicks/s */
@@ -401,7 +403,7 @@ bool ui_input_get(struct ui_input *in, int timeout)
                 long_fired = false;
             return false;
         }
-        /* Quick Menu' two keys: nothing of them until both are up */
+        /* two keys together: nothing of them until both are up */
         if (quick_held)
         {
             if ((btn & BUTTON_REL) && button_status() == BUTTON_NONE)
@@ -453,7 +455,7 @@ bool ui_input_get(struct ui_input *in, int timeout)
             }
             /* wheel "release" carries nothing: wait for the next event */
         }
-        else if (in->key == UI_KEY_QUICK)
+        else if (in->key == UI_KEY_QUICK || in->key == UI_KEY_GO)
         {
             quick_held = !in->release;
             return !in->release;

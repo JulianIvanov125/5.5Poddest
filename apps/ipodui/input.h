@@ -29,7 +29,9 @@
 
 enum ui_key { UI_KEY_NONE = 0, UI_KEY_MENU, UI_KEY_SELECT, UI_KEY_PLAY,
               UI_KEY_PREV, UI_KEY_NEXT, UI_KEY_WHEEL,
-              UI_KEY_QUICK };       /* SELECT and MENU together: a press */
+              UI_KEY_QUICK,         /* SELECT and MENU together: a press */
+              UI_KEY_GO };          /* SELECT and PLAY: the same, the screen's
+                                     * own (not in a game) */
 /* Settings > Wake Screen: what lights a dark screen while music plays */
 enum { UI_WAKE_ANY, UI_WAKE_SELECT_MENU, UI_WAKE_KINDS };
 enum { UI_WHEEL_LOW, UI_WHEEL_NORMAL, UI_WHEEL_HIGH, UI_WHEEL_LEVELS };

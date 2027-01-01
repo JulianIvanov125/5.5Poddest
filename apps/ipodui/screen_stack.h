@@ -128,7 +128,9 @@ enum ui_transition {
     UI_T_SYSTEM = 3,
 };
 
-#define UI_STACK_MAX 8          /* static: 8 * sizeof(struct ui_screen) < 256 B */
+#define UI_STACK_MAX 10         /* static: 32 B each. Music by genre to Now
+                                 * Playing is 7, Album Flow over it, what it
+                                 * plays and a hold menu 3 more */
 int  ui_push_t(const struct ui_screen_ops *ops, const void *arg,
                enum ui_transition t);
 /* == ui_push_t(ops, arg, UI_T_PUSH) */

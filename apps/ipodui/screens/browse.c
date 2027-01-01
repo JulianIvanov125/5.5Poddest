@@ -950,8 +950,9 @@ static bool whole_list(const struct browse *b)
            && b->f.genre == LIB_ANY && b->f.composer == LIB_ANY;
 }
 
-/* Hold SELECT on library row i: the hold menu (P11). */
-static void open_hold(const struct browse *b, int i)
+/* Hold SELECT on library row i: the hold menu (P11). SELECT and PLAY: the
+ * same at Sort By, for a list that has one. */
+static void open_hold(const struct browse *b, int i, bool to_sort)
 {
     struct ui_hold_arg a;
     int id = lib_id(b->view, i);
@@ -967,6 +968,9 @@ static void open_hold(const struct browse *b, int i)
              : !whole_list(b) ? UI_SORT_NONE
              : b->cat == LIB_SONGS ? UI_SORT_SONGS
              : b->cat == LIB_PODCASTS ? UI_SORT_SHOWS : UI_SORT_NONE;
+    a.to_sort = to_sort;
+    if (to_sort && a.sort == UI_SORT_NONE)
+        return;
     ui_hold_push(&a);
 }
 
@@ -986,6 +990,17 @@ static enum ui_result browse_input(struct ui_screen *s,
                              sel_letter(b));
             return UI_HANDLED;
 
+        case UI_KEY_GO:
+            if (reopen_due(b))
+                reopen(s);
+            i = b->list.count > 0 ? lib_idx(b, b->list.selected) : -1;
+            if (i >= 0 && b->view > 0 && !empty_state(b) && !is_mvartists(b))
+            {
+                ui_qscroll_reset(&b->qs);
+                open_hold(b, i, true);
+            }
+            return UI_HANDLED;
+
         case UI_KEY_SELECT:
             if (reopen_due(b))
                 reopen(s);  /* the press lands on the reopened view */
@@ -1002,7 +1017,7 @@ static enum ui_result browse_input(struct ui_screen *s,
                 if (i >= 0 && b->view > 0 && !is_mvartists(b))
                 {
                     ui_qscroll_reset(&b->qs);
-                    open_hold(b, i);
+                    open_hold(b, i, false);
                 }
                 return UI_HANDLED;
             }

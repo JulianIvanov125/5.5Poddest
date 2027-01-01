@@ -1,0 +1,74 @@
+# SELECT and PLAY together: Album Flow over Now Playing, at the album that
+# plays, MENU back to it; played from there and again, the two do not pile
+# up. The hold menu has the row too. In Albums: the hold menu at Sort By.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-select-play.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: np flow
+# log: hold act flow
+# log: hold open ctx=group
+# nolog: np mode
+
+wait 1000
+bcm_drift off
+wait_db 30000
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+wheel +2 300        # Albums
+wait 400
+key SELECT
+wait 1200
+chord SELECT+PLAY 200
+wait 900
+shot a_sort
+key SELECT          # the next order
+wait 600
+shot b_next
+key SELECT
+wait 300
+key SELECT          # Title again
+wait 300
+key MENU
+wait 900
+wheel +4 200
+wait 400
+key SELECT
+wait 1200
+key SELECT
+wait_pos 800 20000
+chord SELECT+PLAY 200
+wait 3500
+shot c_flow
+expect_playing 800
+key MENU
+wait 1500
+shot d_np
+chord PLAY+SELECT 200
+wait 2500
+wheel +1
+wait 1200
+key SELECT
+wait 1300
+key SELECT          # a song of the next album
+wait 2500
+shot e_played
+hold SELECT 900
+wait 900
+shot f_menu
+wheel +9 120
+wait 200
+wheel -1 200        # Album Flow
+wait 300
+key SELECT
+wait 3000
+shot g_again
+key MENU
+wait 1500
+shot h_np
+key MENU
+wait 1500
+shot i_songs
+quit

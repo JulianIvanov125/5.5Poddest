@@ -3555,6 +3555,7 @@ static enum ui_result np_input(struct ui_screen *s, const struct ui_input *in)
     struct np_mem m;
     struct np_event ev;
     enum ui_result res = UI_IGNORED;
+    bool flow = false;
 
     (void)s;
     if (!mem_get(&m))
@@ -3656,10 +3657,21 @@ static enum ui_result np_input(struct ui_screen *s, const struct ui_input *in)
             res = UI_HANDLED;
         }
         break;
+    case UI_KEY_GO:                 /* the covers, as in RockWheel */
+        res = UI_HANDLED;
+        flow = m.sc->have_track && !m.t->is_audiobook;
+        if (flow && m.st->mode == NP_VIZ)
+            viz_stop_why("flow");
+        break;
     default:
         break;
     }
     mem_put();
+    if (flow)
+    {
+        UPDATE_TRACE("np flow%s", "");
+        ui_np_flow_open();
+    }
     return res;
 }
 
@@ -4107,6 +4119,20 @@ const struct ui_screen_ops ui_nowplaying_screen = {
     .timeout = np_timeout,
     .tick    = np_tick,
 };
+
+/* What a cover played stands over its Album Flow: that one goes first, so
+ * the two never pile up. MENU comes back here. */
+void ui_np_flow_open(void)
+{
+    const struct ui_screen *u = ui_under(ui_top());
+
+    if (u && u->ops == &ui_coverflow_screen)
+    {
+        ui_pop();
+        ui_pop();
+    }
+    ui_push(&ui_coverflow_screen, NULL);
+}
 
 void ui_nowplaying_note_input(void)
 {

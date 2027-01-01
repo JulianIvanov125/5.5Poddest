@@ -564,9 +564,10 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
                 ui_invalidate_band(y[i], h[i]);
             return UI_HANDLED;
 
+        case UI_KEY_GO:                 /* the hold menu at Sort By */
         case UI_KEY_SELECT:
             /* a hold: the covers side by side, or another order */
-            if (in->long_press && !in->release)
+            if (in->key == UI_KEY_GO || (in->long_press && !in->release))
             {
                 struct ui_hold_arg a;
 
@@ -575,6 +576,7 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
                 a.view = -1;
                 a.idx = p->list.selected - 1;
                 a.sort = UI_SORT_PLAYLISTS;
+                a.to_sort = in->key == UI_KEY_GO;
                 ui_hold_push(&a);
             }
             if (!in->release || in->long_press)

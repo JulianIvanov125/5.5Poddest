@@ -163,6 +163,8 @@ int   ui_pl_read_dir(short *off, char *names, uint32_t *when, int max,
 enum { UI_PL_BY_TITLE, UI_PL_BY_NEWEST, UI_PL_ORDERS };  /* ipodui_pl_order */
 /* Album Flow over the open Playlists list, at its row */
 void  ui_pl_flow_open(void);
+/* Album Flow over Now Playing (on top), at the album that plays */
+void  ui_np_flow_open(void);
 bool  ui_pl_play(const char *name);
 /* /Playlists changed (On-The-Go Save): the Playlists screen re-reads it
  * when it next draws in full. No I/O here. */
