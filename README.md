@@ -48,7 +48,7 @@ The line being sung is on top, and the page moves with the song. If the lyrics h
 
 ## Something to play
 
-**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Each has a page with the covers of its albums. Hold Select on any song and choose **Start Mix** for more like it. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums, and **Highlights** sums up a year on one screen: turn the wheel for the other years. A playlist opens on a page with its cover, its length and **Shuffle**. Hold Select on a song, album or artist and choose **Add to Playlist**. Playlists synced from the computer have covers too.
+**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Each has a page with the covers of its albums. Hold Select on any song and choose **Start Mix** for more like it. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums, and **Highlights** sums up a year on one screen: turn the wheel for the other years. A playlist opens on a page with its cover, its length and **Shuffle**. Hold Select on a song, album or artist and choose **Add to Playlist**. A playlist made on the player can be renamed, deleted and changed there. Playlists synced from the computer have covers too.
 
 <p align="center">
   <img src="docs/fork/smart-mixes.png" width="320" alt="Smart Mixes: a page with nine covers">
