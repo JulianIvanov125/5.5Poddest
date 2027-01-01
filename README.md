@@ -28,15 +28,15 @@ It is a fork of **[ProkBox5g](https://github.com/prokbox/prokbox5g)** by prokopt
 
 ## Lyrics in large letters
 
-The line being sung is on top, and the page moves with the song. Lyrics with times come from the song's tags or from an `.lrc` file beside it.
+The line being sung is on top, and the page moves with the song. If the lyrics have a time for each word, the words turn dark one by one. Lyrics with times come from the song's tags or from an `.lrc` file beside it.
 
 <p align="center">
   <img src="docs/fork/lyrics.gif" width="480" alt="Large lyrics moving with the song">
 </p>
 
-## Light, dark and seven colours
+## Five themes and seven colours
 
-**Settings > Appearance.** Pick a theme and an accent, or let Now Playing take its colours from the cover. Night Mode can dim the screen and silence the wheel by itself in the evening.
+**Settings > Appearance.** Pick a theme (Light, Sepia, Dark, Amber or Black) and an accent, or let Now Playing take its colours from the cover. Night Mode can dim the screen and silence the wheel by itself in the evening.
 
 <p align="center">
   <img src="docs/fork/themes.gif" width="480" alt="Choosing the dark theme and the graphite accent">
@@ -48,14 +48,14 @@ The line being sung is on top, and the page moves with the song. Lyrics with tim
 
 ## Something to play
 
-**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums by year. Playlists synced from the computer have covers too.
+**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Each has a page with the covers of its albums. Hold Select on any song and choose **Start Mix** for more like it. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums by year. Playlists synced from the computer have covers too.
 
 <p align="center">
-  <img src="docs/fork/smart-mixes.png" width="320" alt="Smart Mixes">
+  <img src="docs/fork/smart-mixes.png" width="320" alt="Smart Mixes: a page with nine covers">
   <img src="docs/fork/playlists-flow.png" width="320" alt="Album Flow over the playlists">
 </p>
 
-**Search** shows covers beside the results and understands Cyrillic. Select and Menu together open the **Quick Menu** from almost any screen.
+**Search** shows covers beside the results and understands Cyrillic. Select and Menu together open the **Control Center** from almost any screen: volume, brightness and five tiles of your choice. Its **More** tile opens the **Quick Menu**. **Play Next**, **Play Last** and **Up Next** line up songs while one plays.
 
 <p align="center">
   <img src="docs/fork/search.png" width="320" alt="Search results with covers">
@@ -64,7 +64,7 @@ The line being sung is on top, and the page moves with the song. Lyrics with tim
 
 ## Films and TV shows
 
-Posters, seasons, music videos by artist, and **Continue** for what you did not finish. H.264 up to 640 × 480.
+Posters, seasons, music videos by artist, and **Continue** for what you did not finish. H.264 up to 640 × 480. **Photos** synced from the Finder have their own row, with a slide show.
 
 <p align="center">
   <img src="docs/fork/videos.png" width="320" alt="Videos, with a poster">
@@ -76,7 +76,7 @@ Posters, seasons, music videos by artist, and **Continue** for what you did not 
 - **Sync with Computer**: the Finder syncs songs, covers, playlists and star ratings, after a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player).
 - **Disk**: drag and drop.
 - **USB DAC**: the iPod becomes the computer's sound card.
-- Choose nothing, and after ten seconds it only charges.
+- Choose nothing, and after ten seconds it only charges. Or pick one answer for good in **Settings > USB Mode**.
 
 <p align="center">
   <img src="docs/fork/connect-as.png" width="320" alt="Connect As: Sync with Computer, Disk, USB DAC">
