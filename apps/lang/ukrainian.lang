@@ -30615,32 +30615,32 @@
   user: core
   <source>
     *: none
-    ipodui: "Menu: connect to the computer"
+    ipodui: "Menu: use the iPod"
   </source>
   <dest>
     *: none
-    ipodui: "Menu: підключити до комп'ютера"
+    ipodui: "Menu: користуватися iPod"
   </dest>
   <voice>
     *: none
-    ipodui: "Menu: підключити до комп'ютера"
+    ipodui: "Menu: користуватися iPod"
   </voice>
 </phrase>
 <phrase>
   id: LANG_IPODUI_USB_CHG_SELECT
-  desc: iPod UI shell, USB, only charging: what the centre button does
+  desc: iPod UI shell, USB, only charging: what the centre button held does
   user: core
   <source>
     *: none
-    ipodui: "Select: use the iPod"
+    ipodui: "Hold Select: connect to the computer"
   </source>
   <dest>
     *: none
-    ipodui: "Центр: користуватися iPod"
+    ipodui: "Утримуйте центр: підключити до комп'ютера"
   </dest>
   <voice>
     *: none
-    ipodui: "Центр: користуватися iPod"
+    ipodui: "Утримуйте центр: підключити до комп'ютера"
   </voice>
 </phrase>
 <phrase>

@@ -30189,32 +30189,32 @@
   user: core
   <source>
     *: none
-    ipodui: "Menu: connect to the computer"
+    ipodui: "Menu: use the iPod"
   </source>
   <dest>
     *: none
-    ipodui: "Menu：コンピュータに接続"
+    ipodui: "Menu：iPodを使う"
   </dest>
   <voice>
     *: none
-    ipodui: "Menu：コンピュータに接続"
+    ipodui: "Menu：iPodを使う"
   </voice>
 </phrase>
 <phrase>
   id: LANG_IPODUI_USB_CHG_SELECT
-  desc: iPod UI shell, USB, only charging: what the centre button does
+  desc: iPod UI shell, USB, only charging: what the centre button held does
   user: core
   <source>
     *: none
-    ipodui: "Select: use the iPod"
+    ipodui: "Hold Select: connect to the computer"
   </source>
   <dest>
     *: none
-    ipodui: "選択：iPodを使う"
+    ipodui: "中央ボタンを長押し：コンピュータに接続"
   </dest>
   <voice>
     *: none
-    ipodui: "選択：iPodを使う"
+    ipodui: "中央ボタンを長押し：コンピュータに接続"
   </voice>
 </phrase>
 <phrase>
