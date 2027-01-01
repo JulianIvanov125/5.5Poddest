@@ -208,6 +208,8 @@ static struct {
     size_t part_done;               /* a prefetch in parts: read so far */
     uint64_t part_key;              /* ... its cover */
     signed char part_set;           /* ... and set */
+    unsigned char part_tries;       /* ... begun so often this cycle */
+    long part_cycle;
     uint32_t np_track;              /* np_pb_track() the Now Playing
                                        row's cover was drawn for */
     uint64_t np_woke;               /* its key, read with storage asleep */
@@ -2257,13 +2259,20 @@ static bool prefetch_part(int set, const uint64_t *keys, int n, int nxt,
         || pv.next_seq != artcache_panel_seq())
     {
         SET_TRACE(set, "read-prefetch");
+        if (pv.part_cycle != cycle)
+            pv.part_tries = 0;
+        pv.part_cycle = cycle;
+        pv.part_tries++;
         pv.part_done = 0;
         pv.part_set = set;
         pv.next_seq = artcache_panel_seq();
         pv.next = -1;
         at = nxt;
     }
-    if (!strip || artcache_panel_part(set, at, strip, UI_STRIP_SIZE,
+    /* (the strip taken away, or the set rewritten, again and again: not in
+     * this cycle) */
+    if (!strip || pv.part_tries > 3
+        || artcache_panel_part(set, at, strip, UI_STRIP_SIZE,
                                       &pv.part_done, &pv.part_key, &cw)
                   != ARTCACHE_OK || pv.part_key == pv.cover_key)
     {
