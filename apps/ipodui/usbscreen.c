@@ -433,6 +433,7 @@ USB_ARM_ENTRY static void usb_compose_all(usb_px *strip, int glyph)
 #include "ipodui/sysscreen.h"
 #include "ipodui/alarm.h"
 #include "ipodui/preview.h"     /* ui_fb_settle() (P19) */
+#include "ipodui/artcache.h"    /* artcache_note_input() */
 #include "ipodui/modclass.h"
 #include "ipodui/sdk/sdk_int.h"     /* sdk_usb() */
 #include "hang_watch.h"             /* hang_suspend(): the session */
@@ -1349,6 +1350,10 @@ static long usb_choose(bool first)
         else
             usb_ask_bar(bar, true);
         drawn = sel;
+        /* this loop reads the buttons itself: the library's check and the
+         * art builder stand still while the question is up */
+        if (!given && artcache_input_age() > HZ / 2)
+            artcache_note_input();
         btn = button_get_w_tmo(HZ / 5);
         bcmjob_owner_event(btn);
         if (btn == SYS_USB_CONNECTED || btn == SYS_POWEROFF ||

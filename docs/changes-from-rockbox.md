@@ -2613,6 +2613,7 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `apps/tagcache.{c,h}` (+45) | `tagcache_ui_give_way()`: the library's walk stops, 5 s at most, while a video or a song starts or a list is read | both wanted the disk: a video took up to 39 s to open during an update | `HAVE_IPOD_UI` | No (shell) |
 | `apps/playback.{c,h}` (+7) | `audio_starting()` | as above | `HAVE_IPOD_UI` | No (shell) |
 | `apps/playlist.c` (+7) | `playlist_end_video_ipodui()` has the walk give way while the sound stops | as above | `HAVE_IPOD_UI` | No (shell) |
+| `apps/tagcache.c` (+30) | `tc_give_way()`: the walk of a ready library stands still while somebody uses the player (`artcache_input_age()` under 1.5 s), 60 s a walk at most | Half the time was not enough: a menu cover took 400 to 790 ms behind the walk on a 512 GB unit (`ipodui.log`); `tests/ui/ipodui-walk-menu.script` | `UI_COMMIT` | No (shell) |
 | `lib/rbcodec/codecs/lib/codeclib.{c,h}` (+15) | `codec_malloc_left()`, `codec_malloc_trim()` | the packed table takes only what it needs | none | Yes (new functions) |
 | `lib/rbcodec/codecs/aac.c` (+3 -1) | with a packed table one bad frame is skipped | the next chunk's place is right again | none | No (bug fix) |
 | `tools/buildzip.pl` (+3 -3) | ships `OFL-SHELLSANS.txt` in place of the DejaVu notice | the text fonts come from Source Sans 3 | `HAVE_IPOD_UI` | Yes |

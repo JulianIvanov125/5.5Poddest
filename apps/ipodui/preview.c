@@ -61,6 +61,7 @@
 #include "logf.h"
 #include "panic.h"
 #include "timefuncs.h"
+#include "tagcache.h"               /* tagcache_scan_active() */
 #include "ipodui/paint.h"
 #include "ipodui/theme.h"
 #include "ipodui/anim.h"
@@ -291,6 +292,13 @@ static bool disk_awake(void)
 static bool storage_ok(void)
 {
     return !audio_status() || disk_awake();
+}
+
+/* The library is being checked: every read waits behind it, so the covers
+ * in RAM go on and the next ones come after it */
+static bool covers_wait(void)
+{
+    return tagcache_scan_active();
 }
 
 /* The Now Playing row's rule: solid storage has no platters to spare, so
@@ -1365,7 +1373,7 @@ static bool fresh_draw(int set)
         return false;
     if (!bank_rotate(set))
     {
-        if (TIME_BEFORE(current_tick, pv.fresh_at))
+        if (TIME_BEFORE(current_tick, pv.fresh_at) || covers_wait())
         {
             /* the wheel may go on: the cover in RAM now, the other one
              * by ui_panel_tick()'s fade once it rested */
@@ -2283,7 +2291,8 @@ static int drift_tick(long phase, long now)
     in.shown_pan = pv.shown_pan;
     in.t = pos.t;
     in.at_rest = true;              /* called only at rest (ui_main.c) */
-    in.storage_ok = storage_ok() || (pv.fresh_read && np_storage_ok());
+    in.storage_ok = !covers_wait()
+                    && (storage_ok() || (pv.fresh_read && np_storage_ok()));
     pv.fresh_read = false;
     in.playing = audio_status() != 0;
     in.next_kept = pv.next >= 0 && pv.next_set == set
@@ -3044,7 +3053,7 @@ int ui_panel_tick(void)
         if (pv.fresh && !pv.sched.pending && TIME_BEFORE(now, pv.fresh_at))
             wake = MIN(wake == TIMEOUT_BLOCK ? INT_MAX : wake,
                        pv.fresh_at - now);
-        else if (pv.fresh && !pv.sched.pending)
+        else if (pv.fresh && !pv.sched.pending && !covers_wait())
         {
             /* from one row of this slideshow to another: its next cycle
              * begins now, with the cross-fade every cycle has */

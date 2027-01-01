@@ -1827,6 +1827,11 @@ static volatile int tc_way_wanted;
 #define TC_USER_SLICE   (HZ/50)
 #define TC_USER_WORK    (HZ/10)
 #define TC_USER_REST    (HZ/10)
+/* A ready library's check (boot, after USB) is waited on by nobody: it
+ * stands still while somebody uses the player, this long a walk at most.
+ * Half the time was not enough: each read of a menu's cover came behind the
+ * walk's slice, 700 ms a cover on a 512 GB unit (ipodui.log) */
+#define TC_USER_HOLD    (60*HZ)
 static bool tc_user_active(void)
 {
     return artcache_input_age() < TC_USER_TICKS;
@@ -1842,12 +1847,32 @@ void tagcache_ui_give_way(bool on)
  * the library, can't stop the library for good. */
 #define TC_WAY_MAX  (5*HZ)
 static long tc_way_ticks;       /* this walk's, for its log line */
+#ifdef UI_COMMIT
+static bool tc_ready_walk;      /* ... and a library is up meanwhile */
+#endif
 static void tc_give_way(void)
 {
     static bool spent;
     static long work_from;
+    static long held;
     long t0 = current_tick;
 
+#ifdef UI_COMMIT
+    if (!tc_way_ticks)
+        held = 0;               /* a new walk */
+    if (tc_ready_walk && held < TC_USER_HOLD && tc_user_active())
+    {
+        while (tc_user_active() && !ui_commit_cancel
+               && !tagcache_usb_quiescing
+               && held + (current_tick - t0) < TC_USER_HOLD)
+            sleep(HZ/20);
+        held += current_tick - t0;
+        tc_way_ticks += current_tick - t0;
+        t0 = work_from = current_tick;
+    }
+#else
+    (void)held;
+#endif
     if (!tc_user_active())
         work_from = t0;
     else if (TIME_AFTER(t0, work_from + TC_USER_WORK)
@@ -11930,6 +11955,7 @@ again:
         ui_first_count((const char *const *)vect);
     const bool from_nothing = !probe && !ui_active->stat.ready;
     const long walk_t0 = current_tick;
+    tc_ready_walk = ui_active->stat.ready;
 #endif
     do_tagcache_build((const char**)vect);
 #ifdef UI_COMMIT
