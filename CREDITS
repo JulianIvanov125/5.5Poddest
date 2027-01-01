@@ -43,7 +43,10 @@ RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   Listening History, the smart playlists, the Sleep Timer that waits for the
   end of a chapter, the audio format line, half stars, the volume at
   night, Play Next, Play Last and Up Next, the Control Center, the lyrics
-  by words, the battery percentage and the wheel's sensitivity follow features of its. The Surround and Analog Sound effects
+  by words, the battery percentage, the wheel's sensitivity, Start Mix, the
+  pages of Smart Mixes, Shuffle Albums, Wake Screen, USB Mode, the Highlights,
+  the Song Speed and Notes pages, Sepia, Amber and Black, and Photos follow
+  features of its. The Surround and Analog Sound effects
   (lib/rbcodec/dsp/wide.c, tape.c and tape_arm.S) are its code. The H.264
   decoder (bcmfw/h264, bcmfw/video/disp.c) began here, was made faster there, and came back with its work.
 
