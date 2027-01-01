@@ -10,6 +10,13 @@ dsp/dsp_core.c
 dsp/pbe.c
 dsp/afr.c
 dsp/surround.c
+#ifdef HAVE_IPOD_UI
+dsp/tape.c
+dsp/wide.c
+#if defined(CPU_ARM) && !defined(CPU_ARM_MICRO)
+dsp/tape_arm.S
+#endif
+#endif
 dsp/dsp_filter.c
 dsp/dsp_misc.c
 dsp/dsp_sample_io.c

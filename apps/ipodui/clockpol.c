@@ -144,7 +144,9 @@ static bool track_needs_pll(void)
 #endif
     t.dsp_heavy = global_settings.eq_enabled        /* software EQ only */
         || global_settings.crossfeed != 0
-        || global_settings.surround_enabled != 0;
+        || global_settings.surround_enabled != 0
+        || global_settings.ipodui_wide != 0
+        || global_settings.ipodui_tape != 0;
     cur_fmt = t.fmt;
     return !cp_fits(&st, &t);
 }

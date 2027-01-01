@@ -1,0 +1,87 @@
+# Settings > Effects: Surround and Analog Sound, heard by a song
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-effects-analog.script
+# needs: library
+# golden: skip
+# timeout: 170
+# log: effects surround=3
+# log: effects analog=4
+# log: effects analog=0
+rm_file /.rockbox/config.cfg
+rm_file /.rockbox/config.cfg.new
+rm_file /.rockbox/config.cfg.old
+reboot
+wait 3000
+wait_db 30000
+sim_clock 15:08
+art_wait 60000
+wheel +4 150
+wait 400
+key SELECT
+wait 900
+wheel +16 150
+wait 400
+key SELECT
+wait 900
+wheel +4 150
+wait 400
+shot a_effects
+key SELECT
+wait 900
+shot b_surround
+wheel +3 150
+wait 400
+key SELECT
+wait 900
+wheel +1 150
+wait 400
+key SELECT
+wait 900
+wheel +4 150
+wait 400
+shot c_analog
+key SELECT
+wait 900
+shot d_back
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -20 30
+wait 400
+key SELECT
+wait 900
+wheel +3 150
+wait 400
+key SELECT
+wait 900
+key SELECT
+wait 4000
+shot e_np
+key MENU
+wait 900
+key MENU
+wait 900
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -20 30
+wait 400
+wheel +4 150
+wait 400
+key SELECT
+wait 900
+wheel +16
+wait 400
+key SELECT
+wait 900
+wheel +5 150
+wait 400
+key SELECT
+wait 900
+wheel -8 60
+wait 400
+key SELECT
+wait 900
+shot f_off
+quit

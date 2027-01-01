@@ -115,7 +115,7 @@ static long counts(void)
         fclose(f);
     return n;
 }
-static int given(int i) { return rd(pc + 96 + 28 * i + 12) / 20; }
+static int given(int i) { return rd(pc + 96 + 28 * i + 12) / 10; }
 static bool all_given(const int *want)
 {
     if (counts() != 96 + 28 * N || rd(pc + 12) != N || rd(pc + 8) != 28)
@@ -131,12 +131,12 @@ static void sync_it(bool reads, bool removes)
     FILE *f;
     if (reads && counts() > 0)
         for (int i = 0; i < N; i++)
-            if (given(i) != db[off[i] + 31] / 20)
+            if (given(i) != db[off[i] + 31] / 10)
                 itunes[i] = given(i);
     if (removes)
         remove(pcf);
     for (int i = 0; i < N; i++)
-        db[off[i] + 31] = itunes[i] * 20;
+        db[off[i] + 31] = itunes[i] * 10;
     f = fopen(dbf, "wb");
     fwrite(db, 1, len, f);
     fclose(f);

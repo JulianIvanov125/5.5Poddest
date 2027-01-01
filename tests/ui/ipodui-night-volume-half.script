@@ -1,0 +1,90 @@
+# Night Mode > Max Volume takes the volume down and gives it back,
+# Appearance > Half Stars rates by halves
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-night-volume-half.script
+# needs: library
+# golden: skip
+# timeout: 170
+# log: night volume=-36
+# log: night volume=-25
+# log: stars=2.5 ok
+rm_file /.rockbox/config.cfg
+rm_file /.rockbox/config.cfg.new
+rm_file /.rockbox/config.cfg.old
+reboot
+wait 3000
+wait_db 30000
+sim_clock 15:08
+art_wait 60000
+wheel +4 150
+wait 400
+key SELECT
+wait 900
+wheel +15
+wait 900
+key SELECT
+wait 1200
+wheel +5 150
+wait 400
+key SELECT
+wait 900
+shot a_look
+wheel -2 150
+wait 400
+key SELECT
+wait 1200
+key SELECT
+wait 1500
+wheel +4 150
+wait 400
+key SELECT
+wait 900
+wheel +2 150
+wait 400
+shot b_list
+key SELECT
+wait 1500
+shot c_night
+wheel -4 150
+wait 400
+key SELECT
+wait 900
+key SELECT
+wait 1500
+shot d_off
+key MENU
+wait 900
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -20 30
+wait 400
+key SELECT          # Music
+wait 800
+wheel +1            # Artists
+wait 400
+key SELECT
+wait 800
+wheel +5 300        # The Bellwethers
+wait 1500
+key SELECT
+wait 800
+wheel +1            # Flock Together
+wait 400
+key SELECT
+wait 800
+key SELECT
+wait 1500
+key SELECT          # Scrubber
+wait 300
+key SELECT          # Rating
+wait 300
+wheel -12 50
+wait 300
+wheel +5 150
+wait 500
+shot e_rating
+key SELECT
+wait 1500
+shot f_np
+quit

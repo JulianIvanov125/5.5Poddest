@@ -38,7 +38,7 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
 - **Next** / **Previous:** tap to skip. Press and hold to fast-forward or rewind inside the song.
 - **Select:** step through extra controls, in this order:
   1. **Scrubber.** Turn the wheel to slide to another point in the song. It jumps there when you stop turning.
-  2. **Rating.** Turn the wheel clockwise to give 1 to 5 stars, or counter-clockwise to remove them.
+  2. **Rating.** Turn the wheel clockwise to give 1 to 5 stars, or counter-clockwise to remove them. With **Settings › Appearance › Half Stars** on, each click is half a star.
   3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
   4. **Repeat.** Choose **Off**, **One**, **All** or **Album**.
   5. **Brightness** of the screen. Turn the wheel.
@@ -77,7 +77,7 @@ Showing the visualiser uses more battery than normal playing, because the screen
 
 Rate songs on Now Playing as described above. Ratings are saved on the player and show up in the song's info.
 
-Songs synced with iTunes, Finder or the Music app keep the same stars on both sides: the computer's are taken after each sync, and yours are left for the computer to read at the next one. If a song was rated on both since the last sync, the player's stars stay. The computer's stars are read while nothing is playing.
+Songs synced with iTunes, Finder or the Music app keep the same stars, half ones too, on both sides: the computer's are taken after each sync, and yours are left for the computer to read at the next one. If a song was rated on both since the last sync, the player's stars stay. The computer's stars are read while nothing is playing.
 
 ## Sorting albums
 

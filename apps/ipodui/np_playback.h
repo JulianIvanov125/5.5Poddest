@@ -90,7 +90,7 @@ struct np_track {
     bool is_podcast;            /* the queue counter, never chapters */
     bool has_lyrics;            /* embedded lyrics located, or an
                                    .lrc file (looked up once a track) */
-    int  stars;                 /* 0..5 from the database at the snapshot
+    int  stars;                 /* half stars, 0..10 from the database at the snapshot
                                    (np_rating_from_tag(id3->rating)); the
                                    screen applies its np_rating_ovr */
     int  queue_index;           /* 0-based position in the play queue */

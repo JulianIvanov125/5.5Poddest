@@ -213,6 +213,7 @@ void np_init(struct np_state *st, long hz, enum np_shuffle shuffle)
     st->seek_last = 0;
     st->rating = 0;
     st->rating_entry = 0;
+    st->rating_half = false;
     st->shuffle = shuffle;
     st->shuffle_entry = shuffle;
     st->repeat_ok = false;
@@ -370,7 +371,14 @@ static void on_wheel(struct np_state *st, struct np_result *r,
     }
     case NP_RATING:
     {
-        int v = clampi(st->rating + ev->clicks, 0, NP_RATING_MAX);
+        int v = st->rating;
+
+        /* by whole stars: a half one first goes to the next whole */
+        if (!st->rating_half)
+            v = ((v + (ev->clicks < 0)) / 2 + ev->clicks) * 2;
+        else
+            v += ev->clicks;
+        v = clampi(v, 0, NP_RATING_MAX);
         if (v != st->rating)
         {
             st->rating = v;

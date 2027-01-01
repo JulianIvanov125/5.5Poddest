@@ -790,6 +790,10 @@ struct user_settings
     int ipodui_accent;
     bool ipodui_cover_colours;
     int ipodui_album_order;     /* enum lib_album_order (ipodui/library.h) */
+    int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
+    int  ipodui_wide;           /* Effects > Surround, enum wide_level */
+    int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
+    bool ipodui_half_stars;     /* the wheel rates by half stars */
     bool ipodui_night_warm;     /* ... in amber */
     bool ipodui_format;         /* Now Playing says AAC 256 kbps */
     bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */

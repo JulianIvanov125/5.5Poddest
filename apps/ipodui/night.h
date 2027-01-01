@@ -29,6 +29,8 @@
 
 enum { UI_NIGHT_OFF, UI_NIGHT_ON, UI_NIGHT_AUTO, UI_NIGHT_N };
 
+int  ui_volume_limit(void);             /* dB: Volume Limit, or the night's */
+void ui_night_volume(void);             /* Night Mode > Maximum Volume moved */
 extern bool ui_night;                   /* it is night now */
 
 /* Whether 'hour' (-1: the clock is not set) is in [from, until), which may

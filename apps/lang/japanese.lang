@@ -29894,3 +29894,139 @@
     ipodui: "アルバムがありません"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_VOL
+  desc: iPod UI shell, Night Mode: the most volume at night
+  user: core
+  <source>
+    *: none
+    ipodui: "Maximum Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "最大音量"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "最大音量"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HALF_STARS
+  desc: iPod UI shell, Appearance: rating by half stars
+  user: core
+  <source>
+    *: none
+    ipodui: "Half Stars"
+  </source>
+  <dest>
+    *: none
+    ipodui: "半分の星"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "半分の星"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WIDE
+  desc: iPod UI shell, Effects: a wider stereo
+  user: core
+  <source>
+    *: none
+    ipodui: "Surround"
+  </source>
+  <dest>
+    *: none
+    ipodui: "サラウンド"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "サラウンド"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE
+  desc: iPod UI shell, Effects: the sound of a tape or a record
+  user: core
+  <source>
+    *: none
+    ipodui: "Analog Sound"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アナログ音"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アナログ音"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_CASSETTE
+  desc: iPod UI shell, Effects, Analog Sound: a cassette
+  user: core
+  <source>
+    *: none
+    ipodui: "Cassette"
+  </source>
+  <dest>
+    *: none
+    ipodui: "カセット"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "カセット"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_REEL
+  desc: iPod UI shell, Effects, Analog Sound: a studio tape
+  user: core
+  <source>
+    *: none
+    ipodui: "Reel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "オープンリール"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "オープンリール"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_WORN
+  desc: iPod UI shell, Effects, Analog Sound: an old cassette
+  user: core
+  <source>
+    *: none
+    ipodui: "Worn Tape"
+  </source>
+  <dest>
+    *: none
+    ipodui: "古いテープ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "古いテープ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_VINYL
+  desc: iPod UI shell, Effects, Analog Sound: a vinyl record
+  user: core
+  <source>
+    *: none
+    ipodui: "Vinyl"
+  </source>
+  <dest>
+    *: none
+    ipodui: "レコード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "レコード"
+  </voice>
+</phrase>

@@ -65,6 +65,8 @@
 #include "ipodui/list.h"
 #include "ipodui/rowart.h"
 #include "crossfeed.h"
+#include "wide.h"
+#include "tape.h"
 #include "sound.h"
 #include "ipodui/menu.h"
 #include "ipodui/preview.h"
@@ -450,6 +452,29 @@ static void set_night_until(int i)
     ui_night_poll(true);
 }
 
+/* The most volume at night: Off, or a part of the volume bar */
+static int night_vol(void) { return global_settings.ipodui_night_vol / 10; }
+
+static const char *night_vol_label(int i, char *buf, size_t len)
+{
+    if (i == 0)
+        return str(LANG_OFF);
+    snprintf(buf, len, "%d%%", i * 10);
+    return buf;
+}
+
+static void set_night_vol(int i)
+{
+    global_settings.ipodui_night_vol = i * 10;
+    ui_night_volume();
+}
+
+static void act_half(void)
+{
+    global_settings.ipodui_half_stars = !global_settings.ipodui_half_stars;
+    changed();
+}
+
 static int cover_lang(void)
 {
     return global_settings.ipodui_cover_colours ? LANG_ON : LANG_OFF;
@@ -532,6 +557,34 @@ static void cf_set(int i)
                                    global_settings.crossfeed_hf_attenuation,
                                    global_settings.crossfeed_hf_cutoff);
     UPDATE_TRACE("effects crossfeed=%d", i);
+}
+
+static int wide_value(void) { return global_settings.ipodui_wide; }
+
+static void wide_set(int i)
+{
+    global_settings.ipodui_wide = i;
+    dsp_wide_enable(i);
+    UPDATE_TRACE("effects surround=%d", i);
+}
+
+static int tape_value(void) { return global_settings.ipodui_tape; }
+
+static const char *tape_label(int i, char *buf, size_t len)
+{
+    static const short lang[TAPE_NUM_KINDS] = {
+        LANG_OFF, LANG_IPODUI_TAPE_CASSETTE, LANG_IPODUI_TAPE_REEL,
+        LANG_IPODUI_TAPE_WORN, LANG_IPODUI_TAPE_VINYL };
+
+    (void)buf; (void)len;
+    return str(lang[i]);
+}
+
+static void tape_set(int i)
+{
+    global_settings.ipodui_tape = i;
+    dsp_tape_enable(i);
+    UPDATE_TRACE("effects analog=%d", i);
 }
 
 /* Effects > Sound Check: by song, or by album (its own steps kept) */
@@ -694,6 +747,8 @@ CAPTION(theme, str(theme_lang()))
 CAPTION(accent, str(accent_lang[accent_value()]))
 CAPTION(cover, str(LANG_IPODUI_CAP_COVER_COLOURS))
 CAPTION(effects, str(LANG_IPODUI_CAP_EFFECTS))
+CAPTION(wide, str(cf_lang[wide_value()]))
+CAPTION(tape, tape_label(tape_value(), NULL, 0))
 CAPTION(cf, str(LANG_IPODUI_CAP_CROSSFEED))
 CAPTION(mono, str(LANG_IPODUI_CAP_MONO))
 CAPTION(sc, sc_label(sc_value(), buf, len))
@@ -770,6 +825,9 @@ static const struct set_tile
     t_accent   = { LANG_IPODUI_ACCENT, PANELART_SUN, cap_accent },
     t_cover    = { LANG_IPODUI_COVER_COLOURS, PANELART_SUN, cap_cover },
     t_effects  = { LANG_IPODUI_EFFECTS, PANELART_EQ, cap_effects },
+    t_wide     = { LANG_IPODUI_WIDE, PANELART_SPEAKER, cap_wide },
+    t_tape     = { LANG_IPODUI_TAPE, PANELART_SPEAKER, cap_tape },
+    t_half     = { LANG_IPODUI_HALF_STARS, PANELART_SUN, cap_format },
     t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
     t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
     t_mono     = { LANG_IPODUI_MONO, PANELART_SPEAKER, cap_mono },
@@ -804,6 +862,15 @@ static const struct set_choice c_backlight = {
 
 static const struct set_choice c_cf = {
     LANG_IPODUI_CROSSFEED, &t_cf, ARRAYLEN(cf_levels), cf_value, cf_set, cf_label };
+static const struct set_choice c_wide = {
+    LANG_IPODUI_WIDE, &t_wide, WIDE_NUM_LEVELS, wide_value, wide_set,
+    cf_label };
+static const struct set_choice c_tape = {
+    LANG_IPODUI_TAPE, &t_tape, TAPE_NUM_KINDS, tape_value, tape_set,
+    tape_label };
+static const struct set_choice c_night_vol = {
+    LANG_IPODUI_NIGHT_VOL, &t_night, 11, night_vol, set_night_vol,
+    night_vol_label };
 static const struct set_choice c_sc = {
     LANG_IPODUI_SOUND_CHECK, &t_sc, ARRAYLEN(sc_types), sc_value, sc_set,
     sc_label };
@@ -1135,9 +1202,10 @@ static struct ui_menu_item night_items[] = {
     ROW(&choice_screen, &c_night_from, NULL, t_night),
     ROW(&choice_screen, &c_night_until, NULL, t_night),
     VALUE(act_warm, t_night),
+    ROW(&choice_screen, &c_night_vol, NULL, t_night),
 };
 
-static char night_value[4][48];
+static char night_value[5][48];
 
 static struct ui_menu night_menu = {
     NULL, night_items, ARRAYLEN(night_items), true, false, night_refresh
@@ -1160,7 +1228,10 @@ static void night_refresh(void)
     snprintf(night_value[3], sizeof(night_value[3]), "%s%c%s",
              str(LANG_IPODUI_NIGHT_WARM), UI_VALUE_SEP,
              str(global_settings.ipodui_night_warm ? LANG_ON : LANG_OFF));
-    for (i = 0; i < 4; i++)
+    snprintf(night_value[4], sizeof(night_value[4]), "%s%c%s",
+             str(LANG_IPODUI_NIGHT_VOL), UI_VALUE_SEP,
+             night_vol_label(night_vol(), h, sizeof(h)));
+    for (i = 0; i < 5; i++)
         night_items[i].label = night_value[i];
 }
 
@@ -1174,9 +1245,10 @@ static struct ui_menu_item look_items[] = {
     VALUE(act_cover, t_cover),
     ROW(&ui_menu_screen, &night_menu, NULL, t_night),
     VALUE(act_format, t_format),
+    VALUE(act_half, t_half),
 };
 
-static char look_value[3][48];
+static char look_value[4][48];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1198,6 +1270,10 @@ static void look_refresh(void)
              str(LANG_IPODUI_FORMAT), UI_VALUE_SEP,
              str(global_settings.ipodui_format ? LANG_ON : LANG_OFF));
     look_items[4].label = look_value[2];
+    snprintf(look_value[3], sizeof(look_value[3]), "%s%c%s",
+             str(LANG_IPODUI_HALF_STARS), UI_VALUE_SEP,
+             str(global_settings.ipodui_half_stars ? LANG_ON : LANG_OFF));
+    look_items[5].label = look_value[3];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */
@@ -1211,6 +1287,8 @@ static struct ui_menu_item fx_items[] = {
 #ifdef HAVE_PITCHCONTROL
     ROW(&choice_screen, &c_speed, NULL, t_speed),
 #endif
+    ROW(&choice_screen, &c_wide, NULL, t_wide),
+    ROW(&choice_screen, &c_tape, NULL, t_tape),
 };
 
 static char fx_value[48];
@@ -1230,6 +1308,8 @@ static void fx_refresh(void)
 #ifdef HAVE_PITCHCONTROL
     fx_items[3].label = str(LANG_IPODUI_SONG_SPEED);
 #endif
+    fx_items[ARRAYLEN(fx_items) - 2].label = str(LANG_IPODUI_WIDE);
+    fx_items[ARRAYLEN(fx_items) - 1].label = str(LANG_IPODUI_TAPE);
 }
 
 static struct ui_menu_item items[] = {

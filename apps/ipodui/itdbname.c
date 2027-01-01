@@ -774,7 +774,7 @@ int itdb_playlists(const char *dir, void *(*alloc)(size_t), bool (*go)(void))
 #define PC_HEAD     96
 #define PC_BUF      4096
 #define PC_ENTRY    64                  /* the longest entry taken */
-#define RATE_VERSION 1
+#define RATE_VERSION 2          /* half stars; 1 had whole ones */
 
 struct rate_head {
     uint32_t magic, version, db_len, db_time, pc_time, lib, sum, n;
@@ -949,7 +949,7 @@ static bool rate_songs(struct itdb_rate_ops *o, uint32_t p, uint32_t end,
             return false;
         ods = rd32(h + 12);
         raw = h[31];
-        db = raw > 100 ? 5 : raw / 20;
+        db = raw > 100 ? 10 : raw / 10;
         wr32(e + 4, rd32(h + 88));      /* last played, as the iPod's own */
         wr32(e + 8, rd32(h + 108));     /* where it was left */
         wr32(e + 12, raw);
@@ -961,7 +961,7 @@ static bool rate_songs(struct itdb_rate_ops *o, uint32_t p, uint32_t end,
             memcpy(e, f, el);
             raw = rd32(e + 12);
         }
-        now = raw > 100 ? 5 : raw / 20;
+        now = raw > 100 ? 10 : raw / 10;
         if (text_of(p + hl, p + tl, ods, 2, path, sizeof(path)))
         {
             for (char *c = path; *c; c++)
@@ -984,7 +984,7 @@ static bool rate_songs(struct itdb_rate_ops *o, uint32_t p, uint32_t end,
                 }
                 if (stars != now)
                 {
-                    wr32(e + 12, stars * 20);
+                    wr32(e + 12, stars * 10);
                     *changed = true;
                     o->out++;
                 }
@@ -1004,7 +1004,7 @@ static bool rate_songs(struct itdb_rate_ops *o, uint32_t p, uint32_t end,
 
 static int rate_run(struct itdb_rate_ops *o, struct rate_head *h, bool same_db,
                     bool ours,
-                    int was_fd, uint32_t n_was)
+                    int was_fd, uint32_t n_was, bool old_was)
 {
     char tmp[2][128], state[128];
     struct rec old = { .fd = -1 }, out = { .fd = -1 }, base = { .fd = -1 };
@@ -1029,6 +1029,8 @@ static int rate_run(struct itdb_rate_ops *o, struct rate_head *h, bool same_db,
     if (!el || (n_was && read(was_fd, was, n_was * sizeof(*was))
                          != (ssize_t)(n_was * sizeof(*was))))
         return ITDB_PL_FAILED;
+    for (uint32_t i = 0; old_was && i < n_was; i++)
+        was[i].stars *= 2;
     for (rc = 1; n_mine < o->rated && rc > 0; n_mine += rc > 0)
         rc = o->go() ? o->next(&mine[n_mine]) : -1;
     if (rc < 0)
@@ -1108,7 +1110,7 @@ int itdb_ratings(struct itdb_rate_ops *o)
     if (db_len)
     {
         uint32_t n = 0;
-        bool same = false, ours = false;
+        bool same = false, ours = false, old = false;
 
         rate_dir = o->dir;
         h.db_len = db_len;
@@ -1120,10 +1122,11 @@ int itdb_ratings(struct itdb_rate_ops *o)
         if (fd >= 0 && (len = lseek(fd, 0, SEEK_END)) >= (off_t)sizeof(w)
             && lseek(fd, 0, SEEK_SET) == 0
             && read(fd, &w, sizeof(w)) == (ssize_t)sizeof(w)
-            && w.magic == h.magic && w.version == h.version
+            && w.magic == h.magic && (w.version == h.version || w.version == 1)
             && w.n == (len - sizeof(w)) / sizeof(struct itdb_rated))
         {
             n = w.n;
+            old = w.version == 1;
             same = w.db_len == h.db_len && w.db_time == h.db_time;
             ours = w.pc_time == h.pc_time;
         }
@@ -1131,7 +1134,8 @@ int itdb_ratings(struct itdb_rate_ops *o)
             idx_len = 0;                /* songs elsewhere, maybe */
         if (!same || !h.pc_time || w.pc_time != h.pc_time || w.lib != h.lib
             || w.sum != h.sum)
-            rc = rate_run(o, &h, same, ours, fd, n);
+            rc = rate_run(o, &h, same, ours, fd, n,
+                          old);
         rate_len = rc == ITDB_PL_FAILED ? 0 : db_len;
         if (fd >= 0)
             close(fd);
@@ -1194,9 +1198,9 @@ bool itdb_rate_one(const char *path, int stars)
         {
             off_t o = lseek(fd, 0, SEEK_CUR) + i * el + 12;
             ok = lseek(fd, o, SEEK_SET) == o && read(fd, v, 4) == 4;
-            if (ok && rd32(v) / 20 != (uint32_t)stars)
+            if (ok && rd32(v) / 10 != (uint32_t)stars)
             {
-                wr32(v, stars * 20);
+                wr32(v, stars * 10);
                 ok = lseek(fd, o, SEEK_SET) == o && write(fd, v, 4) == 4;
             }
         }

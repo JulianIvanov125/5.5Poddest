@@ -41,6 +41,8 @@
 #include "ipodui/theme.h"
 #include "ipodui/rowart.h"
 #include "ipodui/night.h"
+#include "ipodui/volcurve.h"
+#include "misc.h"               /* setvol() */
 
 bool ui_night;
 static long next_look;
@@ -73,6 +75,42 @@ int ui_night_brightness(int level)
 #endif
 }
 
+/* The most volume now, in dB: Volume Limit, at night Night Mode's too, the
+ * last step of the volume bar that is not past it */
+int ui_volume_limit(void)
+{
+    int lim = global_settings.volume_limit, step = VOL_STEPS - 1;
+    int most = global_settings.ipodui_night_vol;
+
+    if (!ui_night || most <= 0)
+        return lim;
+    while (step > 1 && vol_step_to_bar1024(step) > most * 1024 / 100)
+        step--;
+    return MIN(lim, vol_step_to_db(step));
+}
+
+/* The limit came, went or moved. What the evening took the morning gives
+ * back, if the volume was left at the limit meanwhile */
+void ui_night_volume(void)
+{
+    static int before, capped;
+    static bool held;
+    int lim = ui_volume_limit(), vol = global_status.volume;
+
+    if (held && vol == capped && lim > vol)
+        vol = before;
+    else if (!held || vol != capped)
+        before = vol;
+    held = vol > lim;
+    capped = MIN(vol, lim);
+    if (capped != global_status.volume)
+    {
+        global_status.volume = capped;
+        setvol();
+        UPDATE_TRACE("night volume=%d", global_status.volume);
+    }
+}
+
 void ui_night_poll(bool now)
 {
     struct tm *tm;
@@ -89,6 +127,7 @@ void ui_night_poll(bool now)
         return;
     ui_night = night;
     UPDATE_TRACE("night %d hour=%d", night, tm->tm_hour);
+    ui_night_volume();
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
     backlight_set_brightness(ui_night_brightness(global_settings.brightness));
 #endif

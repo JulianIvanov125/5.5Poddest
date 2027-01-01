@@ -8430,7 +8430,7 @@ static void ui_rate_note(long row, long value)
     {
         ui_rate_q[ui_rate_n].token = ui_bind_token(ui_active);
         ui_rate_q[ui_rate_n].row = row;
-        ui_rate_q[ui_rate_n++].stars = value / 2;
+        ui_rate_q[ui_rate_n++].stars = value;
     }
     else
         ui_rate_due = true;
@@ -13193,13 +13193,13 @@ static int ui_rate_next(struct itdb_rated *r)
     while (ui_rate.row < ui_active->master.tch.entry_count)
     {
         int row = ui_rate.row++;
-        if (ui_rate_value(row) < 2)
+        if (ui_rate_value(row) < 1)
             continue;
         if (!ui_entry_filename(ui_active, row, path, sizeof(path)))
             return -1;
         if (!itdb_rate_key(path, r))
             continue;                   /* a song iTunes doesn't know */
-        r->stars = MIN(ui_rate_value(row) / 2, 5);
+        r->stars = MIN(ui_rate_value(row), 10);
         return 1;
     }
     return 0;
@@ -13220,7 +13220,7 @@ static bool ui_rate_has(const char *path)
 static bool ui_rate_set(const char *path, int stars)
 {
     unsigned char tag = tag_rating;
-    long value = stars * 2;
+    long value = stars;
     return ui_stats_enqueue(ui_active, ui_rate_row(path), 1, &tag, &value);
 }
 
@@ -13240,7 +13240,7 @@ static void ui_rate_run(void)
     for (int i = 0; i < (int)o.lib; i++)
     {
         long v = ui_rate_value(i);
-        if (v >= 2)
+        if (v >= 1)
         {
             o.rated++;
             o.sum = (o.sum ^ (i * 16 + v)) * 16777619u;

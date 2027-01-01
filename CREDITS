@@ -41,8 +41,10 @@ RockWheel (https://github.com/ssarkisy/RockWheel), GPL version 2 or later
   Album Flow, the themes, the ten-band equaliser, the Effects page, Night
   Mode, the Quick Menu, Continue Watching, Sort By on album lists, the
   Listening History, the smart playlists, the Sleep Timer that waits for the
-  end of a chapter and the audio format line follow features of its. The H.264 decoder (bcmfw/h264, bcmfw/video/disp.c) began
-  here, was made faster there, and came back with its work.
+  end of a chapter, the audio format line, half stars and the volume at
+  night follow features of its. The Surround and Analog Sound effects
+  (lib/rbcodec/dsp/wide.c, tape.c and tape_arm.S) are its code. The H.264
+  decoder (bcmfw/h264, bcmfw/video/disp.c) began here, was made faster there, and came back with its work.
 
 Other third-party components
   The codec libraries and helpers under lib/ (for example the libraries in

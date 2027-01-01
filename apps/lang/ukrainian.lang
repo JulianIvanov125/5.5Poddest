@@ -30320,3 +30320,139 @@
     ipodui: "Немає альбомів"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_NIGHT_VOL
+  desc: iPod UI shell, Night Mode: the most volume at night
+  user: core
+  <source>
+    *: none
+    ipodui: "Max Volume"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Гучність до"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Гучність до"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HALF_STARS
+  desc: iPod UI shell, Appearance: rating by half stars
+  user: core
+  <source>
+    *: none
+    ipodui: "Half Stars"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Пів зірки"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Пів зірки"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WIDE
+  desc: iPod UI shell, Effects: a wider stereo
+  user: core
+  <source>
+    *: none
+    ipodui: "Surround"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ширше стерео"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ширше стерео"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE
+  desc: iPod UI shell, Effects: the sound of a tape or a record
+  user: core
+  <source>
+    *: none
+    ipodui: "Analog Sound"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Аналоговий звук"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Аналоговий звук"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_CASSETTE
+  desc: iPod UI shell, Effects, Analog Sound: a cassette
+  user: core
+  <source>
+    *: none
+    ipodui: "Cassette"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Касета"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Касета"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_REEL
+  desc: iPod UI shell, Effects, Analog Sound: a studio tape
+  user: core
+  <source>
+    *: none
+    ipodui: "Reel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Бобіна"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Бобіна"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_WORN
+  desc: iPod UI shell, Effects, Analog Sound: an old cassette
+  user: core
+  <source>
+    *: none
+    ipodui: "Worn Tape"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Стара плівка"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Стара плівка"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TAPE_VINYL
+  desc: iPod UI shell, Effects, Analog Sound: a vinyl record
+  user: core
+  <source>
+    *: none
+    ipodui: "Vinyl"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Вініл"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Вініл"
+  </voice>
+</phrase>

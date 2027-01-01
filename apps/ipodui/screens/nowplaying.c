@@ -1285,9 +1285,13 @@ static void draw_stars_small(int stars)
     int i;
 
     np_fill(&cv, TXT_X, STARS_BAND_Y, TXT_W, STARS_BAND_H, C_BG);
-    for (i = 0; i < stars; i++)
+    for (i = 0; i < (stars + 1) / 2; i++)
+    {
+        if (i == stars / 2)             /* half of one */
+            cv.w = TXT_X + i * STAR_PITCH_S + 5;
         np_glyph_draw(&cv, NPG_STAR_SMALL, TXT_X + i * STAR_PITCH_S, STARS_Y,
                       NULL, C_STAR_S, C_STAR_S);
+    }
 }
 
 static void draw_state_glyphs(struct np_mem *m)
@@ -1619,7 +1623,7 @@ static void undraw_diamond(struct np_mem *m, int x, int nx)
 #define VLIM_H 4                    /* rows BAR_Y-5 .. BAR_Y-2 */
 static void draw_vlimit(const struct np_canvas *cv)
 {
-    int f = ui_vol_frac(global_settings.volume_limit), x, r;
+    int f = ui_vol_frac(ui_volume_limit()), x, r;
 
     if (f >= 1024)
         return;
@@ -1680,7 +1684,8 @@ static void draw_volume(struct np_mem *m, bool full)
 }
 
 /* One cell of the rating row: a glossy star with its flat reflection
- * (a pre-composed tile copy, i < n) or a plain dot (no reflection) */
+ * (a pre-composed tile copy, i < n / 2), its left half if n is odd, or a
+ * plain dot (no reflection) */
 static void draw_rating_cell(struct np_mem *m, int i, int n, bool clear)
 {
     struct np_canvas cv = lcd_canvas();
@@ -1689,8 +1694,9 @@ static void draw_rating_cell(struct np_mem *m, int i, int n, bool clear)
 
     if (clear)
         bg_fill(m, cx - STAR_W / 2, RATE_Y, STAR_W, STAR_TILE_H);
-    if (i < n)
+    if (2 * i < n)
     {
+        int w = 2 * i + 1 == n ? STAR_W / 2 : STAR_W;
         /* over what is behind it (white, or the art's reflection) */
         const np_px *col = m->sty->star_col;
         const uint8_t *al = m->sty->star_a;
@@ -1700,7 +1706,7 @@ static void draw_rating_cell(struct np_mem *m, int i, int n, bool clear)
         {
             np_px *dst = cv.px + (RATE_Y + r) * cv.stride + cx - STAR_W / 2;
             for (c = 0; c < STAR_W; c++, col++, al++)
-                if (*al)
+                if (c < w && *al)
                     dst[c] = *al >= 32 ? *col
                                        : np_blend256(dst[c], *col, *al * 8u);
         }
@@ -1725,7 +1731,8 @@ static void rating_delta(struct np_mem *m)
     struct np_scr *sc = m->sc;
     int n = m->st->rating, i;
 
-    for (i = MIN(n, sc->row_rating); i < MAX(n, sc->row_rating); i++)
+    for (i = MIN(n, sc->row_rating) / 2;
+         i < (MAX(n, sc->row_rating) + 1) / 2; i++)
         draw_rating_cell(m, i, n, true);
     sc->row_rating = n;
 }
@@ -3247,6 +3254,7 @@ static bool track_sync(struct np_mem *m)
     }
     else
     {
+        m->st->rating_half = global_settings.ipodui_half_stars;
         r = np_set_track(m->st, t->is_audiobook, t->has_lyrics, 0, 0,
                          scrub_ctx(m), current_tick);
         if (sc->have_track)

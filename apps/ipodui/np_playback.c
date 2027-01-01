@@ -74,6 +74,7 @@
 #include "appevents.h"
 #include "tagcache.h"
 #include "logf.h"
+#include "ipodui/night.h"
 #include "ipodui/anim.h"        /* UPDATE_TRACE */
 #include "ipodui/uilog.h"       /* ui_log (#278) */
 #include "ipodui/fe_be.h"       /* fe_settings_save() */
@@ -933,7 +934,7 @@ bool np_pb_seek_book(uint32_t book_ms, uint32_t track_id)
  * Trace: "vol step=<n> db=<v> bar=<0..1024>". */
 void np_pb_volume_step(int clicks)
 {
-    int step, db, lim = global_settings.volume_limit;
+    int step, db, lim = ui_volume_limit();
 
     if (clicks == 0)
         return;
@@ -977,7 +978,8 @@ bool np_pb_set_rating(long tc_idx, int32_t bind, const char *path, int stars)
     long value = np_rating_to_tag(stars);
     bool ok = tc_idx > 0 && path
         && tagcache_ui_update_stats(path, tc_idx - 1, bind, 1, &tag, &value);
-    UPDATE_TRACE("np rating tc=%ld stars=%d %s", tc_idx, stars,
+    UPDATE_TRACE("np rating tc=%ld stars=%d%s %s", tc_idx, stars / 2,
+                 stars & 1 ? ".5" : "",
                  ok ? "ok" : (tc_idx > 0 ? "dropped" : "dropped (no-entry)"));
     return ok;
 }

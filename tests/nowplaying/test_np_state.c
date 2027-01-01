@@ -203,34 +203,34 @@ static void test_rating(void)
     struct np_result r = { 0 };
 
     np_init_info(&st, HZ, NP_SHUFFLE_OFF);
-    track(false, false, 2, &music);
+    track(false, false, 4, &music);
     now = 100;
     SELECT();
     r = SELECT();
     CHECK_EQ(r.mode, NP_RATING);
-    CHECK_EQ(st.rating, 2);
+    CHECK_EQ(st.rating, 4);
     r = WHEEL(1);                   /* right raises */
-    CHECK_EQ(r.rating_value, 3);
+    CHECK_EQ(r.rating_value, 6);
     CHECK(!r.rating_commit);        /* written when the mode is left */
     CHECK(r.dirty & NP_DIRTY_ROW);
     r = WHEEL(10);
-    CHECK_EQ(st.rating, 5);         /* clamp */
+    CHECK_EQ(st.rating, 10);         /* clamp */
     r = WHEEL(1);
     CHECK_EQ(r.dirty, 0);           /* no change, no redraw */
     WHEEL(-1);                      /* left lowers */
-    CHECK_EQ(st.rating, 4);
+    CHECK_EQ(st.rating, 8);
     r = WHEEL(-9);
     CHECK_EQ(st.rating, 0);
     WHEEL(4);
     r = SELECT();                   /* leave: one commit */
     CHECK_EQ(r.mode, NP_NORMAL);    /* rated: SELECT returns to Normal */
     CHECK(r.rating_commit);
-    CHECK_EQ(r.rating_value, 4);
+    CHECK_EQ(r.rating_value, 8);
     CHECK(r.dirty & NP_DIRTY_INFO);
 
     /* unchanged visit: no write */
     np_init_info(&st, HZ, NP_SHUFFLE_OFF);
-    track(false, false, 3, &music);
+    track(false, false, 6, &music);
     SELECT(); SELECT();
     WHEEL(1); WHEEL(-1);
     r = SELECT();
@@ -246,20 +246,20 @@ static void test_rating(void)
     r = TICK();
     CHECK_EQ(r.mode, NP_NORMAL);
     CHECK(r.rating_commit);
-    CHECK_EQ(r.rating_value, 2);
+    CHECK_EQ(r.rating_value, 4);
 
     /* track change in Rating: old track's rating is committed, the new
      * track's rating is loaded, and the mode drops to Normal (owner) */
     np_init_info(&st, HZ, NP_SHUFFLE_OFF);
-    track(false, false, 1, &music);
+    track(false, false, 2, &music);
     SELECT(); SELECT();
     WHEEL(2);
-    r = np_set_track(&st, false, false, 0, 5, &music, now);
+    r = np_set_track(&st, false, false, 0, 10, &music, now);
     CHECK(r.rating_commit);
-    CHECK_EQ(r.rating_value, 3);
+    CHECK_EQ(r.rating_value, 6);
     CHECK_EQ(st.mode, NP_NORMAL);
     CHECK(r.mode_changed);
-    CHECK_EQ(st.rating, 5);
+    CHECK_EQ(st.rating, 10);
     r = SELECT();
     CHECK(!r.rating_commit);
 
@@ -270,14 +270,34 @@ static void test_rating(void)
     WHEEL(1);
     r = np_leave(&st);
     CHECK(r.rating_commit);
-    CHECK_EQ(r.rating_value, 1);
+    CHECK_EQ(r.rating_value, 2);
     CHECK_EQ(r.mode, NP_NORMAL);
 
     /* out-of-range input rating is clamped */
-    track(false, false, 9, &music);
-    CHECK_EQ(st.rating, 5);
-    track(false, false, -2, &music);
+    track(false, false, 18, &music);
+    CHECK_EQ(st.rating, 10);
+    track(false, false, -4, &music);
     CHECK_EQ(st.rating, 0);
+
+    /* by half stars; whole steps from a half one go to the next whole */
+    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    st.rating_half = true;
+    track(false, false, 4, &music);
+    SELECT(); SELECT();
+    WHEEL(3);
+    CHECK_EQ(st.rating, 7);
+    WHEEL(9);
+    CHECK_EQ(st.rating, 10);
+    WHEEL(-1);
+    CHECK_EQ(st.rating, 9);
+    st.rating_half = false;
+    WHEEL(-1);
+    CHECK_EQ(st.rating, 8);
+    st.rating_half = true;
+    WHEEL(-3);
+    st.rating_half = false;
+    WHEEL(1);
+    CHECK_EQ(st.rating, 6);
 }
 
 static void test_shuffle(void)
@@ -529,7 +549,7 @@ static void test_select_after_change(void)
 
     /* Rating: rated -> Normal (one commit); untouched -> Shuffle */
     np_init_info(&st, HZ, NP_SHUFFLE_OFF);
-    track(false, false, 2, &music);
+    track(false, false, 4, &music);
     SELECT(); SELECT();
     r = SELECT();
     CHECK_EQ(r.mode, NP_SHUFFLE);   /* Rating untouched: advance */
@@ -539,7 +559,7 @@ static void test_select_after_change(void)
     r = SELECT();
     CHECK_EQ(r.mode, NP_NORMAL);
     CHECK(r.rating_commit);
-    CHECK_EQ(r.rating_value, 3);
+    CHECK_EQ(r.rating_value, 6);
     /* moved and moved back still counts as a change (the user touched
      * the page), but writes nothing */
     SELECT(); SELECT();
@@ -548,7 +568,7 @@ static void test_select_after_change(void)
     CHECK_EQ(r.mode, NP_NORMAL);
     CHECK(!r.rating_commit);
     /* a wheel against the clamp is no change */
-    track(false, false, 5, &music);
+    track(false, false, 10, &music);
     SELECT(); SELECT();
     WHEEL(2);
     CHECK_EQ(SELECT().mode, NP_SHUFFLE);

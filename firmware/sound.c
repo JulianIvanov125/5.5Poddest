@@ -304,6 +304,10 @@ static void set_prescaled_volume(void)
 #endif /* AUDIOHW_HAVE_LINEOUT */
 }
 
+#if defined(HAVE_IPOD_UI) && !defined(BOOTLOADER)
+int ui_volume_limit(void);      /* apps/ipodui/night.c */
+#endif
+
 void sound_set_volume(int value)
 {
     if (!audio_is_initialized)
@@ -317,8 +321,13 @@ void sound_set_volume(int value)
         value = min_vol;
     if (value > max_vol)
         value = max_vol;
-    if (value > global_settings.volume_limit)
-        value = global_settings.volume_limit;
+#if defined(HAVE_IPOD_UI) && !defined(BOOTLOADER)
+    const int limit = ui_volume_limit();
+#else
+    const int limit = global_settings.volume_limit;
+#endif
+    if (value > limit)
+        value = limit;
 
     global_status.volume = value;
 #endif

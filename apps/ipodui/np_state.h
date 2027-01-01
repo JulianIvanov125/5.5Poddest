@@ -66,7 +66,7 @@
 #define NP_VOLUME_SHOW_MS    2000   /* volume bar after the last wheel click
                                      * in Normal (not yet measured: owner) */
 #define NP_SEEK_SETTLE_MS    250    /* scrubber: seek once the wheel rests */
-#define NP_RATING_MAX        5
+#define NP_RATING_MAX        10     /* half stars */
 
 enum np_mode {
     NP_NORMAL = 0,
@@ -156,6 +156,7 @@ struct np_state {
     long seek_last;
     /* Rating */
     int rating;                 /* 0..NP_RATING_MAX, shown value */
+    bool rating_half;           /* a click is half a star, else a whole */
     int rating_entry;           /* value when Rating was entered */
     /* Shuffle */
     enum np_shuffle shuffle;
