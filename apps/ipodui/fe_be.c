@@ -106,6 +106,7 @@ extern int __real_core_alloc_maximum(size_t *size,
 /* ---- state: who runs where ---------------------------------------------
  * mode and the thread ids are written once by the main thread before the
  * ui thread starts, read by both: uncached */
+static long input_at;       /* the latest input: be_svc's, or the one thread's */
 static uint32_t fe_mode_now XCORE_BSS;      /* enum fe_mode, this boot */
 static uint32_t fe_mode_req;                /* the next boot's (be_svc and
                                              * main only) */
@@ -227,7 +228,6 @@ static uint32_t post_drops XCORE_BSS;
  * counts it taken BEFORE it runs the notes, so a note that finds one
  * waiting is covered by that one, and a note after the take posts again.
  * note_posted, note_comp: the ui thread's; note_taken: be_svc's. */
-static long input_at;                   /* be_svc's, or the one thread's */
 static uint32_t note_posted XCORE_BSS, note_taken XCORE_BSS;
 static uint32_t note_comp XCORE_BSS;    /* the latest "UI competes" */
 #endif
