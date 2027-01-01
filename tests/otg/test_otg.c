@@ -407,6 +407,20 @@ static void test_store(const char *dir)
           && lib_id(v, 3) == 3, "playlist file: %d rows", lib_count(v));
     lib_close(v);
 
+    {
+        uint32_t secs = 9;
+        uint64_t key[4] = { 9, 9, 9, 9 };
+
+        /* three that are there, 100 s each, of two albums */
+        CHECK(otg_file_sum(OTG_PL_DIR, "Mine.m3u8", &secs, key, 4) == 4
+              && secs == 300, "its length: %u", (unsigned)secs);
+        CHECK(key[0] == lib_track_art_key(3) && key[1] == lib_track_art_key(1)
+              && key[0] && key[1] && key[0] != key[1] && !key[2] && !key[3],
+              "its albums");
+        CHECK(otg_file_sum(OTG_PL_DIR, "None.m3u8", &secs, key, 4) < 0
+              && !secs && !key[0] && strip_held == 0, "no such playlist");
+    }
+
     append_raw(OTG_PL_DIR "/Old.m3u", "./caf\xe9.mp3\n../e2/Music/x.mp3\n");
     v = otg_open_file(OTG_PL_DIR, "Old.m3u");
     CHECK(lib_count(v) == 2 && lib_id(v, 1) == 2, "an .m3u");

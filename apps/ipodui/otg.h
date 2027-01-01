@@ -72,6 +72,12 @@ int  otg_open_file(const char *dir, const char *name);
                                          /* the same view of a playlist file,
                                             its first OTG_MAX songs, resolved
                                             each time (nothing is stored) */
+int  otg_file_sum(const char *dir, const char *name, uint32_t *secs,
+                  uint64_t *key, int max);
+                                         /* the same songs: how many, how long
+                                            in all, and the art keys of the
+                                            first 'max' albums that have one (0
+                                            for the rest); < 0: unreadable */
 int  otg_add_to(const char *name, int view, int idx, long tc_idx);
                                          /* appends a row's songs (view <= 0:
                                             the track) to /Playlists/name, or

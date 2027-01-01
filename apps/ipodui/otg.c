@@ -1374,25 +1374,21 @@ static void names_fill(const char *list, char *sb, int view, struct io *io)
     close(fd);
 }
 
-int otg_open_file(const char *dir, const char *name)
+/* The songs of playlist file dir/name as records in the strip sb; its path
+ * to 'list'. Their number, or -1: unreadable. */
+static int file_recs(const char *dir, const char *name, char *list,
+                     size_t size, char *sb, struct io *io)
 {
-    struct io io = { 0, 0 };
-    char list[MAX_PATH], *sb = strip_take();
     struct otg_rec *recs;
     struct lr r;
-    int fd, len, n = 0, i, v, unres = 0;
+    int fd, len, n = 0, i;
     long bytes = 0;
 
-    if (!sb)
-        return -1;
-    snprintf(list, sizeof(list), "%s/%s", dir, name);
+    snprintf(list, size, "%s/%s", dir, name);
     fd = open(list, O_RDONLY);
     if (fd < 0)
-    {
-        ui_strip_put();
         return -1;
-    }
-    lr_init(&r, fd, sb, &io);
+    lr_init(&r, fd, sb, io);
     r.whole = true;
     while (n < OTG_MAX && lr_next(&r, &len))
         n++;
@@ -1402,10 +1398,65 @@ int otg_open_file(const char *dir, const char *name)
         recs[i].idx = -1;
     cpu_boost(true);
     if (n && tagcache_ui_count() >= 0
-        && resolve(list, dir, sb, n, &io, &bytes) < 0)
+        && resolve(list, dir, sb, n, io, &bytes) < 0)
         for (i = 0; i < n; i++)
             recs[i].idx = -1;
     cpu_boost(false);
+    return n;
+}
+
+int otg_file_sum(const char *dir, const char *name, uint32_t *secs,
+                 uint64_t *key, int max)
+{
+    struct io io = { 0, 0 };
+    char list[MAX_PATH], *sb = strip_take();
+    unsigned long t0 UNUSED_ATTR = current_tick;
+    struct otg_rec *recs;
+    int n, i, k, have = 0;
+
+    *secs = 0;
+    memset(key, 0, max * sizeof(*key));
+    if (!sb)
+        return -1;
+    n = file_recs(dir, name, list, sizeof(list), sb, &io);
+    recs = idx_recs(sb);
+    for (i = 0; i < n; i++)
+    {
+        const int32_t *s = recs[i].idx >= 0
+                           ? tagcache_ui_seeks(recs[i].idx, NULL) : NULL;
+        uint64_t a = s && have < max ? lib_track_art_key(recs[i].idx) : 0;
+
+        if (s)
+            *secs += s[tag_length] / 1000;
+        for (k = 0; a && k < have; k++)
+            if (key[k] == a)
+                a = 0;
+        if (a)
+            key[have++] = a;
+    }
+    ui_strip_put();
+    UPDATE_TRACE("playlist sum n=%d secs=%lu albums=%d reads=%d ms=%ld", n,
+                 (unsigned long)*secs, have, io.reads,
+                 (long)((current_tick - t0) * (1000 / HZ)));
+    return n;
+}
+
+int otg_open_file(const char *dir, const char *name)
+{
+    struct io io = { 0, 0 };
+    char list[MAX_PATH], *sb = strip_take();
+    struct otg_rec *recs;
+    int n, i, v, unres = 0;
+
+    if (!sb)
+        return -1;
+    n = file_recs(dir, name, list, sizeof(list), sb, &io);
+    if (n < 0)
+    {
+        ui_strip_put();
+        return -1;
+    }
+    recs = idx_recs(sb);
     for (i = 0; i < n; i++)
         unres += recs[i].idx < 0;
     v = lib_otg_view_new(n, unres ? (size_t)unres * 32 + 8 : 0);

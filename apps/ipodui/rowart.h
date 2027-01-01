@@ -74,6 +74,13 @@ bool ui_rowart_draw(uint64_t key, enum ui_rowart_glyph glyph, int x, int y,
 #define ROWART_IS_FILE(key) ((key) >> 32 == 0x504cULL << 16)
 void ui_rowart_set_files(bool (*path)(uint64_t key, char *buf, size_t len));
 
+/* A picture made of two to four covers (a playlist's albums): a key with
+ * this tag, whose covers 'covers' gives, 0 after the last. None of its
+ * covers built yet: as a cover not built. Set and cleared as the above. */
+#define ROWART_SET_KEY(n)   (0x504dULL << 48 | (uint32_t)(n))
+#define ROWART_IS_SET(key)  ((key) >> 32 == 0x504dULL << 16)
+void ui_rowart_set_sets(bool (*covers)(uint64_t key, uint64_t cover[4]));
+
 /* What is known of 'key' in RAM: 1 its thumbnail, 0 it has none (or none
  * built yet, or no block), -1 not looked up. Reads nothing. */
 int ui_rowart_known(uint64_t key);
@@ -98,8 +105,9 @@ void ui_rowart_flush(void);
 
 /* The blue "unplayed" disc, 10 px, its top-left at x, y of the current
  * viewport; anti-aliased over the list background, or over the selection
- * bar of a row 'row_h' px tall when 'sel' (then white). */
-void ui_rowart_dot(int x, int y, int row_h, bool sel);
+ * bar of a row 'row_h' px tall when 'sel' (then white). Its left half only
+ * for one left part-way. */
+void ui_rowart_dot(int x, int y, int row_h, bool sel, bool half);
 #define UI_ROWART_DOT_D 10
 
 #endif /* _IPODUI_ROWART_H_ */

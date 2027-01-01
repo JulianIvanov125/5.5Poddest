@@ -66,6 +66,7 @@ struct rowart {
 static int handle;              /* 0: none */
 static int box, tw, th;         /* art box; thumbnail size (art cache) */
 static bool (*file_path)(uint64_t key, char *buf, size_t len);
+static bool (*set_covers)(uint64_t key, uint64_t cover[4]);
 static int nthumbs = ROWART_THUMBS, nkeys = ROWART_THUMBS + ROWART_XKEYS;
 
 static size_t hdr_bytes(void)
@@ -355,6 +356,100 @@ void ui_rowart_set_files(bool (*path)(uint64_t key, char *buf, size_t len))
     file_path = path;
 }
 
+void ui_rowart_set_sets(bool (*covers)(uint64_t key, uint64_t cover[4]))
+{
+    set_covers = covers;
+}
+
+/* -- a picture of several covers (after RockWheel's collages) -- */
+
+/* A cover into w x h at 'out': a quarter at half its size, a half its
+ * middle columns. */
+static void set_cell(const fb_data *src, fb_data *out, int w, int h)
+{
+    int x, y;
+
+    for (y = 0; y < h; y++, out += tw)
+    {
+        if (h == th)
+        {
+            memcpy(out, src + y * tw + (tw - w) / 2, w * sizeof(fb_data));
+            continue;
+        }
+        for (x = 0; x < w; x++)
+        {
+            const fb_data *a = src + MIN(y * 2, th - 1) * tw
+                               + MIN(x * 2, tw - 1);
+            const fb_data *b = y * 2 + 1 < th ? a + tw : a;
+            int r = x * 2 + 1 < tw;
+
+            out[x] = ui_paint_blend(ui_paint_blend(a[0], a[r], 8),
+                                    ui_paint_blend(b[0], b[r], 8), 8);
+        }
+    }
+}
+
+/* Fills e, of a set, from its covers, each looked up as its own. Returns
+ * the block again. */
+static struct rowart *fetch_set(struct key_ent **ep)
+{
+    struct rowart *r = core_get_data(handle);
+    int idx = *ep - r->k, i, n = 0, slot, w = tw / 2, h = th / 2;
+    struct key_ent *e, *c[4];
+    uint64_t cover[4];
+    bool was[4], wait = false;
+    fb_data *out;
+
+    r->k[idx].used = ++r->clock;        /* not given up for its covers */
+    if (!set_covers || !set_covers((*ep)->key, cover))
+        memset(cover, 0, sizeof(cover));
+    for (i = 0; i < 4 && cover[i]; i++)
+    {
+        was[i] = find(core_get_data(handle), cover[i]) != NULL;
+        wait |= !ui_rowart_prefetch(cover[i]);
+    }
+    r = core_get_data(handle);
+    *ep = e = &r->k[idx];
+    e->state = wait ? ARTCACHE_PENDING : ARTCACHE_NOART;
+    if (wait)
+        return r;
+    slot = new_slot(r);                 /* the covers are the newest */
+    for (i = 0; i < 4 && cover[i]; i++)
+    {
+        struct key_ent *k = find(r, cover[i]);
+
+        if (k && k->state == ARTCACHE_OK && k->slot >= 0)
+            c[n++] = k;
+    }
+    out = thumb_px(r, slot);
+    for (i = 0; i < n; i++)
+    {
+        /* one: all of it; two: halves; three: a half and two quarters */
+        bool right = n == 4 ? i & 1 : i > 0;
+        bool low = n == 4 ? i > 1 : i > 1;
+        bool tall = n < 3 || (n == 3 && i == 0);
+
+        set_cell(thumb_px(r, c[i]->slot),
+                 out + (low ? h * tw : 0) + (right ? w : 0),
+                 n == 1 ? tw : right ? tw - w : w,
+                 tall ? th : low ? th - h : h);
+    }
+    if (n)
+    {
+        e->state = ARTCACHE_OK;
+        e->slot = slot;
+    }
+    /* the covers read for this only make room first */
+    for (i = 0; i < 4 && cover[i]; i++)
+    {
+        struct key_ent *k = was[i] ? NULL : find(r, cover[i]);
+
+        if (k)
+            k->used = r->clock - 0x40000000;
+    }
+    return r;
+}
+
 /* The list's own picture into px: ARTCACHE_OK, or ARTCACHE_NOART */
 static int read_file(const char *path, fb_data *px)
 {
@@ -384,6 +479,8 @@ static struct rowart *fetch(struct key_ent **ep)
     bool file;
     int st;
 
+    if (ROWART_IS_SET(key) && set_covers)
+        return fetch_set(ep);
     /* never boosted while blocked on I/O (lean rule 6): a slide composes
      * its first frame boosted (F4), and that draw may land here; the
      * slide's first frame boosts again */
@@ -549,7 +646,7 @@ void ui_rowart_flush(void)
         drop(&r->k[i]);
 }
 
-void ui_rowart_dot(int x, int y, int row_h, bool sel)
+void ui_rowart_dot(int x, int y, int row_h, bool sel, bool half)
 {
     const struct ui_theme *t = ui_theme;
     int cx, cy;
@@ -559,7 +656,7 @@ void ui_rowart_dot(int x, int y, int row_h, bool sel)
         unsigned bg = sel ? ui_paint_selection_row(y + cy, row_h) : t->list_bg;
         unsigned ink = sel ? t->sel_fg : ui_gloss_color(&dot_gloss, cy, DOT_H);
 
-        for (cx = 0; cx < DOT_W; cx++)
+        for (cx = 0; cx < (half ? DOT_W / 2 : DOT_W); cx++)
         {
             int a = cov_at(dot_cov, DOT_W, cx, cy);
             if (!a)

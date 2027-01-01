@@ -49,6 +49,9 @@ static bool a_file(uint64_t k, char *buf, size_t n)
 int read_bmp_file(const char *f, struct bitmap *bm, int max, int format, const void *c)
 { int i = atoi(f); (void)format; (void)c; reads++; if (i == 3) return -1; bm->width = 55; bm->height = i == 2 ? 20 : 55;
   for (int j = 0; j < max / 2; j++) ((fb_data *)bm->data)[j] = 0x1234; return max; }
+/* a picture of covers: set N is of the covers of[N], 0 after the last */
+static const uint64_t of[][4] = { { 0 }, { 1, 2, 3, 4 }, { 1, 2, 3 }, { 1, 2 }, { 7, 2, 17, 4 }, { 7, 17 }, { 1, 6001 }, { 1, 17 } };
+static bool a_set(uint64_t k, uint64_t c[4]) { memcpy(c, of[(uint32_t)k], 32); return true; }
 #define CHECK(c, ...) do { if (!(c)) { bad++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 static void draw(uint64_t k, bool fetch, bool want)
 {
@@ -86,6 +89,26 @@ int main(int c, char **v)
         ui_rowart_set_files(a_file); draw(ROWART_FILE_KEY(9), true, true);      /* an album's key with the tag */
         ui_rowart_set_files(NULL);
     }
+    ui_rowart_set_sets(a_set);
+    {
+        /* corners: top left, top right, bottom left, bottom right */
+        static const int want[][5] = { { 1, 1, 2, 3, 4 }, { 2, 1, 2, 1, 3 }, { 3, 1, 2, 1, 2 }, { 4, 2, 4, 2, 4 }, { 7, 1, 1, 1, 1 } };
+        pending_from = 6000;
+        for (i = 0; i < 5; i++)
+        {
+            int *w = (int *)want[i];
+            CHECK(ui_rowart_draw(ROWART_SET_KEY(w[0]), UI_GLYPH_NOTE, 0, 0, 55, true), "set %d", w[0]);
+            CHECK(shown[0] == w[1] && shown[54] == w[2] && shown[54 * 55] == w[3] && shown[3024] == w[4],
+                  "set %d: %d %d %d %d", w[0], shown[0], shown[54], shown[54 * 55], shown[3024]);
+        }
+        CHECK(ui_rowart_prefetch(ROWART_SET_KEY(5)) && ui_rowart_known(ROWART_SET_KEY(5)) == 0, "a set of no covers");
+        CHECK(!ui_rowart_prefetch(ROWART_SET_KEY(6)) && ui_rowart_known(ROWART_SET_KEY(6)) == 0, "a set not built");
+        pending_from = 1 << 30; seq++; CHECK(ui_rowart_poll(), "poll");
+        CHECK(ui_rowart_prefetch(ROWART_SET_KEY(6)) && ui_rowart_known(ROWART_SET_KEY(6)) == 1, "a set built since");
+        i = reads; CHECK(ui_rowart_prefetch(ROWART_SET_KEY(1)) && reads == i, "a set read again");
+        ui_rowart_set_sets(NULL); ui_rowart_flush();
+    }
+    if (small) ;
     else if (c == 1) CHECK(ui_rowart_capacity() == 16, "capacity");
     else CHECK(ui_rowart_capacity() < 512 && ui_rowart_capacity() >= 16, "capacity");
     for (i = 0; i < 20000; i++) draw(1 + rand() % 900, true, true);
