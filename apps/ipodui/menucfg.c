@@ -61,9 +61,12 @@ void ui_menucfg_boot(void)
 {
     if (global_settings.ipodui_menu_rows >= UI_MENU_ROWS_NOW)
         return;
-    global_settings.ipodui_music_menu |= UI_MU_ROWS_1;
+    if (global_settings.ipodui_menu_rows < 1)
+        global_settings.ipodui_music_menu |= UI_MU_ROWS_1;
+    global_settings.ipodui_main_menu |= UI_MM_ROWS_2;
     global_settings.ipodui_menu_rows = UI_MENU_ROWS_NOW;
     fe_settings_save();
-    UPDATE_TRACE("menu rows=%d music=0x%x", UI_MENU_ROWS_NOW,
-                 (unsigned)global_settings.ipodui_music_menu);
+    UPDATE_TRACE("menu rows=%d music=0x%x main=0x%x", UI_MENU_ROWS_NOW,
+                 (unsigned)global_settings.ipodui_music_menu,
+                 (unsigned)global_settings.ipodui_main_menu);
 }

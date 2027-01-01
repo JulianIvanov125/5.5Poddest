@@ -40,6 +40,8 @@
  * While music plays, a song or a group of them also has Play Next and
  * Play Last (not for Shuffle Songs, whose queue has no end), and Now
  * Playing has Up Next (upnext.c).
+ * A song also has Start Mix (library.h lib_mix_like()): from Now Playing it
+ * plays on, and what follows is the mix.
  * A book or a podcast episode never gets the Browse items (Rev 1 L-6), nor
  * a track whose database entry is gone (a rebuild since). A song, book or
  * episode that can't play (#286: greyed in its list) never gets Add to
@@ -109,16 +111,17 @@ static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_IPODUI_REBUILD_CACHE, LANG_IPODUI_BUILD_ARTWORK,
     LANG_CANCEL_0, LANG_IPODUI_SORT_BY, LANG_IPODUI_PLAY_NEXT,
     LANG_IPODUI_PLAY_LAST, LANG_IPODUI_UP_NEXT, LANG_IPODUI_COVER_FLOW,
+    LANG_IPODUI_START_MIX,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
     "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
-    "next", "last", "upnext", "flow",
+    "next", "last", "upnext", "flow", "mix",
 };
 /* the rows, top to bottom */
 static const unsigned char item_order[UI_HOLD_ITEMS] = {
     UI_HOLD_UP_NEXT, UI_HOLD_NEXT, UI_HOLD_LAST, UI_HOLD_FLOW,
     UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
-    UI_HOLD_BROWSE_ARTIST, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
+    UI_HOLD_BROWSE_ARTIST, UI_HOLD_MIX, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
     UI_HOLD_SORT, UI_HOLD_CANCEL,
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
@@ -331,6 +334,8 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     if ((a.view > 0 && a.idx >= 0 && lib_row_unplayable(a.view, a.idx))
         || (seeks && TAGCACHE_UI_UNPLAYABLE(flag)))
         m &= ~BIT(UI_HOLD_ADD_OTG);
+    if (seeks && !a.spoken && !TAGCACHE_UI_UNPLAYABLE(flag))
+        m |= BIT(UI_HOLD_MIX);
     if (ui_queue_can_add())
     {
         if (a.ctx == UI_HOLD_NP)
@@ -583,6 +588,22 @@ static enum ui_result hold_act(struct hold *h)
             ui_pop();                   /* h is gone: Now Playing is on top */
             ui_push(&ui_upnext_screen, NULL);
             return UI_HANDLED;
+        case UI_HOLD_MIX:
+        {
+            bool np = h->ctx == UI_HOLD_NP;
+            struct mp3entry *id3 = np ? audio_current_track() : NULL;
+            int idx = h->db_gen == ui_hold_db_gen() ? h->tc_idx - 1 : -1;
+
+            rc = lib_mix_like(idx, id3 ? id3->elapsed : 0,
+                              id3 ? id3->offset : 0);
+            UPDATE_TRACE("hold act %s rc=%d", item_name[it], rc);
+            if (rc < 0)
+                return UI_POP;
+            ui_pop();                   /* h is gone */
+            if (!np)
+                ui_show_wps();
+            return UI_HANDLED;
+        }
         case UI_HOLD_FLOW:
             UPDATE_TRACE("hold act %s rc=0", item_name[it]);
             ui_pop();

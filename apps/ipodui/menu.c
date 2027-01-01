@@ -147,6 +147,7 @@ VIS_MX(stopwatch, UI_MM_STOPWATCH, XT_STOPWATCH)
                         NULL, NULL }
 VIS_MM(settings, UI_MM_SETTINGS)
 VIS_MM(shuffle, UI_MM_SHUFFLE)
+VIS_MM(shuffle_albums, UI_MM_SHUFFLE_ALBUMS)
 VIS_MM(coverflow, UI_MM_COVERFLOW)
 VIS_MM(mixes, UI_MM_MIXES)
 
@@ -216,6 +217,7 @@ static struct ui_menu_item main_items[] = {
       &ui_preview_capacity, NULL },
     /* art panels (spec main-menu.md: "Music and the other art panels") */
     ITEM(NULL, NULL, mm_vis_shuffle, ui_shuffle_songs),
+    ITEM(NULL, NULL, mm_vis_shuffle_albums, ui_shuffle_albums),
     ITEM(&ui_coverflow_screen, NULL, mm_vis_coverflow, NULL),
     ITEM(&ui_mixes_screen, NULL, mm_vis_mixes, NULL),
     /* owner 2026-10-20: the playing cover, still */
@@ -247,7 +249,7 @@ static const short main_lang[] = {
     LANG_IPODUI_X_ALARMS, LANG_IPODUI_X_CALENDARS, LANG_IPODUI_X_CLOCKS,
     LANG_IPODUI_X_CONTACTS, LANG_IPODUI_X_GAMES, LANG_IPODUI_X_NOTES,
     LANG_IPODUI_X_SCREEN_LOCK, LANG_IPODUI_X_STOPWATCH,
-    LANG_SETTINGS, LANG_IPODUI_SHUFFLE_SONGS,
+    LANG_SETTINGS, LANG_IPODUI_SHUFFLE_SONGS, LANG_IPODUI_SHUFFLE_ALBUMS,
     LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES,
     LANG_IPODUI_NOW_PLAYING,
 };

@@ -60,7 +60,8 @@ int main(void)
          * wave 3), in bit order */
         UI_MM_ALARMS, UI_MM_CLOCKS, UI_MM_CONTACTS, UI_MM_NOTES,
         UI_MM_SCREENLOCK, UI_MM_STOPWATCH,
-        UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES };
+        UI_MM_SETTINGS, UI_MM_SHUFFLE, UI_MM_MIXES,
+        UI_MM_SHUFFLE_ALBUMS };
     enum { N_MAIN = sizeof(main_canon) / sizeof(main_canon[0]) };
     static const int music_canon[] = {
         UI_MU_COVERFLOW,
@@ -94,9 +95,10 @@ int main(void)
     /* defaults: the shipped main menu and the music menu minus
      * Compilations (G12 p.30) */
     n = visible_list(UI_MM_DEFAULT, UI_MM_OFFERED, UI_MM_SETTINGS, v);
-    CHECK(n == 5 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_PODCASTS &&
+    CHECK(n == 6 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_PODCASTS &&
           v[2] == UI_MM_EXTRAS && v[3] == UI_MM_SETTINGS &&
-          v[4] == UI_MM_SHUFFLE, "default main menu: %d rows", n);
+          v[4] == UI_MM_SHUFFLE && v[5] == UI_MM_SHUFFLE_ALBUMS,
+          "default main menu: %d rows", n);
     n = visible_list(UI_MU_DEFAULT, UI_MU_OFFERED, -1, v);
     CHECK(n == 11, "default music menu: %d rows", n);
     for (i = 0; i < n; i++)
@@ -106,7 +108,7 @@ int main(void)
      * Audiobooks right under Music, not at the end */
     m = UI_MM_DEFAULT | (1u << UI_MM_AUDIOBOOKS);
     n = visible_list(m, UI_MM_OFFERED, UI_MM_SETTINGS, v);
-    CHECK(n == 6 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_AUDIOBOOKS &&
+    CHECK(n == 7 && v[0] == UI_MM_MUSIC && v[1] == UI_MM_AUDIOBOOKS &&
           v[2] == UI_MM_PODCASTS, "audiobooks slot");
     /* Compilations on sits between Albums and Songs */
     m = UI_MU_DEFAULT | (1u << UI_MU_COMPILATIONS);
@@ -140,7 +142,7 @@ int main(void)
     CHECK(n == 1, "reserved bit visible");
 
     /* the setting ranges hold every bit */
-    CHECK(UI_MM_MASK == 0x7ffffff, "main mask %x", UI_MM_MASK);
+    CHECK(UI_MM_MASK == 0xfffffff, "main mask %x", UI_MM_MASK);
     CHECK(UI_MU_MASK == 0x1fff, "music mask %x", UI_MU_MASK);
     CHECK((UI_MM_DEFAULT & ~UI_MM_MASK) == 0 && (UI_MU_DEFAULT & ~UI_MU_MASK) == 0,
           "defaults inside the ranges");

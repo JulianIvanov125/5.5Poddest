@@ -31107,3 +31107,105 @@
     ipodui: "Volume"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_START_MIX
+  desc: iPod UI shell, a song's hold menu: songs like it, shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Start Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Start Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Start Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUFFLE_ALBUMS
+  desc: iPod UI shell, the main menu: the albums in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Shuffle Albums"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Shuffle Albums"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE
+  desc: iPod UI shell, Settings: the keys that light a dark screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Wake Screen"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Wake Screen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Wake Screen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_ANY
+  desc: iPod UI shell, Wake Screen: any button
+  user: core
+  <source>
+    *: none
+    ipodui: "Any Button"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Any Button"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Any Button"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_SELECT
+  desc: iPod UI shell, Wake Screen: only the centre button and Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select & Menu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select & Menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_WAKE
+  desc: iPod UI shell, Wake Screen's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </voice>
+</phrase>

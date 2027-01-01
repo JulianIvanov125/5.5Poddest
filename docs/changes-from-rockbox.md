@@ -2628,3 +2628,5 @@ New shell files: `apps/ipodui/itdbname.{c,h}`. Upstream files touched:
 | `firmware/sound.c` (+8 -2) | the volume's limit is asked of the shell, `ui_volume_limit()` | Night Mode > Max Volume | `HAVE_IPOD_UI` | No (shell) |
 | `apps/tagcache.c` (+5 -5) | ratings go to and from iTunes in half stars | half stars were rounded down | `UI_COMMIT` and `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui playlist order`, `ipodui wheel`, `ipodui battery percentage` | Playlists > Sort By, Settings > Wheel Sensitivity, Appearance > Battery Percentage | `HAVE_IPOD_UI` | No (shell) |
+| `firmware/drivers/button.c`, `firmware/export/button.h`, `firmware/target/arm/ipod/button-clickwheel.c`, `firmware/target/hosted/sdl/button-sdl.c`; `uisimulator/common/sim_script.c`, `sim_cmd_p11.c` | `button_set_dark_keys()`, `button_stays_dark()`: the keys the shell names act without lighting a dark screen | Settings > Wake Screen, Select & Menu (RockWheel's idea) |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui wake screen` | the same |

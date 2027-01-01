@@ -30978,3 +30978,105 @@
     ipodui: "Volume"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_START_MIX
+  desc: iPod UI shell, a song's hold menu: songs like it, shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Start Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mix starten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mix starten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUFFLE_ALBUMS
+  desc: iPod UI shell, the main menu: the albums in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Shuffle albums"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Shuffle albums"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE
+  desc: iPod UI shell, Settings: the keys that light a dark screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Wake Screen"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Scherm aan"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Scherm aan"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_ANY
+  desc: iPod UI shell, Wake Screen: any button
+  user: core
+  <source>
+    *: none
+    ipodui: "Any Button"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Elke knop"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Elke knop"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_SELECT
+  desc: iPod UI shell, Wake Screen: only the centre button and Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Midden en Menu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Midden en Menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_WAKE
+  desc: iPod UI shell, Wake Screen's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Midden en Menu: volume en nummers met het scherm uit."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Midden en Menu: volume en nummers met het scherm uit."
+  </voice>
+</phrase>

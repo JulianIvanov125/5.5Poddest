@@ -30796,3 +30796,105 @@
     ipodui: "Гучність"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_START_MIX
+  desc: iPod UI shell, a song's hold menu: songs like it, shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Start Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Почати мікс"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Почати мікс"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUFFLE_ALBUMS
+  desc: iPod UI shell, the main menu: the albums in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Мікс альбомів"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Мікс альбомів"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE
+  desc: iPod UI shell, Settings: the keys that light a dark screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Wake Screen"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Екран вмикає"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Екран вмикає"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_ANY
+  desc: iPod UI shell, Wake Screen: any button
+  user: core
+  <source>
+    *: none
+    ipodui: "Any Button"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Усі кнопки"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Усі кнопки"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_SELECT
+  desc: iPod UI shell, Wake Screen: only the centre button and Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Центр і Menu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Центр і Menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_WAKE
+  desc: iPod UI shell, Wake Screen's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Центр і Menu: гучність і пісні без увімкнення екрана."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Центр і Menu: гучність і пісні без увімкнення екрана."
+  </voice>
+</phrase>

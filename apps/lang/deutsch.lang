@@ -31023,3 +31023,105 @@
     ipodui: "Lautstärke"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_START_MIX
+  desc: iPod UI shell, a song's hold menu: songs like it, shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Start Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mix starten"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mix starten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUFFLE_ALBUMS
+  desc: iPod UI shell, the main menu: the albums in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zufällige Alben"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zufällige Alben"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE
+  desc: iPod UI shell, Settings: the keys that light a dark screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Wake Screen"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Display wecken"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Display wecken"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_ANY
+  desc: iPod UI shell, Wake Screen: any button
+  user: core
+  <source>
+    *: none
+    ipodui: "Any Button"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Jede Taste"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Jede Taste"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_SELECT
+  desc: iPod UI shell, Wake Screen: only the centre button and Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mitte & Menu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mitte & Menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_WAKE
+  desc: iPod UI shell, Wake Screen's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mitte & Menu: Lautstärke und Titel bei dunklem Display."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mitte & Menu: Lautstärke und Titel bei dunklem Display."
+  </voice>
+</phrase>

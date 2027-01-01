@@ -184,6 +184,9 @@ static inline int ipod_4g_button_read(void)
                 whl = new_wheel_value;
                 
                 /* switch on backlight (again), reset power-off timer */
+#if defined(HAVE_IPOD_UI) && defined(HAVE_BACKLIGHT)
+                if (!button_stays_dark(BUTTON_SCROLL_FWD))
+#endif
                 backlight_on();
                 reset_poweroff_timer();
                 

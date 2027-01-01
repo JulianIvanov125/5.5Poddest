@@ -279,7 +279,8 @@ int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
  * Added: the LIB_MIX_ADDED_N songs with the newest files.
  * Top: the LIB_MIX_ADDED_N songs played most, each at least twice. */
 enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
-                    LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP };
+                    LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP,
+                    LIB_MIX_LIKE };     /* like 'rep': lib_mix_like() */
 #define LIB_MIX_ADDED_N 100
 #define LIB_MIX_PLAYS   3
 #define LIB_MIX_RECENT  500
@@ -302,6 +303,11 @@ int  lib_mixes(struct lib_mix *m);
 const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len);
 /* Replaces the playlist with the mix, shuffled. 0, or < 0. */
 int  lib_mix_play(const struct lib_mix *m);
+/* Songs like entry 'idx', shuffled after it: its artist's, and its genre's
+ * of about its time (ten years either way; of any, where those are fewer
+ * than LIB_MIX_LEAST). It starts at 'elapsed' / 'offset'. 0, or < 0: no
+ * other song is like it. */
+int  lib_mix_like(int idx, unsigned long elapsed, unsigned long offset);
 /* Listening History (history.h): what was played most in a year (0: ever),
  * the most plays first. Returns how many rows, 0 with nothing, < 0 without
  * memory or a library; tot counts every play, of songs gone since too.

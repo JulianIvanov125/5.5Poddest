@@ -502,6 +502,25 @@ static const char *wheel_label(int i, char *buf, size_t len)
     return str(wheel_lang[i]);
 }
 
+static const short wake_lang[UI_WAKE_KINDS] = {
+    LANG_IPODUI_WAKE_ANY, LANG_IPODUI_WAKE_SELECT };
+
+static int wake_value(void)
+{
+    return global_settings.ipodui_wake;
+}
+
+static void wake_set(int i)
+{
+    global_settings.ipodui_wake = i;
+}
+
+static const char *wake_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(wake_lang[i]);
+}
+
 static int cover_lang(void)
 {
     return global_settings.ipodui_cover_colours ? LANG_ON : LANG_OFF;
@@ -817,6 +836,12 @@ static const char *cap_format(char *buf, size_t len)
     return "";
 }
 
+static const char *cap_wake(char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(LANG_IPODUI_CAP_WAKE);
+}
+
 static const char *cap_night(char *buf, size_t len)
 {
     (void)buf; (void)len;
@@ -858,6 +883,7 @@ static const struct set_tile
     t_half     = { LANG_IPODUI_HALF_STARS, PANELART_SUN, cap_format },
     t_batt     = { LANG_IPODUI_BATT_PCT, PANELART_SUN, cap_format },
     t_wheel    = { LANG_IPODUI_WHEEL, PANELART_CLICKER, cap_format },
+    t_wake     = { LANG_IPODUI_WAKE, PANELART_SUN, cap_wake },
     t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
     t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
     t_mono     = { LANG_IPODUI_MONO, PANELART_SPEAKER, cap_mono },
@@ -894,6 +920,9 @@ static const struct set_choice c_backlight = {
 static const struct set_choice c_wheel = {
     LANG_IPODUI_WHEEL, &t_wheel, UI_WHEEL_LEVELS, wheel_value, wheel_set,
     wheel_label };
+static const struct set_choice c_wake = {
+    LANG_IPODUI_WAKE, &t_wake, UI_WAKE_KINDS, wake_value, wake_set,
+    wake_label };
 static const struct set_choice c_cf = {
     LANG_IPODUI_CROSSFEED, &t_cf, ARRAYLEN(cf_levels), cf_value, cf_set, cf_label };
 static const struct set_choice c_wide = {
@@ -1373,6 +1402,7 @@ static struct ui_menu_item items[] = {
     ROW(&ui_menu_screen, &look_menu, NULL, t_look),
     ROW(&ui_menu_screen, &fx_menu, NULL, t_effects),
     ROW(&choice_screen, &c_wheel, NULL, t_wheel),
+    ROW(&choice_screen, &c_wake, NULL, t_wake),
     ROW(&ui_language_screen, NULL, NULL, t_language),
     ROW(&ui_legal_screen, NULL, NULL, t_legal),
     ROW(&ui_restart_screen, NULL, NULL, t_restart),
@@ -1390,7 +1420,8 @@ static const short item_lang[ARRAYLEN(items)] = {
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
     LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_IPODUI_EFFECTS,
-    LANG_IPODUI_WHEEL, LANG_LANGUAGE, LANG_IPODUI_LEGAL, LANG_IPODUI_NEWSW_RESTART,
+    LANG_IPODUI_WHEEL, LANG_IPODUI_WAKE, LANG_LANGUAGE, LANG_IPODUI_LEGAL,
+    LANG_IPODUI_NEWSW_RESTART,
     LANG_IPODUI_RESET_SETTINGS,
 };
 

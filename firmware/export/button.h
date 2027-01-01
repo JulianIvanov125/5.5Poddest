@@ -96,6 +96,9 @@ void wheel_send_events(bool send);
 /* fresh touches of the wheel (a finger set down after a lift), counted
  * by the driver; the shell polls it to wake an overlay */
 unsigned int button_wheel_touches(void);
+/* the keys that act with the screen dark and leave it dark (0: none) */
+void button_set_dark_keys(int keys);
+bool button_stays_dark(int btn);
 #if defined(HAVE_DEVSTATS) && !defined(SIMULATOR)
 /* np-lag probe (developer builds): USEC_TIMER at the last wheel post */
 unsigned long button_wheel_post_usec(void);

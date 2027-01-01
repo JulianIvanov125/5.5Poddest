@@ -37,7 +37,7 @@
 #     Podcasts and in Search.
 #   - The hold menu never offers Add to On-The-Go for a row that can't
 #     play (the item is left out, as for a video; the menu has no greyed
-#     items): the .m4p song items=76 (Browse Album, Browse Artist,
+#     items): the .m4p song items=204 (Browse Album, Browse Artist,
 #     Cancel), the protected book and the episode items=64 (Cancel).
 #     A playable album row keeps it (items=65) and adds both its songs.
 #   - (p090-int3; orchestrator, 2026-11-13) a row that can't play shows
@@ -114,9 +114,9 @@
 # logbetween: o0 o1 noplay page why=1 kind=song audio=0
 # logbetween: p0 p1 noplay page why=3 kind=episode audio=0
 # logbetween: p0 p1 hold open ctx=song items=64
-# logbetween: h0 h1 hold open ctx=song items=76
+# logbetween: h0 h1 hold open ctx=song items=204
 # logbetween: h2 h3 hold open ctx=group items=64
-# logbetween: h4 h5 hold open ctx=group items=193
+# logbetween: h4 h5 hold open ctx=group items=961
 # logbetween: h4 h5 hold act add rc=2
 # log: expect_queue ok n=2 first=/Music/plain.m4a
 # nolog: hold open ctx=song items=77
@@ -229,6 +229,8 @@ wait 600
 ab_mark h4
 hold SELECT 1500    # Plain Artist's Unknown Album: it plays, so Add
 wait 600
+wheel +2 300        # past Play Next and Play Last
+wait 400
 key SELECT          # Add to On-The-Go: Plain (.m4a), Plain (.m4p)
 wait 800
 ab_mark h5
@@ -330,7 +332,7 @@ key MENU            # main menu
 wait 600
 
 # Podcasts: the episode that can't play
-wheel +1 300        # Podcasts
+wheel +2 300        # Podcasts
 wait 400
 key SELECT
 wait 800

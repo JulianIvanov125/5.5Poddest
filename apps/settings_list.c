@@ -1367,6 +1367,8 @@ const struct settings_list settings[] = {
                 "ipodui analog", UNIT_INT, 0, 4, 1, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_pl_order, LANG_IPODUI_SORT_BY, 0,
                 "ipodui playlist order", UNIT_INT, 0, 1, 1, NULL, NULL, NULL),
+    INT_SETTING(0, ipodui_wake, LANG_IPODUI_WAKE, 0,
+                "ipodui wake screen", UNIT_INT, 0, 1, 1, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_wheel, LANG_IPODUI_WHEEL, 1,
                 "ipodui wheel", UNIT_INT, 0, 2, 1, NULL, NULL, NULL),
     OFFON_SETTING(0, ipodui_batt_pct, LANG_IPODUI_BATT_PCT, true,

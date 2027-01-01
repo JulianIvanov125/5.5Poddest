@@ -7827,6 +7827,20 @@ const char *lib_mix_genre(const struct lib_mix *m, char *buf, size_t len)
     return buf;
 }
 
+/* s is like r (lib_mix_like()); years: of its time too */
+static bool mix_like(struct tagcache_context *ctx, const int32_t *r,
+                     const int32_t *s, bool years)
+{
+    int d = s[tag_year] - r[tag_year];
+
+    if (s == r || (s[tag_artist] == r[tag_artist]
+                   && str_of(ctx, r, tag_artist)))
+        return true;
+    return s[tag_genre] == r[tag_genre] && str_of(ctx, r, tag_genre)
+           && (!years || r[tag_year] <= 0
+               || (s[tag_year] > 0 && d >= -10 && d <= 10));
+}
+
 /* The mix's songs into rows (NULL: only counts them) */
 static int mix_rows(struct tagcache_context *ctx, const struct lib_mix *m,
                     int32_t *rows, int max)
@@ -7847,7 +7861,8 @@ static int mix_rows(struct tagcache_context *ctx, const struct lib_mix *m,
             || (m->kind == LIB_MIX_NEVER && s[tag_playcount] != 0)
             || (m->kind == LIB_MIX_GENRE && s[tag_genre] != genre)
             || (m->kind == LIB_MIX_DECADE
-                && mix_decade(s) != (m->value - MIX_FROM) / 10))
+                && mix_decade(s) != (m->value - MIX_FROM) / 10)
+            || (m->kind == LIB_MIX_LIKE && !mix_like(ctx, r, s, m->value)))
             continue;
         if (rows)
             rows[k] = i;
@@ -7856,9 +7871,10 @@ static int mix_rows(struct tagcache_context *ctx, const struct lib_mix *m,
     return k;
 }
 
-static int lib_mix_play_held(const struct lib_mix *m)
+static int lib_mix_play_held(const struct lib_mix *m, unsigned long elapsed,
+                             unsigned long offset)
 {
-    int n, h, rc, gen = tagcache_ui_generation();
+    int n, h, rc, first, gen = tagcache_ui_generation();
 
     org.ok = false;
     if (lib_state() != LIB_READY || m->rep >= tagcache_ui_count())
@@ -7872,7 +7888,13 @@ static int lib_mix_play_held(const struct lib_mix *m)
         || mix_rows(tagcache_context_active(), m, get_view(h)->rows, n) != n)
         rc = -1;
     else
-        rc = play_view(h, rand() % n, true, 0, 0, NULL, false);
+    {
+        first = m->kind == LIB_MIX_LIKE ? 0 : rand() % n;
+        if (m->kind == LIB_MIX_LIKE)
+            while (first < n - 1 && get_view(h)->rows[first] != m->rep)
+                first++;
+        rc = play_view(h, first, true, elapsed, offset, NULL, false);
+    }
     grp_book = false;
     if (rc == 0)
         lib_shuffle_note_book(false);
@@ -7884,7 +7906,25 @@ static int lib_mix_play_held(const struct lib_mix *m)
 int lib_mix_play(const struct lib_mix *m)
 {
     struct tagcache_context *held = tagcache_context_acquire();
-    int result = lib_mix_play_held(m);
+    int result = lib_mix_play_held(m, 0, 0);
+    tagcache_context_release(held);
+    return result;
+}
+
+int lib_mix_like(int idx, unsigned long elapsed, unsigned long offset)
+{
+    struct tagcache_context *held = tagcache_context_acquire();
+    struct lib_mix m = { LIB_MIX_LIKE, 0, 1, idx };
+    int result = -1;
+
+    if (lib_state() == LIB_READY && idx >= 0 && idx < tagcache_ui_count())
+    {
+        struct tagcache_context *ctx = tagcache_context_active();
+
+        m.value = mix_rows(ctx, &m, NULL, LIB_MIX_LEAST) >= LIB_MIX_LEAST;
+        if (mix_rows(ctx, &m, NULL, 2) > 1)
+            result = lib_mix_play_held(&m, elapsed, offset);
+    }
     tagcache_context_release(held);
     return result;
 }

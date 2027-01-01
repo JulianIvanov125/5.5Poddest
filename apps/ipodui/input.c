@@ -28,12 +28,14 @@
 #include "system.h"
 #include "kernel.h"
 #include "button.h"
+#include "backlight.h"
 #include "misc.h"
 #include "logf.h"
 #include "powermgmt.h"
 #include "ipodui/usbscreen.h"
 #include "ipodui/sleep.h"
 #include "ipodui/input.h"
+#include "ipodui/ipodui.h"
 #include "settings.h"
 #include "ipodui/night.h"
 #include "ipodui/fe_be.h"         /* P19 MF-4: the pixel fence */
@@ -176,6 +178,68 @@ static int wheel_steps(intptr_t data, int dir, unsigned *velocity)
     return wheel_felt(ui_wheel_steps(1, *velocity), going_on);
 }
 
+/* Settings > Wake Screen, Select & Menu: while there is music, Play, the
+ * track buttons and the wheel (the volume) work with the screen dark and
+ * leave it dark. */
+static int dark_keys(void)
+{
+    if (global_settings.ipodui_wake != UI_WAKE_SELECT_MENU
+        || !fe_audio_status() || ui_video_session() || ui_lock_active())
+        return 0;
+    return BUTTON_PLAY | BUTTON_LEFT | BUTTON_RIGHT | BUTTON_SCROLL_FWD
+           | BUTTON_SCROLL_BACK;
+}
+
+static int dark_down;           /* the key pressed in the dark */
+
+/* true: done with it. Play held goes on as ever: the iPod sleeps. */
+static bool dark_key(int btn)
+{
+    int key = btn & ~(BUTTON_REL | BUTTON_REPEAT);
+
+    if (dark_down && key != dark_down && !(btn & BUTTON_REL))
+        dark_down = 0;              /* another key: a chord, a lost release */
+    if (!dark_down)
+    {
+        if ((btn & (BUTTON_REL | BUTTON_REPEAT)) || !button_stays_dark(btn))
+            return false;
+        if (map_key(btn) == UI_KEY_WHEEL)
+        {
+            int dir = (btn & BUTTON_SCROLL_BACK) ? -1 : 1;
+            unsigned velocity;
+            int n = wheel_steps(button_get_data(), dir, &velocity);
+
+            UPDATE_TRACE("dark volume %d", dir * n);
+            np_pb_volume_step(dir * n);
+            return true;
+        }
+        dark_down = key;
+        press_tick = current_tick;
+        long_fired = false;
+        return true;
+    }
+    if (btn & BUTTON_REL)
+    {
+        if (!long_fired)
+            ui_dark_key(map_key(key));
+        long_fired = false;
+        dark_down = 0;
+        return true;
+    }
+    if (TIME_AFTER(current_tick, press_tick + LONG_PRESS_TICKS))
+    {
+        if (key == BUTTON_PLAY)
+        {
+            dark_down = 0;
+            backlight_on();
+            ui_unlit_dismiss("hold");
+            return false;
+        }
+        long_fired = true;
+    }
+    return true;
+}
+
 bool ui_input_get(struct ui_input *in, int timeout)
 {
     long deadline = current_tick + timeout;
@@ -193,6 +257,7 @@ bool ui_input_get(struct ui_input *in, int timeout)
         long btn;
 
         fe_wait_begin();            /* P19 MF-4: the COP's cache written back */
+        button_set_dark_keys(dark_keys());
         btn = button_get_w_tmo(timeout);
         fe_wait_end();
 
@@ -233,9 +298,11 @@ bool ui_input_get(struct ui_input *in, int timeout)
                  * like a button; its steps are swallowed (unlit.c).
                  * Before the unboost below: it never blocks, and a
                  * turn's first touch must not drop a scroll's boost */
-                ui_unlit_wheel_touch();
+                if (!button_stays_dark(BUTTON_SCROLL_FWD))
+                    ui_unlit_wheel_touch();
                 return false;
             }
+            button_set_dark_keys(0);    /* a handler may read the keys */
             ui_anim_idle();     /* the handler may block (USB): unboost */
             clockpol_input_drop();  /* np-lag: the input boost too */
             if (btn == SYS_IPODUI_BACKLIGHT_OFF
@@ -341,6 +408,8 @@ bool ui_input_get(struct ui_input *in, int timeout)
                 quick_held = long_fired = false;
             return false;
         }
+        if (dark_key(btn))
+            return false;
         ui_click(btn);
         in->key = map_key(btn);
         in->release = (btn & BUTTON_REL) != 0;

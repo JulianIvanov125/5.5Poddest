@@ -104,6 +104,7 @@
 #include "ipodui/notice.h"
 #include "ipodui/sysscreen.h"
 #include "ipodui/np_playback.h"
+#include "ipodui/lib_shuffle.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/nowplaying.h"
 #include "ipodui/screens/video.h"    /* ui_video_session() (#154) */
@@ -365,6 +366,12 @@ void ui_shuffle_songs(void)
     if (lib_shuffle_all() < 0)
         return;                 /* logged; the library may be updating */
     ui_show_wps();
+}
+
+void ui_shuffle_albums(void)
+{
+    if (lib_shuffle_start(NP_SHUFFLE_ALBUMS, SHUF_NONE) == 0)
+        ui_show_wps();
 }
 
 static void toggle_pause(void)
@@ -1306,6 +1313,15 @@ static void seek_end(void)
         audio_ff_rewind(pos);
     }
     seek.dir = 0;
+}
+
+void ui_dark_key(int key)
+{
+    UPDATE_TRACE("dark key=%d", key);
+    if (key == UI_KEY_PLAY)
+        toggle_pause();
+    else if (key == UI_KEY_NEXT || key == UI_KEY_PREV)
+        skip(key == UI_KEY_NEXT ? 1 : -1);
 }
 
 /* NEXT/PREV the top screen left alone. */

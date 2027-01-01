@@ -30370,3 +30370,105 @@
     ipodui: "音量"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_START_MIX
+  desc: iPod UI shell, a song's hold menu: songs like it, shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Start Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ミックスを開始"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ミックスを開始"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SHUFFLE_ALBUMS
+  desc: iPod UI shell, the main menu: the albums in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Albums"
+  </source>
+  <dest>
+    *: none
+    ipodui: "アルバムをシャッフル"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "アルバムをシャッフル"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE
+  desc: iPod UI shell, Settings: the keys that light a dark screen
+  user: core
+  <source>
+    *: none
+    ipodui: "Wake Screen"
+  </source>
+  <dest>
+    *: none
+    ipodui: "画面の点灯"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "画面の点灯"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_ANY
+  desc: iPod UI shell, Wake Screen: any button
+  user: core
+  <source>
+    *: none
+    ipodui: "Any Button"
+  </source>
+  <dest>
+    *: none
+    ipodui: "すべてのボタン"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "すべてのボタン"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_WAKE_SELECT
+  desc: iPod UI shell, Wake Screen: only the centre button and Menu
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu"
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央とMenu"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央とMenu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_WAKE
+  desc: iPod UI shell, Wake Screen's caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Select & Menu: volume and tracks work with the screen off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央とMenu：画面を消したまま音量と曲を操作。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央とMenu：画面を消したまま音量と曲を操作。"
+  </voice>
+</phrase>

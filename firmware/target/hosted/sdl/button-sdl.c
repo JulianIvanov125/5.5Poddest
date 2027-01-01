@@ -221,6 +221,9 @@ static void scrollwheel_event(int x, int y)
         return;
 
 #ifdef HAVE_BACKLIGHT
+#ifdef HAVE_IPOD_UI
+    if (!button_stays_dark(new_btn))
+#endif
     backlight_on();
 #endif
 #ifdef HAVE_BUTTON_LIGHT

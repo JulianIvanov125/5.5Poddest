@@ -48,6 +48,10 @@ unsigned long ui_seek_span_ms(long held);
 bool ui_now_playing_visible(void);
 /* Shuffles all music in the library (lib_shuffle_all) and shows the WPS. */
 void ui_shuffle_songs(void);
+/* A tap of Play, Next or Previous with the screen dark (input.c) */
+void ui_dark_key(int key);
+/* Shuffle Albums: the library's albums in random order, each in its own */
+void ui_shuffle_albums(void);
 /* #487: a step that runs on the shell's thread for a while (the main loop
  * does not run meanwhile; Settings > Language's settle) shows the
  * header's busy glyph by hand: phase 1..8 its lead dot, 0 off. Drawn and
