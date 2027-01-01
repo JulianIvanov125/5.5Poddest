@@ -31080,3 +31080,54 @@
     ipodui: "Midden en Menu: volume en nummers met het scherm uit."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_HOURS_LEFT
+  desc: iPod UI shell, a book's hours and minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "nog %d u %d min"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "nog %d u %d min"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_HOLD
+  desc: iPod UI shell, the Control Center's title over a tile: the centre button held changes it
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold to Change"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Houd vast: wijzig"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Houd vast: wijzig"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_WHEEL
+  desc: iPod UI shell, the Control Center's title while the wheel changes a tile
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn the Wheel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Draai het wiel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Draai het wiel"
+  </voice>
+</phrase>

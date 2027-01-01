@@ -1528,6 +1528,11 @@ static void quick_refresh(void)
 
 /* -- the rows the Control Center shows as tiles (control.c) -- */
 
+int ui_quick_rows(void)
+{
+    return ARRAYLEN(quick_rows);
+}
+
 const char *ui_quick_row(enum ui_quick row, const char **value)
 {
     *value = quick_rows[row].value ? str(quick_rows[row].value()) : NULL;

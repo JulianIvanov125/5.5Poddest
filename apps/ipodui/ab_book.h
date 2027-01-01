@@ -308,6 +308,7 @@ int  ab_page_open(int view, int idx);   /* a LIB_AUDIOBOOKS row; returns
                                            the entry count (>= 1), or -1 */
 bool ab_page_has_resume(void);          /* Rev 2: show "Resume" only if a
                                            saved spot exists */
+uint32_t ab_page_left_ms(void);          /* from the spot to the end; 0: none */
 int  ab_page_entries(void);
 /* entry i's title into buf; "" = untitled (draw LANG "Chapter %d", i+1) */
 const char *ab_page_entry_title(int i, char *buf, size_t len);

@@ -1,0 +1,53 @@
+# The Control Center's tiles: held, the wheel puts another of the Quick
+# Menu's rows on one (never one another tile shows); saved, and kept after a
+# restart.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-control-tiles.script
+# golden: skip
+# log: control tile 0 row=6
+# log: control tile 0 row=9
+# log: control tile 1 row=6
+
+wait 3000
+chord SELECT+MENU 200
+wait 900
+wheel +2 200        # the first tile
+wait 400
+shot a_hint
+hold SELECT 1000
+wait 400
+shot b_change
+wheel +1            # past the four others: Crossfeed
+wait 400
+shot c_crossfeed
+key SELECT
+wait 500
+hold SELECT 1000
+wait 400
+wheel -1            # back to its own, and on round the end: Clicker
+wait 300
+wheel -1
+wait 300
+key MENU            # done too; the screen stays
+wait 500
+shot d_clicker
+wheel +1            # Repeat's tile
+wait 300
+hold SELECT 1000
+wait 400
+wheel +1
+wait 300
+key SELECT
+wait 500
+key SELECT          # the tile opens Crossfeed's choices
+wait 900
+shot e_opens
+key MENU
+wait 700
+hold MENU 1000
+wait 900
+reboot
+wait 3000
+chord SELECT+MENU 200
+wait 900
+shot f_kept
+quit

@@ -4,7 +4,7 @@ weight: 60
 description: "The main settings and what each one does."
 ---
 
-Choose **Settings** on the main menu. For the ones you change most, press **Select** and **Menu** together, briefly, on almost any screen. The **Control Center** opens: turn the wheel to choose, and press **Select**. On **Volume** and **Brightness** the wheel then moves the slider, until you press **Select** or **Menu**. The tiles are Shuffle, Repeat, Night Mode, Theme and EQ. Its last tile, **More**, opens the **Quick Menu** with brightness, shuffle, repeat, Night Mode, the theme, the equaliser, crossfeed and song speed. (Held for several seconds, the same two buttons restart the player.) Turn the wheel to pick a row; the right side of the screen shows a short description or the current value.
+Choose **Settings** on the main menu. For the ones you change most, press **Select** and **Menu** together, briefly, on almost any screen. The **Control Center** opens: turn the wheel to choose, and press **Select**. On **Volume** and **Brightness** the wheel then moves the slider, until you press **Select** or **Menu**. The tiles are Shuffle, Repeat, Night Mode, Theme and EQ; to put another setting on a tile, hold **Select** on it, turn the wheel and press **Select**. Its last tile, **More**, opens the **Quick Menu** with brightness, shuffle, repeat, Night Mode, the theme, the equaliser, crossfeed and song speed. (Held for several seconds, the same two buttons restart the player.) Turn the wheel to pick a row; the right side of the screen shows a short description or the current value.
 
 ![Settings](../images/settings-settings.png)
 <!-- screenshot: scripts/docs_shots.sh; generator in tests/ui/docs/images.tsv -->

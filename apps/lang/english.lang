@@ -31209,3 +31209,54 @@
     ipodui: "Select & Menu: volume and tracks work with the screen off."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_HOURS_LEFT
+  desc: iPod UI shell, a book's hours and minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%d h %d min left"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%d h %d min left"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_HOLD
+  desc: iPod UI shell, the Control Center's title over a tile: the centre button held changes it
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold to Change"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold to Change"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold to Change"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_WHEEL
+  desc: iPod UI shell, the Control Center's title while the wheel changes a tile
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn the Wheel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Turn the Wheel"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Turn the Wheel"
+  </voice>
+</phrase>

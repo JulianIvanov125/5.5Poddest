@@ -126,6 +126,7 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_pl_order,
     &global_settings.ipodui_wheel,
     &global_settings.ipodui_wake,
+    &global_settings.ipodui_tiles,
     &global_settings.ipodui_batt_pct,
     &global_settings.ipodui_wide,
     &global_settings.ipodui_tape,

@@ -174,6 +174,12 @@ void  ui_pl_changed(void);
 extern const struct ui_screen_ops ui_control_screen;
 enum ui_quick { UI_QUICK_BRIGHTNESS, UI_QUICK_SHUFFLE, UI_QUICK_REPEAT,
                 UI_QUICK_NIGHT, UI_QUICK_THEME, UI_QUICK_EQ };
+#define UI_QUICK_TILES  5       /* the tiles one can choose: a row in 4 bits
+                                 * each, the first in the lowest */
+#define UI_QUICK_TILES_DEFAULT \
+    (UI_QUICK_SHUFFLE | UI_QUICK_REPEAT << 4 | UI_QUICK_NIGHT << 8 \
+     | UI_QUICK_THEME << 12 | UI_QUICK_EQ << 16)
+int  ui_quick_rows(void);       /* how many rows there are */
 const char *ui_quick_row(enum ui_quick row, const char **value);
 void ui_quick_act(enum ui_quick row);
 void ui_quick_list(void);

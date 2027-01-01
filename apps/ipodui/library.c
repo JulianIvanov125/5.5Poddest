@@ -9390,6 +9390,38 @@ bool ab_page_has_resume(void)
     return page_live() && page.resume;
 }
 
+/* What is left of the open book from its saved spot, in ms, by the lengths
+ * in the library: 0 without a spot, or with a length not known. */
+uint32_t ab_page_left_ms(void)
+{
+    struct tagcache_context *held;
+    struct ab_rec rec;
+    uint32_t all = 0;
+    int i, files;
+
+    if (!ab_page_has_resume())
+        return 0;
+    held = tagcache_context_acquire();
+    files = lib_count(page.child);
+    for (i = 0; i < files; i++)
+    {
+        struct view *c = get_view(page.child);
+        const int32_t *s = c ? tagcache_ui_seeks(c->rows[i], NULL) : NULL;
+
+        if (!s || s[tag_length] <= 0)
+            break;
+        all += (uint32_t)s[tag_length];
+    }
+    if (i < files || !files
+        || !book_rec_get(get_view(page.child)->rows[0], page.key, &rec)
+        || ab_rec_state(&rec) != AB_REC_STARTED || rec.book_ms >= all)
+        all = 0;
+    else
+        all -= rec.book_ms;
+    tagcache_context_release(held);
+    return all;
+}
+
 ab_key_t ab_page_key(void)
 {
     return page_live() ? page.key : 0;

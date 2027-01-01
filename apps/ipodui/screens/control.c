@@ -26,7 +26,9 @@
  * six tiles: Shuffle, Repeat, Night Mode, Theme, EQ and the whole Quick
  * Menu. The wheel goes from one to the next; the centre button takes hold
  * of a slider (the wheel then moves it, until the centre button or MENU)
- * or presses a tile. The idea is RockWheel's.
+ * or presses a tile. A tile held changes: the wheel goes through the Quick
+ * Menu's rows no other tile shows, until the centre button or MENU. The
+ * idea is RockWheel's.
  *
  * s->priv holds the choice: nothing allocates. */
 #include "config.h"
@@ -37,6 +39,8 @@
 #include "lcd.h"
 #include "font.h"
 #include "lang.h"
+#include "settings.h"
+#include "ipodui/fe_be.h"
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
 #include "ipodui/paint.h"
@@ -47,9 +51,10 @@
 #include "ipodui/np_playback.h"
 #include "ipodui/screens/screens.h"
 
-enum { C_VOLUME, C_BRIGHT, C_TILES, C_ITEMS = C_TILES + 6 };
+enum { C_VOLUME, C_BRIGHT, C_TILES, C_MORE = C_TILES + UI_QUICK_TILES, C_ITEMS };
 
-#define HELD        0x100       /* s->priv: the wheel moves the slider */
+#define HELD        0x100       /* s->priv: the wheel moves the slider, or
+                                 * changes the tile */
 #define MARGIN      10
 #define SLIDER_H    46
 #define SLIDER_Y(i) (28 + (i) * (SLIDER_H + 5))
@@ -61,10 +66,54 @@ enum { C_VOLUME, C_BRIGHT, C_TILES, C_ITEMS = C_TILES + 6 };
 #define BAR_W       (LCD_WIDTH - 2 * BAR_X)
 #define BAR_H       6
 
-static const unsigned char tile_row[] = {
-    UI_QUICK_SHUFFLE, UI_QUICK_REPEAT, UI_QUICK_NIGHT, UI_QUICK_THEME,
-    UI_QUICK_EQ,                /* and the last: More */
-};
+_Static_assert(UI_QUICK_TILES_DEFAULT == 0x54321,
+               "settings_list.c: ipodui control tiles");
+
+/* The Quick Menu's row tile t shows. The brightness has its slider. */
+static int tile_row(int t)
+{
+    int row = global_settings.ipodui_tiles >> (4 * t) & 0xf;
+
+    return row > UI_QUICK_BRIGHTNESS && row < ui_quick_rows() ? row
+           : UI_QUICK_TILES_DEFAULT >> (4 * t) & 0xf;
+}
+
+/* The next row after tile t's, that way, that no other tile shows */
+static void tile_step(int t, int steps)
+{
+    int dir = steps < 0 ? -1 : 1, rows = ui_quick_rows(), row = tile_row(t);
+    int i;
+
+    for (steps *= dir; steps > 0; steps--)
+        do
+        {
+            row += dir;
+            if (row >= rows)
+                row = UI_QUICK_BRIGHTNESS + 1;
+            else if (row <= UI_QUICK_BRIGHTNESS)
+                row = rows - 1;
+            for (i = 0; i < UI_QUICK_TILES; i++)
+                if (i != t && tile_row(i) == row)
+                    break;
+        } while (i < UI_QUICK_TILES);
+    global_settings.ipodui_tiles =
+        (global_settings.ipodui_tiles & ~(0xf << (4 * t))) | row << (4 * t);
+}
+
+/* The header says what the centre button or the wheel does to a tile */
+static void title(struct ui_screen *s)
+{
+    int now = (int)(intptr_t)s->priv, i = now & 0xff;
+    const char *t = str(i < C_TILES || i == C_MORE ? LANG_IPODUI_CONTROL
+                        : now & HELD ? LANG_IPODUI_TILE_WHEEL
+                        : LANG_IPODUI_TILE_HOLD);
+
+    if (t != s->title)
+    {
+        s->title = t;
+        ui_invalidate(UI_DIRTY_HEADER);
+    }
+}
 
 static int chosen(const struct ui_screen *s)
 {
@@ -191,18 +240,36 @@ static void draw_slider(int i, bool on, bool grip)
     bar(yc - BAR_H / 2, pct, grip);
 }
 
-static void draw_tile(int i, bool on)
+/* An arrow at each side: the wheel changes the tile */
+static void arrows(int x, int y, int w, int h)
+{
+    int j;
+
+    for (j = 0; j < 5; j++)
+    {
+        lcd_vline(x + 4 + j, y + h / 2 - j, y + h / 2 + j);
+        lcd_vline(x + w - 5 - j, y + h / 2 - j, y + h / 2 + j);
+    }
+}
+
+static void draw_tile(int i, bool on, bool change)
 {
     int x, y, w, h;
     const char *name, *value = NULL;
 
     item_rect(i, &x, &y, &w, &h);
     box(x, y, w, h, on);
-    if (i - C_TILES < (int)ARRAYLEN(tile_row))
-        name = ui_quick_row(tile_row[i - C_TILES], &value);
+    if (i < C_MORE)
+        name = ui_quick_row(tile_row(i - C_TILES), &value);
     else
         name = str(LANG_IPODUI_MORE);
     lcd_set_foreground(LCD_WHITE);
+    if (change)
+    {
+        arrows(x, y, w, h);
+        x += 8;
+        w -= 16;
+    }
     text(x + 4, y + (value ? 20 : 28), w - 8, 0, name, 0);
     if (value)
     {
@@ -263,7 +330,7 @@ static void ctl_draw(struct ui_screen *s, unsigned dirty)
         if (i < C_TILES)
             draw_slider(i, i == chosen(s), i == chosen(s) && held(s));
         else
-            draw_tile(i, i == chosen(s));
+            draw_tile(i, i == chosen(s), i == chosen(s) && held(s));
     }
     lcd_set_viewport(NULL);
 }
@@ -274,6 +341,18 @@ static void again(int i)
 
     item_rect(i, &x, &y, &w, &h);
     ui_invalidate_band(y, h);
+}
+
+static void tile_done(struct ui_screen *s)
+{
+    int now = chosen(s);
+
+    s->priv = (void *)(intptr_t)now;
+    fe_settings_save();
+    again(now);
+    title(s);
+    UPDATE_TRACE("control tile %d row=%d", now - C_TILES,
+                 tile_row(now - C_TILES));
 }
 
 static enum ui_result ctl_input(struct ui_screen *s, const struct ui_input *in)
@@ -287,6 +366,8 @@ static enum ui_result ctl_input(struct ui_screen *s, const struct ui_input *in)
         {
             if (now == C_VOLUME)
                 np_pb_volume_step(in->wheel_steps);
+            else if (now >= C_TILES)
+                tile_step(now - C_TILES, in->wheel_steps);
             else
                 ui_brightness_step(in->wheel_steps);
             again(now);
@@ -298,21 +379,34 @@ static enum ui_result ctl_input(struct ui_screen *s, const struct ui_input *in)
             s->priv = (void *)(intptr_t)to;
             again(now);
             again(to);
+            title(s);
         }
         return UI_HANDLED;
 
     case UI_KEY_SELECT:
+        if (in->long_press && !in->release && now >= C_TILES
+            && now < C_MORE && !held(s))
+        {
+            s->priv = (void *)(intptr_t)(now | HELD);
+            again(now);
+            title(s);
+        }
         if (!in->release || in->long_press)
             return UI_HANDLED;
+        if (held(s) && now >= C_TILES)
+        {
+            tile_done(s);
+            return UI_HANDLED;
+        }
         UPDATE_TRACE("control %d%s", now, held(s) ? " done" : "");
         if (now < C_TILES)
         {
             s->priv = (void *)(intptr_t)(held(s) ? now : now | HELD);
             again(now);
         }
-        else if (now - C_TILES < (int)ARRAYLEN(tile_row))
+        else if (now < C_MORE)
         {
-            ui_quick_act(tile_row[now - C_TILES]);
+            ui_quick_act(tile_row(now - C_TILES));
             ui_invalidate(UI_DIRTY_BODY | UI_DIRTY_HEADER);
         }
         else
@@ -322,7 +416,9 @@ static enum ui_result ctl_input(struct ui_screen *s, const struct ui_input *in)
     case UI_KEY_MENU:
         if (!held(s))
             return UI_IGNORED;
-        if (in->release && !in->long_press)
+        if (in->release && !in->long_press && now >= C_TILES)
+            tile_done(s);
+        else if (in->release && !in->long_press)
         {
             s->priv = (void *)(intptr_t)now;
             again(now);

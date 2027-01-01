@@ -30898,3 +30898,54 @@
     ipodui: "Центр і Menu: гучність і пісні без увімкнення екрана."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_HOURS_LEFT
+  desc: iPod UI shell, a book's hours and minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ще %d год %d хв"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ще %d год %d хв"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_HOLD
+  desc: iPod UI shell, the Control Center's title over a tile: the centre button held changes it
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold to Change"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Утримуйте: змінити"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Утримуйте: змінити"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_WHEEL
+  desc: iPod UI shell, the Control Center's title while the wheel changes a tile
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn the Wheel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Крутіть коліщатко"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Крутіть коліщатко"
+  </voice>
+</phrase>

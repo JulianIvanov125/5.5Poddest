@@ -30472,3 +30472,54 @@
     ipodui: "中央とMenu：画面を消したまま音量と曲を操作。"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_HOURS_LEFT
+  desc: iPod UI shell, a book's hours and minutes to its end
+  user: core
+  <source>
+    *: none
+    ipodui: "%d h %d min left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "残り%d時間%d分"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "残り%d時間%d分"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_HOLD
+  desc: iPod UI shell, the Control Center's title over a tile: the centre button held changes it
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold to Change"
+  </source>
+  <dest>
+    *: none
+    ipodui: "長押しで変更"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "長押しで変更"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TILE_WHEEL
+  desc: iPod UI shell, the Control Center's title while the wheel changes a tile
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn the Wheel"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイールで選択"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイールで選択"
+  </voice>
+</phrase>
