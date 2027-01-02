@@ -182,7 +182,8 @@ void  ui_pl_edit_open(bool del);
 extern const struct ui_screen_ops ui_plname_screen, ui_pldel_screen;
 /* ui_plname_screen for something else than the file it is given: 'what' is
  * for the next push */
-enum { UI_NAME_PL, UI_NAME_NEW_PL, UI_NAME_FOLDER, UI_NAME_NEW_FOLDER };
+enum { UI_NAME_PL, UI_NAME_NEW_PL, UI_NAME_FOLDER, UI_NAME_NEW_FOLDER,
+       UI_NAME_EQ };
 void  ui_plname_open(int what, const char *file, int folder);
 /* The hold menu's New Playlist, New Folder ... on the Playlists list
  * (enum ui_hold_item), and what became of a name */
@@ -279,6 +280,8 @@ struct ui_vlist {
     const char *(*caption)(int idx, char *buf, size_t len);   /* or NULL */
 };
 extern const struct ui_screen_ops ui_vlist_screen;
+/* an open value list asks count() again when it next draws in full */
+void ui_vlist_changed(void);
 /* A named screen that is the value list 'listp' (a const struct ui_vlist
  * *): forwards to ui_vlist_screen (EQ, Language). */
 #define UI_VLIST_SCREEN(sym, nm, listp)                                    \

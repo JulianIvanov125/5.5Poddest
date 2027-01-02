@@ -811,6 +811,9 @@ struct user_settings
     int ipodui_wake;            /* UI_WAKE_*: ipodui/input.h */
     int ipodui_wheel;           /* UI_WHEEL_*: ipodui/input.h */
     bool ipodui_batt_pct;       /* the number in the header's battery */
+    int ipodui_slide_secs;      /* a photo of the slide show */
+    bool ipodui_slide_random;
+    bool ipodui_artist_covers;  /* an album cover beside each artist */
     bool ipodui_half_stars;     /* the wheel rates by half stars */
     bool ipodui_night_warm;     /* ... in amber */
     bool ipodui_format;         /* Now Playing says AAC 256 kbps */

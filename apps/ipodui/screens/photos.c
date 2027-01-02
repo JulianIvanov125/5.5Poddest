@@ -31,6 +31,7 @@
  * State: the screen arena (screen_stack.h). */
 #include "config.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 #include "system.h"
@@ -46,6 +47,7 @@
 #include "audio.h"
 #include "backlight.h"
 #include "powermgmt.h"
+#include "settings.h"
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
 #include "ipodui/anim.h"
@@ -648,7 +650,7 @@ const struct ui_screen_ops ui_photogrid_screen = {
 /* -- a photo --------------------------------------------------------------- */
 
 #define FULL_BYTES  (PDB_FULL_W * PDB_FULL_H * 2)
-#define SHOW_TICKS  (4 * HZ)            /* a photo of the slide show */
+#define SHOW_TICKS  (global_settings.ipodui_slide_secs * HZ)
 
 struct phview {
     int  in_strip;                      /* the photo there, or -1 */
@@ -730,7 +732,9 @@ static int view_tick(struct ui_screen *s)
     if (!TIME_BEFORE(current_tick, v->next))
     {
         v->next = current_tick + SHOW_TICKS;
-        ph_at = (ph_at + 1) % (int)ph_album.count;
+        ph_at = (ph_at + 1 + (global_settings.ipodui_slide_random
+                              ? rand() % ((int)ph_album.count - 1) : 0))
+                % (int)ph_album.count;
         ui_invalidate(UI_DIRTY_BODY);
         return 1;
     }

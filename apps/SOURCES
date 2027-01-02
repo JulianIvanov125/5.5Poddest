@@ -460,6 +460,12 @@ ipodui/games/bricks/bricks_core.c
 ipodui/games/bricks/bricks.c
 ipodui/games/chute/chute_core.c
 ipodui/games/chute/chute.c
+ipodui/games/tiles/tiles_core.c
+ipodui/games/tiles/tiles.c
+ipodui/games/mines/mines_core.c
+ipodui/games/mines/mines.c
+ipodui/games/snake/snake_core.c
+ipodui/games/snake/snake.c
 ipodui/games/chess/chess_core.c
 ipodui/games/chess/chess_engine.c
 ipodui/games/chess/chess_pad.c

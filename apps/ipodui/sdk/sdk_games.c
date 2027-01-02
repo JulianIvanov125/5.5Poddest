@@ -66,6 +66,10 @@ static const struct { int8_t mod; uint8_t cover; uint16_t name; } games[] = {
 #endif
     { MOD_QUADRUS, UI_COVER_QUADRUS, LANG_IPODUI_X_QUADRUS },
     { MOD_SOLITAIRE, UI_COVER_SOLITAIRE, LANG_IPODUI_X_SOLITAIRE },
+    /* under the others: the places learnt stay */
+    { MOD_TILES, UI_COVER_TILES, LANG_IPODUI_X_TILES },
+    { MOD_MINES, UI_COVER_MINES, LANG_IPODUI_X_MINES },
+    { MOD_SNAKE, UI_COVER_SNAKE, LANG_IPODUI_X_SNAKE },
 };
 #define N_GAMES ((int)ARRAYLEN(games))
 
@@ -78,6 +82,9 @@ extern const void *const mod_exports_quadrus[SDK_SLOT__N];
 extern const void *const mod_exports_bricks[SDK_SLOT__N];
 extern const void *const mod_exports_chute[SDK_SLOT__N];
 extern const void *const mod_exports_chess[SDK_SLOT__N];
+extern const void *const mod_exports_tiles[SDK_SLOT__N];
+extern const void *const mod_exports_mines[SDK_SLOT__N];
+extern const void *const mod_exports_snake[SDK_SLOT__N];
 #endif
 
 const void *const *sdk_games_static_exports(int mod, int *n)
@@ -99,6 +106,12 @@ const void *const *sdk_games_static_exports(int mod, int *n)
         return mod_exports_chute;
     if (mod == MOD_CHESS)
         return mod_exports_chess;
+    if (mod == MOD_TILES)
+        return mod_exports_tiles;
+    if (mod == MOD_MINES)
+        return mod_exports_mines;
+    if (mod == MOD_SNAKE)
+        return mod_exports_snake;
     *n = 0;
 #else
     (void)mod;
@@ -211,6 +224,9 @@ void sdk_sim_clear(void)
     remove(ROCKBOX_DIR "/gamedata/bricks/.state");
     remove(ROCKBOX_DIR "/gamedata/chute/.state");
     remove(ROCKBOX_DIR "/gamedata/chess/.state");
+    remove(ROCKBOX_DIR "/gamedata/tiles/.state");
+    remove(ROCKBOX_DIR "/gamedata/mines/.state");
+    remove(ROCKBOX_DIR "/gamedata/snake/.state");
     remove(GAMES_FILE);
     UPDATE_TRACE("sdk_clear%s", "");
 }

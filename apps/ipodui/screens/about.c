@@ -47,7 +47,7 @@
  * NEXT / PREV (on the release, SELECT not held) slide the lower part of
  * the screen to the next / previous page, 190 ms like a push (the main
  * loop's band slide, usbscreen.h ui_slide_band()); the wheel does
- * nothing, nor does SELECT but on page 4; MENU returns. The hidden developer chord (SELECT+PREV held,
+ * nothing, nor does SELECT but on page 5; MENU returns. The hidden developer chord (SELECT+PREV held,
  * devmode.c) still arms here on every page, and it never turns a page:
  * the chord's PREV release has SELECT down, or devmode swallows it.
  * This symbol and its .name "about" are the identity devmode arms on
@@ -68,6 +68,7 @@
 #include "lcd.h"
 #include "font.h"
 #include "lang.h"
+#include "powermgmt.h"
 #include "mv.h"
 #include "button.h"
 #include "settings.h"
@@ -99,8 +100,9 @@ extern const unsigned short *const panelart_wheel_rgb;
 extern const char *sim_script_file;     /* sim_script.c */
 #endif
 
-#define PAGES       4                   /* the 7G's three and ours */
-#define PAGE_DIAG   3
+#define PAGES       5                   /* the 7G's three and ours */
+#define PAGE_BATTERY 3
+#define PAGE_DIAG   4
 
 /* geometry (photos, ~ +-2 px) */
 #define LOGO_W      PANELART_WHEEL_W    /* 60 */
@@ -138,7 +140,7 @@ extern const char *sim_script_file;     /* sim_script.c */
 #define P3_VALUE    190
 #define P3_RIGHT    (LCD_WIDTH - P3_LABEL / 2)  /* right margin for a value */
 #define P3_GAP      12                          /* label to a slid-left value */
-/* page 4: its wrapped line, in the title font, ending on the last row */
+/* page 5: its wrapped line, in the title font, ending on the last row */
 #define P4_TEXT_W   (LCD_WIDTH - 2 * P3_LABEL)
 #define P4_TEXT_BASE (ROW_BASE + 3 * ROW_PITCH)
 #define P4_LINES    3
@@ -185,7 +187,7 @@ struct about {
     long videos;                /* movies + TV episodes (page 2) */
 #endif
     unsigned char page;
-    signed char diag;           /* page 4: 0 not yet, 1 saved, -1 failed,
+    signed char diag;           /* page 5: 0 not yet, 1 saved, -1 failed,
                                    2 saving (drawn before the write) */
 };
 _Static_assert(sizeof(struct about) <= UI_ARENA_B_SETTING,
@@ -455,7 +457,33 @@ static void page_device(void)
     }
 }
 
-/* Page 4: Save Diagnostics. The row's value says what happened; the
+/* Page 4: the battery. The time left is Rockbox's estimate for playing
+ * music with the screen dark. */
+static void page_battery(void)
+{
+    char v[4][24];
+    static const short lang[4] = {
+        LANG_IPODUI_ABOUT_CHARGE, LANG_IPODUI_ABOUT_LEFT,
+        LANG_IPODUI_ABOUT_VOLTAGE, LANG_IPODUI_ABOUT_CAPACITY };
+    int i, mv = battery_voltage(), left = battery_time();
+
+    snprintf(v[0], sizeof(v[0]), "%d %%", battery_level());
+    if (left > 0)
+        snprintf(v[1], sizeof(v[1]), "%d:%02d", left / 60, left % 60);
+    else
+        strlcpy(v[1], "-", sizeof(v[1]));
+    snprintf(v[2], sizeof(v[2]), "%d.%02d V", mv / 1000, mv % 1000 / 10);
+    snprintf(v[3], sizeof(v[3]), "%d mAh", get_battery_capacity());
+    for (i = 0; i < 4; i++)
+    {
+        int base = ROW_BASE + i * ROW_PITCH;
+
+        text_at(ui_theme->font_ui, P3_LABEL, base, -1, str(lang[i]));
+        text_at(ui_theme->font_ui, LCD_WIDTH - P3_LABEL, base, 1, v[i]);
+    }
+}
+
+/* Page 5: Save Diagnostics. The row's value says what happened; the
  * line under it what to do (rule 8: every word through LANG_*) */
 static void page_diag(const struct about *a)
 {
@@ -516,6 +544,8 @@ static void draw_page(const struct about *a)
         page_counts(a);
     else if (a->page == 2)
         page_device();
+    else if (a->page == PAGE_BATTERY)
+        page_battery();
     else
         page_diag(a);
     draw_dots(a->page);
@@ -620,7 +650,7 @@ static enum ui_result about_input(struct ui_screen *s,
             ui_slide_band(dir, PAGE_Y, PAGE_H);
             return UI_HANDLED;
         case UI_KEY_SELECT:
-            /* page 4 only, on the release (never part of the chord) */
+            /* page 5 only, on the release (never part of the chord) */
             if (a->page != PAGE_DIAG || !in->release || in->long_press
                 || (button_status() & (BUTTON_LEFT | BUTTON_RIGHT)))
                 return UI_HANDLED;

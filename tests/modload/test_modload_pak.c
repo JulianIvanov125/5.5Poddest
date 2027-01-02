@@ -175,7 +175,7 @@ static void on_segv(int sig)
 static const char *const names[MOD__N] = {
     "settings", "devloader", "clocks", "alarms", "stopwatch", "lockset",
     "notes", "contacts", "calendars", "xindex", "solitaire", "badgame",
-    "quadrus", "bricks", "chute", "chess",
+    "quadrus", "bricks", "chute", "chess", "tiles", "mines", "snake",
 };
 
 static struct modpak_hdr hdr;

@@ -513,6 +513,43 @@ static void act_batt_pct(void)
     changed();
 }
 
+static const unsigned char slide_secs[] = { 2, 4, 6, 10, 20, 30 };
+
+static int slide_value(void)
+{
+    int i;
+
+    for (i = 0; i < (int)ARRAYLEN(slide_secs) - 1
+                && slide_secs[i] < global_settings.ipodui_slide_secs; i++)
+        ;
+    return i;
+}
+
+static void slide_set(int i)
+{
+    global_settings.ipodui_slide_secs = slide_secs[i];
+}
+
+static const char *slide_label(int i, char *buf, size_t len)
+{
+    snprintf(buf, len, str(LANG_IPODUI_SECONDS), slide_secs[i]);
+    return buf;
+}
+
+static void act_slide_random(void)
+{
+    global_settings.ipodui_slide_random =
+        !global_settings.ipodui_slide_random;
+    changed();
+}
+
+static void act_artists(void)
+{
+    global_settings.ipodui_artist_covers =
+        !global_settings.ipodui_artist_covers;
+    changed();
+}
+
 static const short wheel_lang[UI_WHEEL_LEVELS] = {
     LANG_IPODUI_AP_WIDTH_LOW, LANG_IPODUI_AP_WIDTH_MEDIUM,
     LANG_IPODUI_AP_WIDTH_HIGH };
@@ -676,7 +713,8 @@ static void act_cover(void)
 static const short accent_lang[UI_ACCENT_N] = {
     LANG_IPODUI_BLUE, LANG_IPODUI_GRAPHITE, LANG_IPODUI_RED,
     LANG_IPODUI_ORANGE, LANG_IPODUI_GREEN, LANG_IPODUI_PURPLE,
-    LANG_IPODUI_PINK };
+    LANG_IPODUI_PINK, LANG_IPODUI_YELLOW, LANG_IPODUI_LIME, LANG_IPODUI_TEAL,
+    LANG_IPODUI_INDIGO, LANG_IPODUI_BROWN, LANG_IPODUI_SKY };
 
 static int accent_value(void)
 {
@@ -951,6 +989,8 @@ CAPTION(speed, sp_label(sp_index(), buf, len))
 CAPTION(legal, str(LANG_IPODUI_CAP_LEGAL))
 CAPTION(restart, str(LANG_IPODUI_CAP_RESTART))
 CAPTION(reset, str(LANG_IPODUI_CAP_RESET))
+CAPTION(artists, str(LANG_IPODUI_CAP_ARTIST_COVERS))
+CAPTION(slide, str(LANG_IPODUI_CAP_SLIDE))
 CAPTION(turnoff, str(LANG_IPODUI_CAP_TURN_OFF))
 CAPTION(sleep, str(LANG_IPODUI_CAP_SLEEP))
 
@@ -1061,6 +1101,8 @@ static const struct set_tile
     t_notes    = { LANG_IPODUI_NOTES, PANELART_BOOK, cap_notes },
     t_after    = { LANG_IPODUI_AFTER_ALBUM, PANELART_MENU, cap_after },
     t_light    = { LANG_IPODUI_HOLD_LIGHT, PANELART_SUN, cap_format },
+    t_artists  = { LANG_IPODUI_ARTIST_COVERS, PANELART_CONTACTS, cap_artists },
+    t_slide    = { LANG_IPODUI_SLIDE_TIME, PANELART_SUN, cap_slide },
     t_sleep    = { LANG_IPODUI_X_SLEEP_TIMER, PANELART_TIMER, cap_sleep },
     t_turnoff  = { LANG_IPODUI_TURN_OFF, PANELART_RESET, cap_turnoff },
     t_usb      = { LANG_IPODUI_USB_MODE, PANELART_MENU, cap_usb },
@@ -1106,6 +1148,9 @@ static const struct set_choice c_wake = {
 static const struct set_choice c_after = {
     LANG_IPODUI_AFTER_ALBUM, &t_after, UI_AFTER_N, after_value, after_set,
     after_label };
+static const struct set_choice c_slide = {
+    LANG_IPODUI_SLIDE_TIME, &t_slide, ARRAYLEN(slide_secs), slide_value,
+    slide_set, slide_label };
 static const struct set_choice c_sleep = {
     LANG_IPODUI_X_SLEEP_TIMER, &t_sleep, SL_N, sl_value, sl_set, sl_label };
 static const struct set_choice c_usb = {
@@ -1511,9 +1556,12 @@ static struct ui_menu_item look_items[] = {
     VALUE(act_hold_light, t_light),
     VALUE(act_charge_light, t_light),
     ROW(&choice_screen, &c_tint, NULL, t_tint),
+    VALUE(act_artists, t_artists),
+    ROW(&choice_screen, &c_slide, NULL, t_slide),
+    VALUE(act_slide_random, t_slide),
 };
 
-static char look_value[9][48];
+static char look_value[11][64];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1561,6 +1609,15 @@ static void look_refresh(void)
              str(LANG_IPODUI_TINT), UI_VALUE_SEP,
              night_vol_label(day_tint(), h, sizeof(h)));
     look_items[10].label = look_value[8];
+    snprintf(look_value[9], sizeof(look_value[9]), "%s%c%s",
+             str(LANG_IPODUI_ARTIST_COVERS), UI_VALUE_SEP,
+             str(global_settings.ipodui_artist_covers ? LANG_ON : LANG_OFF));
+    look_items[11].label = look_value[9];
+    look_items[12].label = str(LANG_IPODUI_SLIDE_TIME);
+    snprintf(look_value[10], sizeof(look_value[10]), "%s%c%s",
+             str(LANG_IPODUI_SLIDE_RANDOM), UI_VALUE_SEP,
+             str(global_settings.ipodui_slide_random ? LANG_ON : LANG_OFF));
+    look_items[13].label = look_value[10];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */

@@ -32,7 +32,7 @@ wheel +4 200
 wait 500
 key SELECT
 wait 900
-wheel +12 200
+wheel +6 200
 wait 500
 shot a_row
 key SELECT

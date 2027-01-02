@@ -9,7 +9,7 @@
 # log: about page=1
 # log: about page=2
 # log: about page=3
-# log: about page=4
+# log: about page=5
 # golden: skip slide_mid
 #
 # The counts come from lib_stats() (agent L): before L lands they read 0.
@@ -39,12 +39,17 @@ shot page2_again     # == page2
 key RIGHT
 wait 700
 shot page3           # Serial Number / Model (hidden when empty) / Version
-key RIGHT            # page 4 (ours): Save Diagnostics
+key RIGHT            # page 4 (ours): the battery
+wait 700
+shot page_battery
+key RIGHT            # page 5 (ours): Save Diagnostics
 wait 700
 shot page4
-key RIGHT            # no wrap: stays on page 4
+key RIGHT            # no wrap: stays on page 5
 wait 700
 shot page4_end
+key LEFT
+wait 700
 key LEFT
 wait 700
 key LEFT

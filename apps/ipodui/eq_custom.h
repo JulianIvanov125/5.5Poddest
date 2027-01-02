@@ -60,6 +60,9 @@ void ui_eq_custom_select(int slot);
 struct eqten_at;
 void ui_eq_ten_get(signed char *gain, struct eqten_at *at);
 void ui_eq_ten_set(const signed char *gain, const struct eqten_at *at);
+/* keeps them as the file "/EQ/<name>.txt": 0; 1: the name is taken, or too
+ * long for the list; -1: not written */
+int  ui_eq_ten_save(const char *name);
 int  ui_eqten_open(void);
 /* "Custom 1" .. "Custom 3" (LANG_IPODUI_EQ_CUSTOM_1..3) */
 const char *ui_eq_custom_name(int slot);

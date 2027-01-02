@@ -101,6 +101,7 @@
 #include "ipodui/copyline.h"
 #include "stor_pwr.h"
 #include "tagcache.h"
+#include "settings.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/holdmenu.h"
 #ifdef HAVE_BCMFW_VIDEO
@@ -677,6 +678,26 @@ static const char *browse_sublabel(int row, void *data, char *buf,
 #endif
 }
 
+/* Artists, genres and composers, with a cover each */
+static bool is_people(const struct browse *b)
+{
+    return global_settings.ipodui_artist_covers
+           && (b->cat == LIB_ARTISTS || b->cat == LIB_GENRES
+               || b->cat == LIB_COMPOSERS);
+}
+
+/* The cover of row i of the view; an artist's is that of the song the row
+ * stands for. RAM only. */
+static uint64_t row_art_key(const struct browse *b, int i)
+{
+    int id;
+
+    if (!is_people(b))
+        return lib_art_key(b->view, i);
+    id = lib_id(b->view, i);
+    return id >= 0 ? lib_track_art_key(id) : 0;
+}
+
 static bool browse_thumb(int row, void *data, int size, bool fetch)
 {
     struct browse *b = data;
@@ -684,7 +705,7 @@ static bool browse_thumb(int row, void *data, int size, bool fetch)
     enum ui_rowart_glyph g = b->cat == LIB_PODCASTS ? UI_GLYPH_PODCAST
                            : b->cat == LIB_AUDIOBOOKS ? UI_GLYPH_BOOK
                            : UI_GLYPH_NOTE;
-    uint64_t key = i >= 0 ? lib_art_key(b->view, i) : 0;
+    uint64_t key = i >= 0 ? row_art_key(b, i) : 0;
 
 #ifdef HAVE_BCMFW_VIDEO
     /* no poster (or none built yet): the film tile, pre-rendered once */
@@ -741,7 +762,7 @@ static void set_style(struct browse *b)
     st.rows = t->list_rows;
     st.text_x = t->text_pad_x;
     b->art = b->cat == LIB_ALBUMS || b->cat == LIB_COMPILATIONS || shows
-             || books || vart;
+             || books || vart || is_people(b);
     b->dot = shows || episodes || vart;
     if (b->art)
     {
@@ -1013,7 +1034,7 @@ static bool prefetch_art(struct browse *b)
             int row = side ? b->list.top - 1 - d : b->list.top + d;
             int i = row >= 0 && row < total ? lib_idx(b, row) : -1;
 
-            if (i >= 0 && !ui_rowart_prefetch(lib_art_key(b->view, i)))
+            if (i >= 0 && !ui_rowart_prefetch(row_art_key(b, i)))
                 b->pf_d = most;         /* not built yet: after a commit */
         }
         if (current_tick != t0 && b->pf_d < most)

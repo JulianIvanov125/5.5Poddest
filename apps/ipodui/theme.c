@@ -147,7 +147,9 @@ static unsigned char accent;
 static const unsigned char accent_rgb[UI_ACCENT_N][3] = {
     {  34, 141, 219 }, { 104, 110, 122 }, { 206,  48,  44 },
     { 226, 118,  20 }, {  44, 150,  62 }, { 130,  78, 206 },
-    { 222,  72, 138 },
+    { 222,  72, 138 }, { 204, 152,  12 }, { 112, 160,  24 },
+    {  16, 146, 140 }, {  82,  86, 200 }, { 150, 102,  62 },
+    {  58, 168, 232 },
 };
 
 /* The same step from the middle row as in the blue: darker keeps the hue,

@@ -92,7 +92,17 @@ MOD_chess_SRC := ipodui/games/chess/chess.c \
 	ipodui/games/chess/chess_core.c ipodui/games/chess/chess_engine.c \
 	ipodui/games/chess/chess_pad.c
 
-MOD_SDK_NAMES := solitaire quadrus bricks chute chess
+MOD_tiles_ID := 16
+MOD_tiles_SRC := ipodui/games/tiles/tiles.c \
+	ipodui/games/tiles/tiles_core.c
+MOD_mines_ID := 17
+MOD_mines_SRC := ipodui/games/mines/mines.c \
+	ipodui/games/mines/mines_core.c
+MOD_snake_ID := 18
+MOD_snake_SRC := ipodui/games/snake/snake.c \
+	ipodui/games/snake/snake_core.c
+
+MOD_SDK_NAMES := solitaire quadrus bricks chute chess tiles mines snake
 ifneq ($(findstring HAVE_IPOD_UI_DEVMODE,$(EXTRA_DEFINES) $(DEFINES)),)
 MOD_SDK_NAMES += badgame
 endif

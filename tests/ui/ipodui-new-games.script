@@ -1,0 +1,79 @@
+# The three new games: 2048, Minesweeper and Snake, under the others
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-new-games.script
+# needs: library
+# reset: mainmenu
+# golden: skip
+# timeout: 200
+# log: sdk tiles new
+# log: sdk mines new mines=15
+# log: sdk snake new
+# log: sdk snake over
+# nolog: sdk viol
+# nolog: sdk kill
+wait 5000
+wait_db 30000
+sdk_clear
+wheel +3
+wait 300
+key SELECT          # Extras
+wait 1000
+wheel +4 100
+wait 300
+key SELECT          # Games
+wait 1200
+wheel +20 60
+wait 1000
+shot a_list
+wheel -2 200
+wait 800
+shot b_cover
+key SELECT          # 2048
+wait 1500
+key SELECT
+wait 400
+wheel +3 60
+wait 300
+key SELECT
+wait 300
+wheel +3 60
+wait 300
+key SELECT
+wait 300
+key SELECT
+wait 500
+shot c_tiles
+key MENU
+wait 800
+shot d_pause
+key MENU
+wait 1200
+wheel +1
+wait 500
+key SELECT          # Minesweeper
+wait 1500
+key SELECT
+wait 700
+shot e_mines
+wheel -7 150
+hold SELECT 800
+wait 600
+shot f_flag
+key MENU
+wait 700
+key MENU
+wait 1200
+wheel +1
+wait 500
+key SELECT          # Snake
+wait 1000
+shot g_snake
+wheel +3 30
+wait 900
+shot h_turned
+wait 4000
+shot i_over
+key MENU
+wait 700
+key MENU
+wait 1000
+quit

@@ -143,6 +143,7 @@ extern const struct ui_preview_ops ui_preview_x_screenlock;
  * order of extrasart.py's covers. */
 enum ui_game_cover { UI_COVER_NONE, UI_COVER_CHUTE, UI_COVER_BRICKS,
                      UI_COVER_QUADRUS, UI_COVER_SOLITAIRE, UI_COVER_CHESS,
+                     UI_COVER_TILES, UI_COVER_MINES, UI_COVER_SNAKE,
                      UI_COVER__N };
 extern const struct ui_preview_ops ui_preview_x_gamecover;
 

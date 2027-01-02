@@ -42,8 +42,8 @@
                                            (MODPAK_EVERSION) */
 #define MODPAK_INDEX    2048
 #define MODPAK_ALIGN    2048
-#define MODPAK_MAX      16              /* the P12 tenants + 3 games + spare;
-                                           index = 32 B hdr + 16 x 44 B */
+#define MODPAK_MAX      20              /* the P12 tenants, the games, spare;
+                                           index = 32 B hdr + 20 x 44 B */
 #define MOD_ALIGN       16              /* DMA-safe placement in the arena */
 
 /* -- P12 module classes (docs/phase12-brief.md section 2, 3.1) ---------- */

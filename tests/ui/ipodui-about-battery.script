@@ -1,0 +1,53 @@
+# About's battery page, and the new rows at the end of Appearance
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-about-battery.script
+# needs: library
+# reset: mainmenu
+# golden: skip
+# timeout: 120
+# log: about page=5
+wait 5000
+wait_db 30000
+wheel +4
+wait 300
+key SELECT          # Settings
+wait 1200
+key SELECT          # About
+wait 1500
+key RIGHT
+wait 700
+key RIGHT
+wait 700
+key RIGHT
+wait 700
+shot a_battery
+key RIGHT
+wait 700
+shot b_diag
+key MENU
+wait 900
+wheel +15 150
+wait 500
+key SELECT          # Appearance
+wait 1000
+wheel +20 60
+wait 500
+shot c_rows
+wheel -1 200
+key SELECT          # Slide Show
+wait 900
+wheel +2 200
+wait 300
+shot d_slide
+key SELECT
+wait 900
+wheel -20 40
+wheel +1 200
+key SELECT          # Accent Color
+wait 900
+wheel +20 60
+wait 500
+shot e_accents
+key SELECT
+wait 900
+shot f_sky
+quit

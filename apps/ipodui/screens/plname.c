@@ -52,6 +52,7 @@
 #include "ipodui/paint.h"
 #include "ipodui/otg.h"
 #include "ipodui/plfolder.h"
+#include "ipodui/eq_custom.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/setwidgets.h"
 
@@ -190,7 +191,9 @@ static void draw_field(const struct plname *p)
     {
         lcd_setfont(t->font_small);
         lcd_set_drawmode(DRMODE_FG);
-        lcd_putsxy(FIELD_X, NOTE_Y, str(LANG_IPODUI_PL_NAME_TAKEN));
+        lcd_putsxy(FIELD_X, NOTE_Y, str(name_what == UI_NAME_EQ
+                                           ? LANG_IPODUI_NAME_TAKEN
+                                           : LANG_IPODUI_PL_NAME_TAKEN));
         lcd_set_drawmode(DRMODE_SOLID);
     }
     /* the name, its end in view, and the cursor */
@@ -330,6 +333,11 @@ static enum ui_result done(struct plname *p)
         rc = name_what == UI_NAME_FOLDER ? ui_plf_rename(name_folder, to)
                                          : ui_plf_add(to, &name_folder);
     }
+    else if (name_what == UI_NAME_EQ)
+    {
+        snprintf(to, sizeof(to), "%.*s", n, p->name);
+        rc = ui_eq_ten_save(to);
+    }
     else if (name_what == UI_NAME_NEW_PL)
     {
         snprintf(to, sizeof(to), "%.*s.m3u8", n, p->name);
@@ -348,9 +356,9 @@ static enum ui_result done(struct plname *p)
         ui_invalidate_band(FIELD_Y, CELL_Y - FIELD_Y);
         return UI_HANDLED;
     }
-    if (rc == 0)
+    if (rc == 0 && name_what != UI_NAME_EQ)
         ui_pl_named(name_what, to, name_folder);
-    else
+    else if (rc < 0)
         logf("ipodui: playlist rename failed");
     return UI_POP;
 }
@@ -422,7 +430,7 @@ static int pn_enter(struct ui_screen *s, const void *arg)
     struct plname *p = ui_screen_alloc(s, sizeof(struct plname));
     static const short titles[] = { LANG_IPODUI_RENAME_PL,
         LANG_IPODUI_NEW_PLAYLIST, LANG_IPODUI_RENAME_FOLDER,
-        LANG_IPODUI_NEW_FOLDER };
+        LANG_IPODUI_NEW_FOLDER, LANG_IPODUI_EQ_SAVE };
     const unsigned char *l = str(titles[name_what]);
     const char *dot;
 

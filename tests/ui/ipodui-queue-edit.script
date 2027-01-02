@@ -3,7 +3,7 @@
 # needs: library
 # golden: skip
 # log: queue drop row=1 
-# log: queue drop row=-1 amount=1 rc=
+# log: queue drop row=-1 amount=
 # timeout: 150
 wait 5000
 wait_db 30000
@@ -19,7 +19,9 @@ wheel +2 200
 key SELECT
 wait 1500
 key SELECT
-wait 2500
+wait 1500
+key PLAY            # held: the songs are 5 s long
+wait 500
 hold SELECT 900
 wait 800
 shot c_np

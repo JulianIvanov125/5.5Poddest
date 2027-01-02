@@ -1,0 +1,23 @@
+# Covers beside artists, genres and composers; off: the plain lists
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-artist-covers.script
+# needs: library
+# golden: skip
+# timeout: 120
+wait 5000
+wait_db 30000
+key SELECT
+wait 1000
+wheel +1 100
+key SELECT          # Artists
+wait 2500
+shot a_artists
+wheel +12 60
+wait 1500
+shot b_scrolled
+key MENU
+wait 800
+wheel +3 100
+key SELECT          # Genres
+wait 2500
+shot c_genres
+quit

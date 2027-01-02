@@ -240,6 +240,42 @@ void ui_eq_ten_get(signed char *gain, struct eqten_at *at)
     eqten_at_parse((const char *)global_settings.ipodui_eq_ten_at, at);
 }
 
+int ui_eq_ten_save(const char *name)
+{
+    signed char gain[EQ_NUM_BANDS];
+    struct eqten_at at;
+    char path[sizeof(EQ_FILES_DIR) + EQ_NAME_LEN + 8];
+    int i, pre, fd;
+    bool ok;
+
+    if (strlen(name) + sizeof(".txt") > EQ_NAME_LEN)
+        return 1;
+    if (!dir_exists(EQ_FILES_DIR))
+        mkdir(EQ_FILES_DIR);
+    snprintf(path, sizeof(path), EQ_FILES_DIR "/%s.txt", name);
+    if (file_exists(path))
+        return 1;
+    fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0)
+        return -1;
+    ui_eq_ten_get(gain, &at);
+    pre = eqten_precut(gain, &at);
+    ok = fdprintf(fd, "Preamp: -%d.%d dB\n", pre / 10, pre % 10) > 0;
+    for (i = 0; i < EQ_NUM_BANDS; i++)
+        ok = fdprintf(fd, "Filter %d: ON PK Fc %d Hz Gain %d.0 dB Q %d.%d\n",
+                      i + 1, at.hz[i], gain[i], at.q[i] / 10, at.q[i] % 10)
+             > 0 && ok;
+    ok = close(fd) == 0 && ok;
+    ui_log("eq", "ten saved ok=%d precut=%d", ok, pre);
+    if (!ok)
+    {
+        remove(path);                   /* half a file is no EQ */
+        return -1;
+    }
+    ui_vlist_changed();
+    return 0;
+}
+
 static bool eq_is_custom(int v)
 {
     return v >= EQ_CUSTOM_FIRST && v < EQ_CUSTOM_FIRST + EQ_CUSTOM_SLOTS;
