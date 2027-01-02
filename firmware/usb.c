@@ -179,6 +179,8 @@ static bool usb_host_present = false;
 #include "button.h"
 static enum { ASK_NONE, ASK_ARMED, ASK_OPEN, ASK_CHARGE } ask_state;
 static bool ask_on;
+static bool ask_ready;          /* somebody is there to ask (usb_ask_ready()) */
+static bool ask_seen;           /* a computer spoke before that */
 #ifdef HAVE_USB_DAC
 static volatile bool dac_on;
 
@@ -202,6 +204,10 @@ static void ask_host(void)
 {
     if(ask_state != ASK_ARMED)
         return;
+    if(!ask_ready) {
+        ask_seen = true;
+        return;
+    }
     ask_end = current_tick + USB_ASK_TICKS;
     ask_state = ASK_OPEN;
     timeout_register(&ask_tmo, ask_tmo_cb, USB_ASK_TICKS, 0);
@@ -213,6 +219,7 @@ static void ask_reset(void)
     if(ask_state == ASK_OPEN)
         timeout_cancel(&ask_tmo);
     ask_state = ASK_NONE;
+    ask_seen = false;
 }
 
 void usb_ask_enable(bool on)
@@ -231,6 +238,11 @@ long usb_ask_left(void)
 bool usb_ask_charging(void)
 {
     return ask_state == ASK_CHARGE;
+}
+
+void usb_ask_ready(void)
+{
+    queue_post(&usb_queue, USB_ASKED, USB_ASK_READY);
 }
 
 void usb_ask_answer(int how)
@@ -659,6 +671,12 @@ static void NORETURN_ATTR usb_thread(void)
 
 #ifdef HAVE_USB_IDENT
         case USB_ASKED:
+            if(ev.data == USB_ASK_READY) {
+                ask_ready = true;
+                if(ask_seen)
+                    ask_host();
+                break;
+            }
             if(ev.data == USB_ASK_AGAIN ?
 #ifdef HAVE_USB_DAC
                !dac_on &&

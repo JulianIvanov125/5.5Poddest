@@ -28,7 +28,7 @@
 #define UI_USBIDENT_FILE ROCKBOX_DIR "/usbident.dat"
 
 /* The unit's own identity for sync software (firmware/export/usb_ident.h):
- * read once, at the shell's start. With a good one, a computer's cable
+ * read once, before USB is started (main.c). With a good one, a computer's cable
  * asks first how to connect (usb.h usb_ask_enable()). */
 void ui_usbident_load(void);
 #endif

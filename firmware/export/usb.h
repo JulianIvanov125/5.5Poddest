@@ -229,6 +229,10 @@ bool usb_storage_host_present(void);
  * only, until the user asks anew (USB_ASK_AGAIN) or the cable is out. */
 #define USB_ASK_TICKS   (10 * HZ)
 void usb_ask_enable(bool on);
+/* The user can be asked from now on. Enable it before
+ * usb_start_monitoring(): a cable that was in at power-on is then asked
+ * about here, and until here the player only charges. */
+void usb_ask_ready(void);
 /* ticks left to answer, 0: none left, -1: nothing is asked */
 long usb_ask_left(void);
 enum
@@ -238,6 +242,7 @@ enum
     USB_ASK_DAC,        /* the computer's sound card (usb_dac.h) */
     USB_ASK_AGAIN,      /* no longer that: ask anew */
     USB_ASK_CHARGE,     /* only charge */
+    USB_ASK_READY,      /* no answer: usb_ask_ready() */
 };
 void usb_ask_answer(int how);
 /* not answered, or to charge only; and the cable still in */

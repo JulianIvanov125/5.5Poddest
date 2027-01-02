@@ -26,6 +26,7 @@
 #include "ipodui/ipodui.h"
 #include "ipodui/bootbatt.h"
 #include "ipodui/battcell.h"
+#include "ipodui/usbident.h"
 #include "logf.h"
 #endif
 #ifdef HAVE_IPOD_UI_DEVMODE
@@ -218,7 +219,12 @@ int main(void)
 #endif
     /* Keep the order of this 3
      * Must be done before any code uses the multi-screen API */
-#ifdef HAVE_USBSTACK
+#ifdef HAVE_IPOD_UI
+    /* before a cable that is in already is seen: or else the player was a
+     * disk without asking */
+    ui_usbident_load();
+#endif
+#if defined(HAVE_USBSTACK) || defined(SIMULATOR)
     /* All threads should be created and public queues registered by now */
     usb_start_monitoring();
 #endif
@@ -573,7 +579,9 @@ static void init(void)
  * also doesn't hurt that it will display the nice pretty backdrop this way too. */
 #ifndef USB_NONE
     usb_init();
+#ifndef SIMULATOR               /* main(), as the player */
     usb_start_monitoring();
+#endif
 #endif
 }
 
