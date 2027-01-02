@@ -55,6 +55,9 @@
 /* a FENCE this late (a cold start is 0.37-0.62 s on silicon) is a slow
  * job: the CPU's drift for the boot */
 #define DJ_LATE_MAX (HZ * 2)
+/* after a frame that never retired: the CPU's frames, and a look (no wait)
+ * this often until the BCM has caught up or was started again */
+#define DJ_LOST_LOOK (HZ / 2)
 
 static struct
 {
@@ -65,6 +68,9 @@ static struct
     uint32_t errs;              /* bcmjob_errors() before this frame's jobs */
     uint32_t errs_ep;           /* ... read in this epoch */
     long late;                  /* tick its FENCE first ran late, 0 not */
+    uint32_t lost;              /* a FENCE given up on, 0 none */
+    uint32_t lost_ep;           /* ... its epoch */
+    long lost_look;             /* ... when to look again */
     long down;                  /* tick jobs first went unavailable, 0 */
     long down_seen;             /* ... last seen so */
     uint32_t fence_ep;          /* the epoch it was sent in */
@@ -153,6 +159,30 @@ bool dj_jobs_wanted(void)
     }
 }
 
+/* A BCM that stopped retiring (seen after USB on a 5.5G: 4 s until the
+ * driver started it again): without this every frame sent new jobs and
+ * waited them out, and the menu stood still for those seconds */
+static bool lost_pending(void)
+{
+    if (!dj.lost)
+        return false;
+    if (dj.lost_ep == bcmjob_epoch())
+    {
+        if (TIME_BEFORE(current_tick, dj.lost_look))
+            return true;
+        /* (the look is also what finds the stall: bcmjob-core.c) */
+        if (bcmjob_wait(dj.lost, 0) == BCMJOB_TIMEOUT)
+        {
+            dj.lost_look = current_tick + DJ_LOST_LOOK;
+            return true;
+        }
+    }
+    dj.lost = 0;
+    ui_log("panel", "drift jobs again epoch=%lu",
+           (unsigned long)bcmjob_epoch());
+    return false;
+}
+
 enum dj_path dj_path(void)
 {
 #ifdef HAVE_IPOD_UI_DEVMODE
@@ -169,6 +199,8 @@ enum dj_path dj_path(void)
         return DJ_PATH_CPU;
     if (dj.still)
         return DJ_PATH_STILL;
+    if (lost_pending())
+        return DJ_PATH_CPU;
     /* P19 19-6: a cover decoding on the BCM holds its ring (art_bcm.h):
      * the CPU's frames until it ends, never a job queued behind it (a
      * late FENCE would make the drift still for the boot); the decode
@@ -708,6 +740,12 @@ bool dj_release(void)
         /* FENCE before the CPU redraws a presented rect (host-driver.md) */
         int r = bcmjob_wait(dj.fence, dj.late ? 0 : DJ_T_FRAME);
 
+        if (r == BCMJOB_TIMEOUT)
+        {
+            dj.lost = dj.fence;
+            dj.lost_ep = dj.fence_ep;
+            dj.lost_look = current_tick + DJ_LOST_LOOK;
+        }
         dj.fence = 0;
         dj.late = 0;
         ok = r == BCMJOB_OK;
@@ -776,6 +814,7 @@ bool dj_dev_row(void)
         m = BCMJOB_DRIFT_AUTO;
     bcmjob_drift_mode_set(m);
     dj.cpu = NULL;              /* the developer's retry after a failure */
+    dj.lost = 0;
     ui_log("panel", "drift jobs mode=%s", mode_name[m]);
 #ifdef HAVE_BCMFW_DEVTEST
     devbcm_cue("Drift backend", mode_name[m],
