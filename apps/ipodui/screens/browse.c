@@ -672,6 +672,10 @@ static void reopen(struct ui_screen *s)
     b->pin_gen = lib_pin_generation();  /* #67: before the pin pass */
     view = lib_open(cat, &f);
     b->view = view;
+    /* a show is known by one of its episodes, which may have been deleted:
+     * from here on by one that is there */
+    if (cat == LIB_PODCASTS && f.album != LIB_ANY && lib_count(view) > 0)
+        b->f.album = lib_id(view, 0);
     b->ready = true;
     b->stale = false;
     b->generation = lib_generation();
