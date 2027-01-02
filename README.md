@@ -10,7 +10,7 @@
   <a href="https://github.com/JulianIvanov125/5.5Poddest/issues">Report a problem</a>
 </p>
 
-Firmware for the **iPod Video 5.5G (and 5G)** with the feel of the original's menus: covers everywhere, lyrics that follow the song, films and TV shows, almost every audio format, and syncing from the Mac's Finder.
+Firmware for the **iPod Video 5.5G (and 5G)** with the feel of the original's menus: covers everywhere, lyrics that follow the song, films and TV shows, podcasts, games, almost every audio format, and syncing from the Mac's Finder.
 
 It is a fork of **[ProkBox5g](https://github.com/prokbox/prokbox5g)** by prokopto-dev, itself a fork of [Rockbox](https://www.rockbox.org). The interface, the video player and most of what you see are their work. Thank you!
 
@@ -48,7 +48,7 @@ The line being sung is on top, and the page moves with the song. If the lyrics h
 
 ## Something to play
 
-**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Each has a page with the covers of its albums. Hold Select on any song and choose **Start Mix** for more like it. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums, and **Highlights** sums up a year on one screen: turn the wheel for the other years. A playlist opens on a page with its cover, its length and **Shuffle**. Hold Select on a song, album or artist and choose **Add to Playlist**. A playlist made on the player can be renamed, deleted and changed there. Playlists synced from the computer have covers too.
+**Smart Mixes** put themselves together: recently added, never played, a genre, a decade. Each has a page with the covers of its albums. Hold Select on any song and choose **Start Mix** for more like it. Make your own with **New Smart Playlist**. **History** keeps your top songs, artists and albums, and **Highlights** sums up a year on one screen: turn the wheel for the other years. A playlist opens on a page with its cover, its length and **Shuffle**. Hold Select on a song, album or artist and choose **Add to Playlist**. A playlist made on the player can be renamed, deleted and changed there. Playlists go into folders, and those synced from the computer have covers too. **After an Album** goes on with a mix when an album ends.
 
 <p align="center">
   <img src="docs/fork/smart-mixes.png" width="320" alt="Smart Mixes: a page with nine covers">
@@ -59,7 +59,16 @@ The line being sung is on top, and the page moves with the song. If the lyrics h
 
 <p align="center">
   <img src="docs/fork/search.png" width="320" alt="Search results with covers">
-  <img src="docs/fork/quick-menu.png" width="320" alt="The Quick Menu">
+  <img src="docs/fork/control-center.png" width="320" alt="The Control Center">
+</p>
+
+## Podcasts and audiobooks
+
+Each show says how many of its episodes are new. Hold Select on an episode to mark it as played or to start from its beginning; one you copied by hand can be deleted there. Chapters, a saved place, and a speed from 0.75x to 2x with the voice at its own pitch.
+
+<p align="center">
+  <img src="docs/fork/podcasts.png" width="320" alt="Podcasts: shows with new episodes">
+  <img src="docs/fork/podcast-menu.png" width="320" alt="The menu of an episode">
 </p>
 
 ## Every shortcut, on a picture
@@ -102,7 +111,7 @@ Presets, slots of your own on a graph, ten bands with a frequency and a width ea
   <img src="docs/fork/equaliser.png" width="480" alt="An equaliser of your own, on a graph">
 </p>
 
-## Українською теж
+## Українською теж · И по-русски · І па-беларуску
 
 The whole interface is in Ukrainian, and also in Russian and Belarusian; Cyrillic is in every list. English, German, Dutch and Japanese come from ProkBox5g.
 
@@ -112,7 +121,7 @@ The whole interface is in Ukrainian, and also in Russian and Belarusian; Cyrilli
 
 ## Also inside
 
-MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and more, without gaps between an album's tracks · audiobooks and podcasts with chapters and a saved place · ratings with half stars · On-The-Go playlists · a visualiser · a sleep timer that can wait for the end of a song · clocks, alarms, a stopwatch, a screen lock, notes, contacts and calendars.
+MP3, AAC, Apple Lossless, FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA and more, without gaps between an album's tracks · covers beside artists, genres and composers · ratings with half stars · On-The-Go playlists · a visualiser · a sleep timer that can wait for the end of a song · clocks, alarms, a stopwatch, a screen lock, notes, contacts and calendars.
 
 ## Before you try it
 
