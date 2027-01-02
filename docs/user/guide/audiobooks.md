@@ -44,7 +44,7 @@ Starting a book plays only that book, not the whole list.
 
 Play and Now Playing are for sound only (music, audiobooks and audio podcasts), so a book resumes just as music does. Videos are separate; see [Video](video.md).
 
-Close the book, play music, switch the player off: your place in each book is kept. Open the book again and choose **Resume**.
+Close the book, play music, switch the player off: your place in each book is kept. Open the book again and choose **Resume**. The list of books says how much of each is left. To put one away as read, hold **Select** on it and choose **Mark as Finished**.
 
 ## Speed
 
@@ -56,3 +56,13 @@ The voice speeds up or slows down without changing pitch, so it does not sound s
 ## Speed while you listen
 
 Hold **Select** in Now Playing. The first row is **Speed**: press **Select** to go through 1x, 1.25x, 1.5x, 2x and 0.75x. You hear the change at once, and the pitch stays the same. Podcasts keep a speed of their own, apart from audiobooks.
+
+## Marking podcast episodes
+
+A show says how many of its episodes are new. Hold **Select** on an episode in its show's list. **Mark as Played** takes its dot away, as if you had heard it to the end; **Mark as Unplayed** makes it new again. An episode you left part way also has **From Beginning**. The one that is playing has only that.
+
+## Deleting podcast episodes
+
+Episodes you copied to the player yourself can be deleted on it. Hold **Select** on one in its show's list and choose **Delete Episode**. Hold **Select** on a show for **Delete Played Episodes**: it takes the ones you heard to the end. Both ask first, and there is no way back.
+
+Episodes that Finder or iTunes put on the player have no such choice: remove them there. Nor has the episode that is playing. A show with no episodes left goes from the list a little later, when the library has been checked.

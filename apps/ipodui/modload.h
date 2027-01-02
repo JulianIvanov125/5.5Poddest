@@ -136,6 +136,9 @@ enum mod_id {
     MOD_BRICKS,         /* W4: the brick-breaker */
     MOD_CHUTE,      /* W4: catch the jumpers */
     MOD_CHESS,          /* #132: chess against the engine */
+    MOD_TILES,          /* 2048 */
+    MOD_MINES,          /* Minesweeper */
+    MOD_SNAKE,          /* Snake */
     /* the other games append here (<= MODPAK_MAX in all) */
     MOD__N
 };

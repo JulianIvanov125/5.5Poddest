@@ -1,14 +1,21 @@
-# Phase 5: the Shuffle shelf (Off / Songs / Albums) of the music cycle,
-# the selection in a raised box; the wheel moves it, SELECT commits and
-# leaves. The mini library plays as an ordinary queue (Songs: randomise in
-# RAM, Off: back to order).
+# Shuffle and Repeat from Now Playing, by the Control Center (SELECT and
+# MENU): each press is the next choice, heard at once by the list that
+# plays, and the icon under the status bar follows. Shuffle: Off -> Songs
+# -> Albums -> Except Albums -> Off. Repeat has the playing song's album
+# after All.
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-p5-shuffle.script
 # needs: music
-# golden: skip slide
+# golden: skip
+# log: np repeat 0 -> 1
+# log: np repeat 1 -> 2
+# log: np repeat 2 -> 3
+# log: np repeat 3 -> 0
+# log: shuf: mode songs ok
+# log: shuf: mode albums ok
 
 wait 3000
 sim_clock 15:08
-clock_format 24      # P11: the default is 12-hour; this golden shows 24
+clock_format 24
 repeat off
 wait_db 30000
 art_wait 60000
@@ -23,25 +30,40 @@ wheel +10           # "Now Playing"
 wait 500
 key SELECT
 wait 1200
-key SELECT
-wait 500
-key SELECT
-wait 500
-key SELECT          # Shuffle
-wait 80
-shot slide
-wait 500
-shot shelf_off
-wheel +1 300
-wait 300
-shot shelf_songs
-wheel +1 300
-wait 300
-shot shelf_albums
-wheel -2 300
-wait 300
-key SELECT          # commit Off, back to Normal
+chord SELECT+MENU 200
 wait 900
-shot normal_off
+wheel +2 300        # Shuffle
+wait 300
+key SELECT          # Songs
+wait 600
+shot a_songs
+key MENU
+wait 900
+shot b_np_songs     # crossed arrows
+chord SELECT+MENU 200
+wait 900
+wheel +2 300
+wait 300
+key SELECT          # Albums
+wait 600
+shot c_albums
+key SELECT          # Except Albums
+wait 600
+key SELECT          # Off
+wait 600
+wheel +1
+wait 300
+key SELECT          # Repeat: One
+wait 600
+key SELECT          # All
+wait 600
+key SELECT          # Album
+wait 600
+shot d_repeat_album
+key SELECT          # Off
+wait 600
+key MENU
+wait 900
+shot e_np_off
 audio_stop
 quit

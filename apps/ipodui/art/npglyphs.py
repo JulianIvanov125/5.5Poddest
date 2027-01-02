@@ -309,8 +309,6 @@ GLYPHS = [
     ("REPEAT", lambda: repeat(False), False),
     ("REPEAT_ONE", lambda: repeat(True), False),
     ("SHUFFLE", lambda: shuffle(1.0), False),
-    ("SHUFFLE_BIG", lambda: shuffle(1.45, 1.25), False),
-    ("REPEAT_BIG", lambda: scaled(repeat(False), 1.45), False),
     ("SPEAKER", lambda: speaker(False), False),
     ("SPEAKER_WAVES", lambda: speaker(True), False),
     ("NOTE", note, False),

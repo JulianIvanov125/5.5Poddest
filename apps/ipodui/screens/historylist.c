@@ -55,6 +55,7 @@
 #include "ipodui/uilog.h"
 #include "ipodui/fe_be.h"
 #include "ipodui/screens/screens.h"
+#include "ipodui/screens/setwidgets.h"
 
 static void body(struct viewport *vp)
 {
@@ -85,9 +86,10 @@ static void wheel(struct ui_list *l, int steps)
 
 /* -- A list of what was heard most ---------------------------------------- */
 
+static struct lib_played top_row[LIB_PLAYED_MAX];       /* the one list's */
+
 struct top {
     struct ui_list list;
-    struct lib_played row[LIB_PLAYED_MAX];
     int kind, n, gen;
     long next_art_poll;
 };
@@ -96,8 +98,16 @@ _Static_assert(sizeof(struct top) <= UI_ARENA_B_HISTORY, "history: arena");
 static int year;                        /* the one shown; 0: all */
 static const short kind_lang[] = {
     LANG_IPODUI_HISTORY_SONGS, LANG_IPODUI_HISTORY_ARTISTS,
-    LANG_IPODUI_HISTORY_ALBUMS,
+    LANG_IPODUI_HISTORY_ALBUMS, LANG_IPODUI_HISTORY_GENRES,
+    LANG_IPODUI_HISTORY_NEW, LANG_IPODUI_HISTORY_DECADES,
+    LANG_IPODUI_HISTORY_MARKS,
 };
+
+static bool of_songs(int kind)
+{
+    return kind == LIB_PLAYED_SONGS || kind == LIB_PLAYED_NEW
+           || kind == LIB_PLAYED_MARKS;
+}
 
 static const char *top_label(int i, void *data, char *buf, size_t len)
 {
@@ -105,7 +115,7 @@ static const char *top_label(int i, void *data, char *buf, size_t len)
 
     if (p->n == 0)
         return str(LANG_IPODUI_HISTORY_NONE);
-    return lib_played_label(p->row[i].idx, p->kind, buf, len);
+    return lib_played_label(top_row[i].idx, p->kind, buf, len);
 }
 
 static const char *top_sublabel(int i, void *data, char *buf, size_t len)
@@ -115,12 +125,22 @@ static const char *top_sublabel(int i, void *data, char *buf, size_t len)
 
     if (p->n == 0)
         return NULL;
-    snprintf(n, sizeof(n), str(LANG_IPODUI_HISTORY_N), p->row[i].plays);
-    if (p->kind == LIB_PLAYED_ARTISTS)
+    if (p->kind == LIB_PLAYED_MARKS)    /* the number, and the day */
+    {
+        time_t t = top_row[i].when;
+        struct tm tm;
+
+        gmtime_r(&t, &tm);
+        snprintf(n, sizeof(n), "%d \xc2\xb7 %d.%02d.%d", top_row[i].plays,
+                 tm.tm_mday, tm.tm_mon + 1, tm.tm_year + 1900);
+    }
+    else
+        snprintf(n, sizeof(n), str(LANG_IPODUI_HISTORY_N), top_row[i].plays);
+    if (p->kind == LIB_PLAYED_ARTISTS || p->kind == LIB_PLAYED_GENRES)
         strlcpy(buf, n, len);
     else
         snprintf(buf, len, "%s - %s", n,
-                 lib_played_label(p->row[i].idx, LIB_PLAYED_ARTISTS, a,
+                 lib_played_label(top_row[i].idx, LIB_PLAYED_ARTISTS, a,
                                   sizeof(a)));
     return buf;
 }
@@ -129,7 +149,7 @@ static bool top_thumb(int i, void *data, int size, bool fetch)
 {
     const struct top *p = data;
 
-    return ui_rowart_draw(p->n ? lib_track_art_key(p->row[i].idx) : 0,
+    return ui_rowart_draw(p->n ? lib_track_art_key(top_row[i].idx) : 0,
                           UI_GLYPH_NOTE, 0, 0, size, fetch);
 }
 
@@ -138,7 +158,7 @@ static bool top_chevron(int i, void *data)
     const struct top *p = data;
 
     (void)i;
-    return p->n > 0 && p->kind != LIB_PLAYED_SONGS;
+    return p->n > 0 && !of_songs(p->kind);
 }
 
 static void top_read(struct top *p)
@@ -146,7 +166,7 @@ static void top_read(struct top *p)
     struct lib_played_total t;
 
     p->gen = lib_generation();
-    p->n = MAX(lib_history(year, p->kind, p->row, LIB_PLAYED_MAX, &t), 0);
+    p->n = MAX(lib_history(year, p->kind, top_row, LIB_PLAYED_MAX, &t), 0);
 }
 
 static int top_enter(struct ui_screen *s, const void *arg)
@@ -222,11 +242,11 @@ static enum ui_result top_input(struct ui_screen *s,
         if (!in->release || in->long_press || p->n == 0
             || p->gen != lib_generation())
             return UI_HANDLED;
-        if (p->kind == LIB_PLAYED_SONGS)
+        if (of_songs(p->kind))
         {
             struct lib_played row[LIB_PLAYED_MAX];  /* playing yields */
 
-            memcpy(row, p->row, sizeof(row));
+            memcpy(row, top_row, sizeof(row));
             if (lib_played_play(row, p->n, i) == 0)
                 ui_show_wps();
         }
@@ -237,18 +257,21 @@ static enum ui_result top_input(struct ui_screen *s,
 
             memset(&b, 0, sizeof(b));
             b.f = (struct lib_filter)LIB_FILTER_ANY;
-            b.title = lib_played_label(p->row[i].idx, p->kind, title,
+            b.title = lib_played_label(top_row[i].idx, p->kind, title,
                                        sizeof(title));
-            if (p->kind == LIB_PLAYED_ARTISTS)
+            if (p->kind != LIB_PLAYED_ALBUMS)
             {
                 b.cat = LIB_ALBUMS;
-                b.f.artist = p->row[i].idx;
+                if (p->kind == LIB_PLAYED_GENRES)
+                    b.f.genre = top_row[i].idx;
+                else
+                    b.f.artist = top_row[i].idx;
                 b.all = UI_ALL_SONGS;
             }
             else
             {
                 b.cat = LIB_SONGS;
-                b.f.album = p->row[i].idx;
+                b.f.album = top_row[i].idx;
             }
             ui_push(&ui_browse_screen, &b);
         }
@@ -481,10 +504,296 @@ static const struct ui_screen_ops recap_screen = {
     .draw = recap_draw, .input = recap_input, .tick = recap_tick,
 };
 
+/* -- Charts: months, years, decades, hours -------------------------------- */
+
+enum { CH_MONTHS, CH_YEARS, CH_DECADES, CH_HOURS };
+static const short chart_lang[] = {
+    LANG_IPODUI_HISTORY_MONTHS, LANG_IPODUI_HISTORY_YEARS,
+    LANG_IPODUI_HISTORY_DECADES, LANG_IPODUI_HISTORY_CLOCK,
+};
+
+#define CH_MAX      24
+#define CH_X        14
+#define CH_W        (LCD_WIDTH - 2 * CH_X)
+#define CH_BOT      212                 /* the bars stand here */
+#define CH_H        120
+#define CH_NAME     48                  /* baselines: the bar's name, */
+#define CH_PLAYS    68                  /* ... its plays */
+
+struct chart {
+    int kind, n, sel, max, drawn;       /* drawn: the bar shown chosen */
+    int val[CH_MAX], name[CH_MAX];      /* a month 0..11, a year, an hour */
+};
+_Static_assert(sizeof(struct chart) <= UI_ARENA_B_HISTORY, "history: arena");
+
+static void chart_read(struct chart *p)
+{
+    struct lib_played row[CH_MAX];
+    struct lib_played_total tot;
+    int i, k, y;
+
+    p->n = p->sel = 0;
+    p->max = 1;
+    switch (p->kind)
+    {
+    case CH_YEARS:
+        for (y = history_year_before(2100); y && p->n < CH_MAX;
+             y = history_year_before(y))
+        {
+            memmove(p->val + 1, p->val, p->n * sizeof(int));
+            memmove(p->name + 1, p->name, p->n++ * sizeof(int));
+            p->name[0] = y;
+            p->val[0] = history_count(y);
+        }
+        break;
+    case CH_DECADES:
+        k = lib_history(year, LIB_PLAYED_DECADES, row, CH_MAX, &tot);
+        for (; k > 0; k--)              /* by their years */
+        {
+            struct lib_played *r = row, *first = row;
+
+            for (; r < row + CH_MAX && r - row < p->n + k; r++)
+                if (r->when && (!first->when || r->when < first->when))
+                    first = r;
+            p->name[p->n] = first->when;
+            p->val[p->n++] = first->plays;
+            first->when = 0;
+        }
+        break;
+    default:
+        lib_history(year, LIB_PLAYED_SONGS, row, 1, &tot);
+        p->n = p->kind == CH_MONTHS ? 12 : 24;
+        for (i = 0; i < p->n; i++)
+        {
+            p->name[i] = i;
+            p->val[i] = p->kind == CH_MONTHS ? tot.month[i] : tot.hour[i];
+        }
+    }
+    for (i = 0; i < p->n; i++)          /* the longest is chosen first */
+        if (p->val[i] > p->max)
+        {
+            p->max = p->val[i];
+            p->sel = i;
+        }
+}
+
+static const char *chart_name(const struct chart *p, int i, bool axis,
+                              char *buf, size_t len)
+{
+    if (p->kind == CH_MONTHS && !axis)
+        return str(LANG_MONTH_JANUARY + p->name[i]);
+    if (axis && p->kind == CH_MONTHS)
+        snprintf(buf, len, "%d", p->name[i] + 1);
+    else if (axis && p->n > 6 && p->kind != CH_HOURS)
+        snprintf(buf, len, "%02d", p->name[i] % 100);
+    else if (p->kind == CH_HOURS && !axis)
+        snprintf(buf, len, "%d:00 - %d:00", i, (i + 1) % 24);
+    else
+        snprintf(buf, len, p->kind == CH_DECADES && !axis ? "%d - %d" : "%d",
+                 p->name[i], p->name[i] + 9);
+    return buf;
+}
+
+static void chart_bar(struct viewport *vp, const struct chart *p, int i)
+{
+    const struct ui_theme *t = ui_theme;
+    int x = CH_X + CH_W * i / p->n, w = CH_W * (i + 1) / p->n - x, j;
+    int gap = w > 30 ? w / 5 : w > 10 ? 2 : 1;
+    int h = p->val[i] ? 2 + (int)((int64_t)p->val[i] * (CH_H - 2) / p->max)
+                      : 1;
+
+    vp->font = t->font_small;
+    vp->fg_pattern = t->list_fg;
+    lcd_set_viewport(vp);
+    for (j = 0; j < h; j++)
+    {
+        lcd_set_foreground(i == p->sel ? ui_paint_selection_row(j, h)
+                           : ui_paint_blend(t->list_bg, t->sel_bg, 6));
+        lcd_hline(x + gap, x + w - gap - 1, CH_BOT - h + j);
+    }
+}
+
+static void chart_label(const struct chart *p, int i)
+{
+    const struct ui_theme *t = ui_theme;
+    int x = CH_X + CH_W * i / p->n, w = CH_W * (i + 1) / p->n - x;
+    char b[24];
+
+    lcd_set_foreground(i == p->sel ? t->list_fg : t->list_fg_sub);
+    if (p->kind != CH_HOURS || i % 6 == 0 || i == 23)
+        ui_paint_text_centre(x + w / 2, CH_BOT + 14, MAX(w, 24),
+                             chart_name(p, i, true, b, sizeof(b)));
+}
+
+static void chart_ground(struct viewport *vp, int y, int h)
+{
+    vp->fg_pattern = ui_theme->list_bg;
+    vp->drawmode = DRMODE_SOLID;
+    lcd_set_viewport(vp);
+    lcd_fillrect(0, y, LCD_WIDTH, h);
+    vp->drawmode = DRMODE_FG;
+}
+
+static void chart_draw(struct ui_screen *s, unsigned dirty)
+{
+    struct chart *p = s->priv;
+    bool all = (dirty & UI_DIRTY_BODY) || p->drawn == p->sel;
+    const struct ui_theme *t = ui_theme;
+    struct viewport vp;
+    char b[40];
+    int i;
+
+    if (!(dirty & (UI_DIRTY_BODY | UI_DIRTY_BAND)))
+        return;
+    memset(&vp, 0, sizeof(vp));
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT;
+    vp.flags = VP_DEFAULT_FLAGS;
+    if (all)
+        chart_ground(&vp, t->header_h, LCD_HEIGHT - t->header_h);
+    else                                /* the wheel: the words, two bars */
+    {
+        chart_ground(&vp, t->header_h, CH_BOT - CH_H - t->header_h);
+        chart_ground(&vp, CH_BOT + 1, LCD_HEIGHT - CH_BOT - 1);
+    }
+    if (p->n == 0)
+        rc_text(&vp, t->font_ui, t->list_fg, LCD_WIDTH / 2, 130,
+                LCD_WIDTH - 20, str(LANG_IPODUI_HISTORY_NONE));
+    else
+    {
+        rc_text(&vp, t->font_ui, t->list_fg, LCD_WIDTH / 2, CH_NAME,
+                LCD_WIDTH - 16, chart_name(p, p->sel, false, b, sizeof(b)));
+        snprintf(b, sizeof(b), str(LANG_IPODUI_HISTORY_N), p->val[p->sel]);
+        rc_text(&vp, t->font_small, t->list_fg_sub, LCD_WIDTH / 2, CH_PLAYS,
+                LCD_WIDTH - 16, b);
+        for (i = 0; i < p->n; i++)
+            if (all || i == p->sel || i == p->drawn)
+                chart_bar(&vp, p, i);
+        vp.font = t->font_small;
+        lcd_set_viewport(&vp);
+        for (i = 0; i < p->n; i++)
+            chart_label(p, i);
+        p->drawn = p->sel;
+        lcd_set_foreground(t->list_sep);
+        lcd_hline(CH_X, CH_X + CH_W - 1, CH_BOT);
+    }
+    lcd_set_viewport(NULL);
+}
+
+static int chart_enter(struct ui_screen *s, const void *arg)
+{
+    struct chart *p = ui_screen_alloc(s, sizeof(*p));
+
+    if (!p)
+        return -1;
+    p->kind = (int)(intptr_t)arg - 1;
+    s->title = str(chart_lang[p->kind]);
+    chart_read(p);
+    UPDATE_TRACE("history chart kind=%d n=%d max=%d", p->kind, p->n, p->max);
+    return 0;
+}
+
+static enum ui_result chart_input(struct ui_screen *s,
+                                  const struct ui_input *in)
+{
+    struct chart *p = s->priv;
+    int sel = MIN(MAX(p->sel + in->wheel_steps, 0), p->n - 1);
+
+    if (in->key != UI_KEY_WHEEL)
+        return in->key == UI_KEY_SELECT ? UI_HANDLED : UI_IGNORED;
+    if (p->n && sel != p->sel)
+    {
+        p->sel = sel;
+        ui_invalidate_band(ui_theme->header_h,
+                           LCD_HEIGHT - ui_theme->header_h);
+    }
+    return UI_HANDLED;
+}
+
+static const struct ui_screen_ops chart_screen = {
+    .name = "history-chart", .enter = chart_enter, .leave = any_leave,
+    .draw = chart_draw, .input = chart_input, .tick = NULL,
+};
+
+/* -- Clear History -------------------------------------------------------- */
+
+static const short clear_seg[2] = { LANG_DELETE, LANG_CANCEL_0 };
+static int clear_at;
+static bool cleared;                    /* the page below reads again */
+
+static int clear_enter(struct ui_screen *s, const void *arg)
+{
+    static char title[24];
+
+    (void)arg;
+    clear_at = 1;
+    if (year)
+        snprintf(title, sizeof(title), "%d", year);
+    s->title = year ? title : (const char *)str(LANG_IPODUI_HISTORY_ALL);
+    return 0;
+}
+
+static void clear_draw(struct ui_screen *s, unsigned dirty)
+{
+    (void)s;
+    if (dirty & UI_DIRTY_BODY)
+        ui_prompt_draw(LANG_IPODUI_HISTORY_CLEAR_ASK,
+                       LANG_IPODUI_HISTORY_CLEAR_BODY);
+    if (dirty & (UI_DIRTY_BODY | UI_DIRTY_BAND))
+        ui_seg_draw(clear_seg, 2, clear_at, (dirty & UI_DIRTY_BODY) != 0);
+}
+
+static enum ui_result clear_input(struct ui_screen *s,
+                                  const struct ui_input *in)
+{
+    bool click = in->release && !in->long_press;
+    int at = clear_at;
+
+    (void)s;
+    if (in->key == UI_KEY_WHEEL)
+        at += in->wheel_steps;
+    else if (in->key == UI_KEY_NEXT || in->key == UI_KEY_PREV)
+        at += !click ? 0 : in->key == UI_KEY_NEXT ? 1 : -1;
+    else if (in->key == UI_KEY_SELECT)
+    {
+        if (!click)
+            return UI_HANDLED;
+        if (at == 0)
+        {
+            history_clear(year);
+            cleared = true;
+        }
+        return UI_POP;
+    }
+    else
+        return UI_IGNORED;              /* MENU: Cancel */
+    at = MIN(MAX(at, 0), 1);
+    if (at != clear_at)
+    {
+        clear_at = at;
+        ui_invalidate_band(UI_SEG_Y, UI_SEG_H);
+    }
+    return UI_HANDLED;
+}
+
+static void clear_leave(struct ui_screen *s) { (void)s; }
+
+static const struct ui_screen_ops clear_screen = {
+    .name = "history-clear", .enter = clear_enter, .leave = clear_leave,
+    .draw = clear_draw, .input = clear_input, .tick = NULL,
+};
+
 /* -- The page ------------------------------------------------------------- */
 
-enum { H_YEAR, H_RECAP, H_SONGS, H_ARTISTS, H_ALBUMS, H_PLAYED, H_TIME,
-       H_KEEP, H_LASTFM, H_N };
+enum { H_YEAR, H_RECAP, H_SONGS, H_ARTISTS, H_ALBUMS, H_GENRES, H_NEW,
+       H_MIX, H_MONTHS, H_DECADES, H_CLOCK, H_MARKS, H_PLAYED, H_TIME,
+       H_KEEP, H_LASTFM, H_CLEAR, H_N };
+
+/* All Time has no discoveries */
+static int row_id(int row)
+{
+    return row + (!year && row >= H_NEW ? 1 : 0);
+}
 
 struct page {
     struct ui_list list;
@@ -499,8 +808,20 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
     char v[48];
     int name;
 
-    switch (row)
+    switch (row = row_id(row))
     {
+    case H_MIX:
+        return str(LANG_IPODUI_HISTORY_MIX);
+    case H_MONTHS:
+        return str(chart_lang[year ? CH_MONTHS : CH_YEARS]);
+    case H_DECADES:
+        return str(LANG_IPODUI_HISTORY_DECADES);
+    case H_CLOCK:
+        return str(LANG_IPODUI_HISTORY_CLOCK);
+    case H_MARKS:
+        return str(LANG_IPODUI_HISTORY_MARKS);
+    case H_CLEAR:
+        return str(LANG_IPODUI_HISTORY_CLEAR);
     case H_YEAR:
         name = LANG_IPODUI_HISTORY_YEAR;
         if (year)
@@ -539,7 +860,9 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
 static bool page_chevron(int row, void *data)
 {
     (void)data;
-    return row >= H_RECAP && row <= H_ALBUMS;
+    row = row_id(row);
+    return (row >= H_RECAP && row <= H_MARKS && row != H_MIX)
+           || row == H_CLEAR;
 }
 
 static void page_read(struct page *p)
@@ -548,6 +871,7 @@ static void page_read(struct page *p)
 
     lib_history(year, LIB_PLAYED_SONGS, &one, 1, &p->tot);
     p->year = year;
+    cleared = false;
 }
 
 static int page_enter(struct ui_screen *s, const void *arg)
@@ -572,8 +896,11 @@ static void page_draw(struct ui_screen *s, unsigned dirty)
 {
     struct page *p = s->priv;
 
-    if (p->year != year)                /* turned in Highlights */
+    if (p->year != year || cleared)     /* turned in Highlights */
+    {
         page_read(p);
+        ui_list_set_count(&p->list, H_N - !year);
+    }
     draw_list(&((struct page *)s->priv)->list, dirty);
 }
 
@@ -582,11 +909,22 @@ static int page_tick(struct ui_screen *s)
     return ui_list_tick(&((struct page *)s->priv)->list);
 }
 
+/* The period's songs heard most, shuffled */
+static void play_mix(void)
+{
+    struct lib_played row[LIB_PLAYED_MAX];
+    struct lib_played_total tot;
+    int n = lib_history(year, LIB_PLAYED_SONGS, row, LIB_PLAYED_MAX, &tot);
+
+    if (n > 0 && lib_played_play(row, n, -1) == 0)
+        ui_show_wps();
+}
+
 static enum ui_result page_input(struct ui_screen *s,
                                  const struct ui_input *in)
 {
     struct page *p = s->priv;
-    int row = p->list.selected;
+    int row = row_id(p->list.selected);
 
     switch (in->key)
     {
@@ -601,8 +939,20 @@ static enum ui_result page_input(struct ui_screen *s,
             /* this year, the ones before with a file, all, this year */
             year = year ? history_year_before(year) : this_year();
             page_read(p);
+            ui_list_set_count(&p->list, H_N - !year);
             ui_invalidate(UI_DIRTY_BODY);
         }
+        else if (row == H_MIX)
+            play_mix();
+        else if (row == H_CLEAR)
+            ui_push(&clear_screen, NULL);
+        else if (row == H_MARKS)
+            ui_push(&top_screen, (void *)(intptr_t)(LIB_PLAYED_MARKS + 1));
+        else if (row >= H_MONTHS && row <= H_CLOCK)
+            ui_push(&chart_screen, (void *)(intptr_t)
+                    (1 + (row == H_CLOCK ? CH_HOURS
+                          : row == H_DECADES ? CH_DECADES
+                          : year ? CH_MONTHS : CH_YEARS)));
         else if (row == H_KEEP || row == H_LASTFM)
         {
             bool *on = row == H_KEEP ? &global_settings.ipodui_history
@@ -614,7 +964,7 @@ static enum ui_result page_input(struct ui_screen *s,
         }
         else if (row == H_RECAP)
             ui_push(&recap_screen, NULL);
-        else if (page_chevron(row, NULL))
+        else if (row >= H_SONGS && row <= H_NEW)
             ui_push(&top_screen, (void *)(intptr_t)(row - H_SONGS + 1));
         return UI_HANDLED;
     default:

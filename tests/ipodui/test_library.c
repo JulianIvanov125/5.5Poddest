@@ -1563,6 +1563,18 @@ ab_key_t ab_store_pin_key(uint32_t *gen)
     return fake_pin;
 }
 
+int ab_store_started(ab_key_t *key, uint32_t *book_ms, int max)
+{
+    (void)key; (void)book_ms; (void)max;
+    return 0;
+}
+
+bool ab_store_finish(ab_key_t key)
+{
+    (void)key;
+    return false;
+}
+
 enum ab_pin_src ab_store_pin_src(void)
 {
     return fake_pin ? AB_PIN_PENDING : AB_PIN_NONE;

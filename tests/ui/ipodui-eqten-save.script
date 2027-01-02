@@ -1,0 +1,61 @@
+# 10 Bands > Next: the EQ is kept under a name, and is in the list at once
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-eqten-save.script
+# needs: eq-file
+# reset: mainmenu
+# golden: skip
+# timeout: 120
+# log: eq ten saved ok=1 precut=
+# log: eq file fd=1 bands=10 left out=0 precut=
+wait 5000
+battery 100
+wheel +4             # Settings
+wait 400
+key SELECT
+wait 1500
+wheel +9             # EQ
+wait 400
+key SELECT
+wait 1500
+wheel +40 40         # the last row: the file
+wait 400
+wheel -1             # 10 Bands
+wait 600
+key SELECT
+wait 1200
+wheel +2 60
+key SELECT
+wait 300
+wheel +5 60
+key MENU
+wait 300
+shot a_hint
+key RIGHT
+wait 900
+key SELECT
+wait 200
+wheel +1
+key SELECT
+wait 300
+shot b_name
+key PLAY
+wait 1200
+key RIGHT            # the same name again: taken
+wait 900
+key SELECT
+wait 200
+wheel +1
+key SELECT
+wait 200
+key PLAY
+wait 500
+shot c_again
+key MENU
+wait 900
+key MENU
+wait 1200
+wheel +1
+wait 600
+shot d_list
+key SELECT
+wait 1200
+quit

@@ -17,7 +17,7 @@ rm_file /.rockbox/config.cfg.old
 reboot
 wait 5000
 battery 100
-wheel +3             # Settings
+wheel +4             # Settings
 wait 400
 key SELECT
 wait 1500
@@ -61,7 +61,7 @@ key MENU
 wait 1000
 reboot
 wait 5000
-wheel +3
+wheel +4
 wait 400
 key SELECT
 wait 1500

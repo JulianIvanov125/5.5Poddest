@@ -1037,6 +1037,23 @@ void lcd_init_device(void)
 #define lcd_write_fb lcd_write_data     /* stock */
 #endif
 
+#ifdef HAVE_LCD_TINT
+/* lcd-as-video.S */
+extern void lcd_write_data_tint(const fb_data *addr, int pixelcount,
+                                unsigned int tint);
+
+static inline void lcd_write_px(const fb_data *addr, int count,
+                                unsigned int tint)
+{
+    if (tint)
+        lcd_write_data_tint(addr, count, tint);
+    else
+        lcd_write_fb(addr, count);
+}
+#else
+#define lcd_write_px(addr, count, tint) lcd_write_fb(addr, count)
+#endif
+
 /* Update a fraction of the display. */
 #ifdef HAVE_FE_FB_HANDOFF
 /* MF-4: the fence, and our own log line when it timed out (fe_fb_publish
@@ -1066,6 +1083,11 @@ void lcd_update_rect(int x, int y, int width, int height)
     const fb_data *addr;
     unsigned bcmaddr;
     bool locked;
+#ifdef HAVE_LCD_TINT
+    unsigned int tint;
+#else
+    enum { tint = 0 };
+#endif
 #ifdef HAVE_FE_FB_HANDOFF
     bool cross = lcd_fb_cross();
 
@@ -1161,6 +1183,9 @@ void lcd_update_rect(int x, int y, int width, int height)
     addr = FBADDR(x, y);
 #endif
     bcmaddr = BCMA_CMDPARAM + (LCD_WIDTH*2) * y + (x << 1);
+#ifdef HAVE_LCD_TINT
+    tint = lcd_tint;            /* one tint for the whole rect */
+#endif
 
     if (width == LCD_WIDTH)
     {
@@ -1168,16 +1193,16 @@ void lcd_update_rect(int x, int y, int width, int height)
         /* whole rows: one contiguous run, the engine's when it can */
         uint32_t bytes = width * height * 2, done = 0;
 
-        if (locked)
+        if (locked && !tint)    /* the engine copies, no more */
             done = lcd_e2_push(bcmaddr, addr, bytes);
         if (done < bytes)
         {
             bcm_write_addr(bcmaddr + done);
-            lcd_write_fb(addr + done / 2, (bytes - done) / 2);
+            lcd_write_px(addr + done / 2, (bytes - done) / 2, tint);
         }
 #else   /* the bootloader's bytes stay main's (scripts/stock_boot.sha256) */
         bcm_write_addr(bcmaddr);
-        lcd_write_fb(addr, width * height);
+        lcd_write_px(addr, width * height, tint);
 #endif
     }
     else
@@ -1186,7 +1211,7 @@ void lcd_update_rect(int x, int y, int width, int height)
         {
             bcm_write_addr(bcmaddr);
             bcmaddr += (LCD_WIDTH*2);
-            lcd_write_fb(addr, width);
+            lcd_write_px(addr, width, tint);
             addr += LCD_WIDTH;
         }
         while (--height > 0);

@@ -55,7 +55,7 @@ extern struct frame_buffer_t lcd_framebuffer_default;
 static const char *const mod_names[MOD__N] = {
     "settings", "devloader", "clocks", "alarms", "stopwatch", "lockset",
     "notes", "contacts", "calendars", "xindex", "solitaire", "badgame",
-    "quadrus", "bricks", "chute", "chess",
+    "quadrus", "bricks", "chute", "chess", "tiles", "mines", "snake",
 };
 
 /* A module's words hold 32-bit run addresses: the arena byte p's, and an

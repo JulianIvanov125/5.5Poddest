@@ -1,0 +1,27 @@
+# The video chip stops answering (seen after USB on a 5.5G): the drift goes
+# on, drawn by the CPU, with a look at the chip twice a second instead of a
+# wait in every frame; the jobs are looked for again once it answers
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-drift-lost.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: drift settle wait rc=
+# log: drift jobs again epoch=
+# logbetween: lost end panel drift step=\d+ boost=\d lit=1
+bcm_drift on
+wait 4000
+wait_db 30000
+battery 100
+drift_phase 0
+wait 3000
+bcm_fault slow 0x24
+wait 1000
+ab_mark lost
+wait 7000
+bcm_fault none
+wait 3000
+ab_mark back
+wait 4000
+ab_mark end
+shot moving
+quit

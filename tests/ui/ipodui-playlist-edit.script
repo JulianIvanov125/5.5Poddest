@@ -73,7 +73,7 @@ key MENU
 wait 1000
 hold SELECT 1000
 wait 700
-wheel +2 300        # Rename Playlist
+wheel +5 300        # Rename Playlist
 wait 400
 key SELECT
 wait 1000
@@ -88,7 +88,7 @@ wait 1500
 shot renamed
 hold SELECT 1000
 wait 700
-wheel +3 300        # Delete Playlist
+wheel +6 300        # Delete Playlist
 wait 400
 key SELECT
 wait 1000

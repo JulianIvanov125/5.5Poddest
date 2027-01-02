@@ -128,8 +128,8 @@ static void v2(void)
     uint32_t off = MODPAK_INDEX, i;
 
     CHECK(sizeof(struct modpak_ent) == 44);
-    CHECK(sizeof(struct modpak_hdr) == 32 + 16 * 44);
-    CHECK(MODPAK_MAX == 16 && MOD_IDX_STAGE >= sizeof(struct modpak_hdr));
+    CHECK(sizeof(struct modpak_hdr) == 32 + 20 * 44);
+    CHECK(MODPAK_MAX == 20 && MOD_IDX_STAGE >= sizeof(struct modpak_hdr));
 
     /* a full index: 16 Class A shell modules, one per 2 KB */
     memset(&h, 0, sizeof(h));
@@ -223,7 +223,7 @@ static void rt(void)
     struct mod_rt r;
 
     CHECK(sizeof(struct mod_rt) == 40);
-    CHECK(MODPAK_MAX * sizeof(struct mod_rt) == 640);
+    CHECK(MODPAK_MAX * sizeof(struct mod_rt) == 800);
     memset(&e, 0, sizeof(e));
     e.id = 5; e.offset = 6144; e.image = 6112; e.bss_off = 6112;
     e.bss = 260; e.nreloc = 93; e.nexport = 4; e.fletcher = 0x12345678;

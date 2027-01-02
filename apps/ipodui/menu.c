@@ -82,6 +82,8 @@ static struct ui_browse_arg artists_arg = {
     NULL, LIB_ARTISTS, ANY, UI_ALL_NONE, false };
 static struct ui_browse_arg albums_arg = {
     NULL, LIB_ALBUMS, ANY, UI_ALL_NONE, false };
+static struct ui_browse_arg recent_arg = {
+    NULL, LIB_ALBUMS, ANY, UI_ALL_NONE, false };  /* f.recent: labels_init() */
 static struct ui_browse_arg compilations_arg = {
     NULL, LIB_COMPILATIONS, ANY, UI_ALL_NONE, false };
 static struct ui_browse_arg songs_arg = {
@@ -115,6 +117,7 @@ VIS_MU(search, UI_MU_SEARCH)
 VIS_MU(coverflow, UI_MU_COVERFLOW)
 VIS_MU(mixes, UI_MU_MIXES)
 VIS_MU(history, UI_MU_HISTORY)
+VIS_MU(recent, UI_MU_RECENT)
 VIS_MM(music, UI_MM_MUSIC)
 VIS_MM(playlists, UI_MM_PLAYLISTS)
 VIS_MM(artists, UI_MM_ARTISTS)
@@ -177,6 +180,7 @@ static struct ui_menu_item music_items[] = {
     ITEM(&ui_search_screen, NULL, mu_vis_search, NULL),
     ITEM(&ui_coverflow_screen, NULL, mu_vis_coverflow, NULL),
     ITEM(&ui_mixes_screen, NULL, mu_vis_mixes, NULL),
+    M_BROWSE(recent_arg, mu_vis_recent),
     ITEM(&ui_history_screen, NULL, mu_vis_history, NULL),
 };
 
@@ -242,7 +246,8 @@ static const short music_lang[] = {
     LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS, LANG_IPODUI_ALBUMS,
     LANG_IPODUI_COMPILATIONS, LANG_IPODUI_SONGS, LANG_IPODUI_GENRES,
     LANG_IPODUI_COMPOSERS, LANG_IPODUI_AUDIOBOOKS, LANG_IPODUI_SEARCH,
-    LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES, LANG_IPODUI_HISTORY,
+    LANG_IPODUI_COVER_FLOW, LANG_IPODUI_SMART_MIXES,
+    LANG_IPODUI_RECENT, LANG_IPODUI_HISTORY,
 };
 static const short main_lang[] = {
     LANG_IPODUI_MUSIC, LANG_IPODUI_PLAYLISTS, LANG_IPODUI_ARTISTS,
@@ -280,6 +285,8 @@ static void labels_init(void)
     strlcpy(main_title, str(LANG_IPODUI_DEVICE_NAME), sizeof(main_title));
     artists_arg.title = str(LANG_IPODUI_ARTISTS);
     albums_arg.title = str(LANG_IPODUI_ALBUMS);
+    recent_arg.title = str(LANG_IPODUI_RECENT);
+    recent_arg.f.recent = true;
     compilations_arg.title = str(LANG_IPODUI_COMPILATIONS);
     songs_arg.title = str(LANG_IPODUI_SONGS);
     genres_arg.title = str(LANG_IPODUI_GENRES);

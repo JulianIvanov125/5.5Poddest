@@ -1,0 +1,46 @@
+# A podcast's episode: marked as played, then as not; begun, it has From
+# Beginning.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-podcast-marks.script
+# needs: library
+# golden: skip
+# timeout: 120
+# log: hold act epplayed rc=0
+# log: hold act epunplayed rc=0
+# log: hold act epstart rc=0
+wait 4000
+wait_db 45000
+bcm_drift off
+wheel +2 300        # Podcasts
+wait 600
+key SELECT
+wait 1200
+key SELECT          # the first show
+wait 1200
+shot a_list
+hold SELECT 1000
+wait 800
+shot b_menu
+key SELECT          # Mark as Played
+wait 1500
+shot c_played
+hold SELECT 1000
+wait 800
+shot d_menu
+key SELECT          # Mark as Unplayed
+wait 1500
+shot e_unplayed
+key SELECT          # listened to for a while
+wait 1500
+key PLAY
+wait 500
+key MENU
+wait 1200
+shot f_begun
+hold SELECT 1000
+wait 800
+shot g_menu
+key SELECT          # From Beginning
+wait 2500
+shot h_again
+expect_playing 500
+quit

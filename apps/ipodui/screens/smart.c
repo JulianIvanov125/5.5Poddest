@@ -58,7 +58,8 @@
 #define SMART_FILE  ROCKBOX_DIR "/smart_playlists.dat"
 #define SMART_TMP   ROCKBOX_DIR "/smart_playlists.tmp"
 #define SMART_OLD   ROCKBOX_DIR "/smart_playlists.old"
-#define SMART_MAGIC 0x31505350u         /* "PSP1" */
+#define SMART_OLD1  0x31505350u         /* "PSP1": without the artist */
+#define SMART_MAGIC 0x32505350u         /* "PSP2" */
 
 static struct lib_smart pl[UI_SMART_MAX];
 static int pls = -1;                    /* -1: not read yet */
@@ -67,6 +68,7 @@ static int changes;
 static void smart_read(void)
 {
     uint32_t h[2] = { 0, 0 };
+    size_t one = sizeof(*pl);
     int fd, i;
 
     if (pls >= 0)
@@ -76,13 +78,24 @@ static void smart_read(void)
     fd = open(SMART_FILE, O_RDONLY);
     if (fd < 0)
         return;
-    if (read(fd, h, sizeof(h)) == sizeof(h) && h[0] == SMART_MAGIC
-        && h[1] <= UI_SMART_MAX
-        && read(fd, pl, h[1] * sizeof(*pl)) == (ssize_t)(h[1] * sizeof(*pl)))
-        pls = h[1];
+    if (read(fd, h, sizeof(h)) == sizeof(h)
+        && (h[0] == SMART_MAGIC || h[0] == SMART_OLD1)
+        && h[1] <= UI_SMART_MAX)
+    {
+        if (h[0] == SMART_OLD1)
+            one = offsetof(struct lib_smart, artist);
+        for (i = 0; i < (int)h[1] && read(fd, &pl[i], one) == (ssize_t)one;
+             i++)
+            ;
+        if (i == (int)h[1])
+            pls = i;
+    }
     close(fd);
     for (i = 0; i < pls; i++)
+    {
         pl[i].genre[sizeof(pl[i].genre) - 1] = '\0';
+        pl[i].artist[sizeof(pl[i].artist) - 1] = '\0';
+    }
 }
 
 static void smart_save(void)
@@ -113,23 +126,41 @@ const struct lib_smart *ui_smart_get(int i) { return &pl[i]; }
 
 /* -- The conditions ------------------------------------------------------- */
 
-enum { F_GENRE, F_YEARS, F_STARS, F_PLAYS, F_LAST, F_ADDED, F_LIMIT, F_BY,
-       F_N };
+enum { F_GENRE, F_ARTIST, F_YEARS, F_STARS, F_PLAYS, F_LAST, F_ADDED, F_LIMIT,
+       F_BY, F_N };
+/* those chosen from a list of the library, and kept as text */
+#define TEXT_FIELD(f)   ((f) <= F_ARTIST)
+
+static char *text_of(struct lib_smart *m, int f, size_t *size)
+{
+    *size = f == F_GENRE ? sizeof(m->genre) : sizeof(m->artist);
+    return f == F_GENRE ? m->genre : m->artist;
+}
 
 static const short field_lang[F_N] = {
-    LANG_IPODUI_SMART_GENRE, LANG_IPODUI_SMART_YEARS, LANG_IPODUI_SMART_RATING,
+    LANG_IPODUI_SMART_GENRE, LANG_IPODUI_ORDER_ARTIST,
+    LANG_IPODUI_SMART_YEARS, LANG_IPODUI_SMART_RATING,
     LANG_IPODUI_SMART_PLAYS, LANG_IPODUI_SMART_LAST, LANG_IPODUI_SMART_ADDED,
     LANG_IPODUI_SMART_LIMIT, LANG_IPODUI_SMART_BY,
 };
-static const unsigned char v_plays[] = { 0, 255, 1, 3, 5, 10, 25, 50 };
+static const unsigned char v_plays[] = {
+    0, 255, LIB_SMART_FEWER + 3, LIB_SMART_FEWER + 5, LIB_SMART_FEWER + 10,
+    1, 3, 5, 10, 25, 50 };
 static const unsigned char v_limit[] = { 0, 25, 50, 100, 200 };
 static const short v_days[] = { 0, 7, 30, 90, 180, 365 };
 static const short by_lang[LIB_SMART_BY_N] = {
     LANG_IPODUI_SMART_RANDOM, LANG_IPODUI_MIX_TOP, LANG_IPODUI_SMART_LEAST,
     LANG_IPODUI_SMART_NEWEST, LANG_IPODUI_SMART_RATED,
+    LANG_IPODUI_SMART_OLDEST, LANG_IPODUI_SMART_LOWEST,
+    LANG_IPODUI_SMART_FEWEST,
 };
+/* Years: the decades, the newest of them the 2020s, then the single years,
+ * the newest first */
+#define DECADES     8
+#define YEAR_FIRST  1950
+#define YEAR_LAST   2029
 static const unsigned char field_n[F_N] = {
-    0, 9, 6, ARRAYLEN(v_plays), 3, ARRAYLEN(v_days), ARRAYLEN(v_limit),
+    0, 0, 1 + DECADES + YEAR_LAST - YEAR_FIRST + 1, 6, ARRAYLEN(v_plays), 3, ARRAYLEN(v_days), ARRAYLEN(v_limit),
     LIB_SMART_BY_N,
 };
 
@@ -142,7 +173,10 @@ static const char *value_text(int f, int i, char *buf, size_t len)
     switch (f)
     {
     case F_YEARS:
-        snprintf(buf, len, "%d-%d", 1940 + 10 * i, 1949 + 10 * i);
+        if (i > DECADES)
+            snprintf(buf, len, "%d", YEAR_LAST + DECADES + 1 - i);
+        else
+            snprintf(buf, len, "%d-%d", 1940 + 10 * i, 1949 + 10 * i);
         break;
     case F_STARS:
         snprintf(buf, len, i < 5 ? "%d+" : "%d", i);
@@ -150,7 +184,11 @@ static const char *value_text(int f, int i, char *buf, size_t len)
     case F_PLAYS:
         if (v_plays[i] == 255)
             return str(LANG_IPODUI_SMART_NEVER);
-        snprintf(buf, len, "%d+", v_plays[i]);
+        if (v_plays[i] > LIB_SMART_FEWER)
+            snprintf(buf, len, str(LANG_IPODUI_SMART_FEWER),
+                     v_plays[i] - LIB_SMART_FEWER);
+        else
+            snprintf(buf, len, "%d+", v_plays[i]);
         break;
     case F_LAST:
         return str(i == LIB_SMART_LATELY ? LANG_IPODUI_SMART_LATELY
@@ -174,7 +212,9 @@ static int value_get(const struct lib_smart *m, int f)
     switch (f)
     {
     case F_YEARS:
-        return m->decade ? (m->decade - 1940) / 10 : 0;
+        return !m->decade ? 0 : m->one_year ? YEAR_LAST + DECADES + 1
+                                              - m->decade
+                                            : (m->decade - 1940) / 10;
     case F_STARS:
         return MIN(m->stars, 5);
     case F_PLAYS:
@@ -200,7 +240,11 @@ static void value_set(struct lib_smart *m, int f, int i)
 {
     switch (f)
     {
-    case F_YEARS: m->decade = i ? 1940 + 10 * i : 0; break;
+    case F_YEARS:
+        m->one_year = i > DECADES;
+        m->decade = m->one_year ? YEAR_LAST + DECADES + 1 - i
+                                : i ? 1940 + 10 * i : 0;
+        break;
     case F_STARS: m->stars = i; break;
     case F_PLAYS: m->plays = v_plays[i]; break;
     case F_LAST:  m->last = i; break;
@@ -217,6 +261,12 @@ const char *ui_smart_name(const struct lib_smart *m, char *buf, size_t len)
     int f;
 
     strlcpy(buf, m->genre, len);
+    if (m->artist[0])
+    {
+        if (buf[0])
+            strlcat(buf, ", ", len);
+        strlcat(buf, m->artist, len);
+    }
     for (f = F_YEARS; f <= F_ADDED; f++)
     {
         int i = value_get(m, f);
@@ -269,17 +319,18 @@ static void wheel(struct ui_list *l, int steps)
 struct pick {
     struct ui_list list;
     int f;
-    int view;                           /* the genres, or 0 */
+    int view;                           /* the genres or artists, or 0 */
 };
 _Static_assert(sizeof(struct pick) <= UI_ARENA_B_SMART, "smart: arena");
 
 static struct lib_smart edited;         /* the open page's playlist */
+static struct lib_smart counted;        /* as its songs were counted */
 
 static const char *pick_label(int row, void *data, char *buf, size_t len)
 {
     const struct pick *p = data;
 
-    if (p->f == F_GENRE && row > 0)
+    if (TEXT_FIELD(p->f) && row > 0)
         return lib_label(p->view, row - 1, buf, len);
     return value_text(p->f, row, buf, len);
 }
@@ -294,7 +345,8 @@ static int pick_enter(struct ui_screen *s, const void *arg)
 {
     struct pick *p = ui_screen_alloc(s, sizeof(*p));
     struct viewport vp;
-    char g[56];
+    char g[sizeof(edited.artist)], *is;
+    size_t size;
     int i, n;
 
     if (!p)
@@ -302,20 +354,20 @@ static int pick_enter(struct ui_screen *s, const void *arg)
     p->f = (int)(intptr_t)arg - 1;
     s->title = str(field_lang[p->f]);
     n = field_n[p->f];
-    if (p->f == F_GENRE)
+    is = text_of(&edited, p->f, &size);
+    if (TEXT_FIELD(p->f))
     {
-        p->view = lib_open(LIB_GENRES, NULL);
+        p->view = lib_open(p->f == F_GENRE ? LIB_GENRES : LIB_ARTISTS, NULL);
         n = 1 + (p->view > 0 ? lib_count(p->view) : 0);
     }
     body(&vp);
     ui_list_init(&p->list, &vp, n, pick_label, p);
     p->list.has_chevron = no_chevron;
-    if (p->f != F_GENRE)
+    if (!TEXT_FIELD(p->f))
         p->list.selected = value_get(&edited, p->f);
     else
-        for (i = 1; i < n && edited.genre[0]; i++)
-            if (!strcasecmp(lib_label(p->view, i - 1, g, sizeof(g)),
-                            edited.genre))
+        for (i = 1; i < n && is[0]; i++)
+            if (!strcasecmp(lib_label(p->view, i - 1, g, size), is))
             {
                 p->list.selected = i;
                 break;
@@ -357,16 +409,14 @@ static enum ui_result pick_input(struct ui_screen *s,
     case UI_KEY_SELECT:
         if (!in->release || in->long_press)
             return UI_HANDLED;
-        if (p->f != F_GENRE)
+        if (!TEXT_FIELD(p->f))
             value_set(&edited, p->f, row);
-        else if (row == 0)
-            edited.genre[0] = '\0';
         else
         {
-            char g[sizeof(edited.genre)];
+            size_t size;
+            char g[sizeof(edited.artist)], *is = text_of(&edited, p->f, &size);
 
-            strlcpy(edited.genre, lib_label(p->view, row - 1, g, sizeof(g)),
-                    sizeof(edited.genre));
+            strlcpy(is, row ? lib_label(p->view, row - 1, g, size) : "", size);
         }
         return UI_POP;
     default:
@@ -389,7 +439,6 @@ struct page {
     struct ui_list list;
     int no;                             /* its place in pl[], or -1: new */
     int songs, gen;
-    struct lib_smart was;               /* what songs counts */
 };
 _Static_assert(sizeof(struct page) <= UI_ARENA_B_SMART, "smart: arena");
 
@@ -397,6 +446,8 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
 {
     const struct page *p = data;
     char v[64], n[64];
+    const char *is;
+    size_t size;
 
     if (row == ROW_DELETE)
         return str(LANG_IPODUI_SMART_DELETE);
@@ -409,8 +460,8 @@ static const char *page_label(int row, void *data, char *buf, size_t len)
     }
     row -= ROW_FIELDS;
     snprintf(buf, len, "%s%c%s", str(field_lang[row]), UI_VALUE_SEP,
-             row == F_GENRE && edited.genre[0] ? edited.genre
-             : value_text(row, row == F_GENRE ? 0 : value_get(&edited, row),
+             TEXT_FIELD(row) && (is = text_of(&edited, row, &size))[0] ? is
+             : value_text(row, TEXT_FIELD(row) ? 0 : value_get(&edited, row),
                           n, sizeof(n)));
     return buf;
 }
@@ -419,7 +470,7 @@ static void page_count(struct page *p)
 {
     int rep;
 
-    p->was = edited;
+    counted = edited;
     p->gen = lib_generation();
     p->songs = lib_smart_count(&edited, &rep);
 }
@@ -478,7 +529,7 @@ static void page_draw(struct ui_screen *s, unsigned dirty)
     struct page *p = s->priv;
 
     if ((dirty & UI_DIRTY_BODY)
-        && (memcmp(&p->was, &edited, sizeof(edited))
+        && (memcmp(&counted, &edited, sizeof(edited))
             || p->gen != lib_generation()))
     {
         page_count(p);

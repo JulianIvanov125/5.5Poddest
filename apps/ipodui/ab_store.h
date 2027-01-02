@@ -214,6 +214,13 @@ void ab_store_seed(void);
  * is a counter that moves whenever the returned key differs from the
  * previous call's. UI thread; RAM only, never I/O. */
 ab_key_t ab_store_pin_key(uint32_t *gen);
+/* The books begun and not finished, the last one heard first: keys and
+ * where each is (ms into the whole book). RAM only. Any thread's writes
+ * are in it at once. UI thread. */
+#define AB_STARTED_MAX 24
+int ab_store_started(ab_key_t *key, uint32_t *book_ms, int max);
+/* A book that does not play now: as if heard to its end. */
+bool ab_store_finish(ab_key_t key);
 /* The rule that gave ab_store_pin_key()'s last answer (trace only). */
 enum ab_pin_src {
     AB_PIN_NONE = 0,

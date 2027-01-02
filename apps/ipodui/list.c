@@ -262,6 +262,14 @@ static const char *label_of(struct ui_list *l, int idx, char *buf)
 
 static int mark_w(struct ui_list *l, int idx);
 static int noplay_w(struct ui_list *l, int idx);
+static bool row_chevron(struct ui_list *l, int idx);
+
+/* What a value gets back of the columns text_w() leaves free: the chevron's
+ * on a row without one, and the pad on no row */
+static int value_room(struct ui_list *l, int idx)
+{
+    return row_chevron(l, idx) ? 0 : row_pad(l) + ui_paint_chevron_w();
+}
 
 /* What an inline value of width vw takes from text_w(): the value is
  * measured first and always shown whole; the name gets what is left.
@@ -280,9 +288,9 @@ static int value_take(struct ui_list *l, int idx, const char *s, int vw)
     name[n] = '\0';
     font_getstringsize((const unsigned char *)name, &lw, NULL, l->vp.font);
     while (gap > UI_VALUE_GAP_MIN
-           && lw > base - (vw + gap - row_pad(l) - ui_paint_chevron_w()))
+           && lw > base - (vw + gap - value_room(l, idx)))
         gap--;
-    return vw + gap - row_pad(l) - ui_paint_chevron_w();
+    return vw + gap - value_room(l, idx);
 }
 
 /* #38: draws row idx's inline value, if its label has one, right-aligned
@@ -303,7 +311,8 @@ static int draw_value(struct ui_list *l, int idx, int w, int ty, bool sel)
                        : l->is_off && l->is_off(idx, l->data) ? t->list_fg_off
                        : t->value_fg);
     lcd_set_drawmode(DRMODE_FG);
-    lcd_putsxy(w - row_pad(l) - vw, ty, v);
+    lcd_putsxy(w - row_pad(l) - vw
+               - (row_chevron(l, idx) ? ui_paint_chevron_w() : 0), ty, v);
     lcd_set_drawmode(DRMODE_SOLID);
     return value_take(l, idx, s, vw);
 }

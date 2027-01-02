@@ -53,6 +53,8 @@ void ui_video_play(const char *path, int tc_idx);
  * without touching the player or the audio: what was playing keeps
  * playing. OK or MENU back to the list. False if nothing was pushed. */
 bool ui_video_show_why(int why);
+/* SELECT and MENU together over the picture: the brightness */
+void ui_video_quick(void);
 
 /* #154: a video session is open (from its player's start to its end):
  * its audio is never Now Playing, so the main menu's row ignores it */

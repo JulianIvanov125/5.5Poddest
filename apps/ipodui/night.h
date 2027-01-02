@@ -46,6 +46,8 @@ static inline bool ui_night_hour(int hour, int from, int until)
 /* The main loop, every pass: a compare, and a look at the clock three
  * times a minute; 'now': at once (a setting changed). UI thread. */
 void ui_night_poll(bool now);
+/* Warm Tint, here or in Night Mode, moved */
+void ui_night_tint(void);
 /* the brightness for a setting of 'level' */
 int  ui_night_brightness(int level);
 

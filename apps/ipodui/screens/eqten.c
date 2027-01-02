@@ -25,7 +25,7 @@
  * centre button takes it, the wheel then sets its level, its frequency and
  * its width (the centre button goes on to the next), and Menu lets it go.
  * Hold the centre button: all flat, an octave each. Play compares
- * with all flat. A change is played as soon as the sound buffered before it
+ * with all flat. Next asks for a name and keeps it as a file of /EQ. A change is played as soon as the sound buffered before it
  * has passed; it is saved when the screen is left. */
 #include "config.h"
 #include <stdio.h>
@@ -114,7 +114,7 @@ static void draw_all(const struct ten *e)
     const struct ui_theme *t = ui_theme;
     const char *sep = str(LANG_IPODUI_DECIMAL_SEP);
     static const short hint[STEPS] = {
-        LANG_IPODUI_EQED_HINT_BAND, LANG_IPODUI_EQTEN_HINT_LEVEL,
+        LANG_IPODUI_EQTEN_HINT_BAND, LANG_IPODUI_EQTEN_HINT_LEVEL,
         LANG_IPODUI_EQTEN_HINT_FREQ, LANG_IPODUI_EQTEN_HINT_WIDTH };
     char buf[16];
     int i;
@@ -355,6 +355,18 @@ static enum ui_result ten_input(struct ui_screen *s, const struct ui_input *in)
             e->cmp = !e->cmp;
             ten_dirty(e, 0, BANDS - 1);
             ten_play(e);
+        }
+        return UI_HANDLED;
+    case UI_KEY_NEXT:
+        if (in->release && !in->long_press && e->step == STEP_BAND)
+        {
+            if (e->cmp)                 /* what is saved is what plays */
+            {
+                e->cmp = false;
+                ten_dirty(e, 0, BANDS - 1);
+                ten_play(e);
+            }
+            ui_plname_open(UI_NAME_EQ, "", 0);
         }
         return UI_HANDLED;
     default:

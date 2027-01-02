@@ -51,6 +51,7 @@
 #include "ipodui/dbqueue.h"
 #include "ipodui/rowart.h"
 #include "ipodui/screens/screens.h"
+#include "ipodui/screens/holdmenu.h"
 
 #define UPN_MAX     100         /* songs shown */
 
@@ -144,6 +145,33 @@ static int left_ahead(void)
 static int queue_index(int row)
 {
     return (playlist_get_current()->index + 1 + row) % playlist_amount();
+}
+
+/* Up Next as it was when the hold menu opened: a song that began since has
+ * moved every row */
+static int drop_index, drop_amount;
+
+int ui_queue_drop(int row)
+{
+    int n = playlist_amount(), first = playlist_get_display_index(), rc = 0;
+
+    if (drop_index != playlist_get_current()->index || drop_amount != n
+        || lib_shuffle_active())
+        return -1;
+    if (row >= 0)
+        rc = playlist_delete_range_ipodui(NULL, queue_index(row), 1) - 1;
+    else
+    {
+        /* to the list's end, then the part that wrapped round to its start:
+         * one flush below, not one for every song */
+        playlist_delete_range_ipodui(NULL, -1, n - first);
+        playlist_delete_range_ipodui(NULL, 0, playlist_amount() - first);
+        rc = playlist_amount() > first ? -1 : 0;
+    }
+    playlist_sync(NULL);                /* what was buffered is old */
+    UPDATE_TRACE("queue drop row=%d amount=%d rc=%d", row, playlist_amount(),
+                 rc);
+    return rc < 0 ? -1 : 0;
 }
 
 static int upn_read(struct upnext *p)
@@ -332,6 +360,22 @@ static enum ui_result upn_input(struct ui_screen *s, const struct ui_input *in)
         return UI_HANDLED;
 
     case UI_KEY_SELECT:
+        if (in->long_press && !in->release && p->n > 0)
+        {
+            struct ui_hold_arg a;
+            int id = lib_id(p->view, p->list.selected);
+
+            memset(&a, 0, sizeof(a));
+            a.ctx = UI_HOLD_QUEUE;
+            a.view = p->view;
+            a.idx = p->list.selected;
+            a.tc_idx = id >= 0 ? id + 1 : 0;
+            a.db_gen = ui_hold_db_gen();
+            drop_index = p->index;
+            drop_amount = p->amount;
+            ui_hold_push(&a);
+            return UI_HANDLED;
+        }
         if (!in->release || in->long_press || p->n <= 0)
             return UI_HANDLED;
         /* the song changed since the list was read: not that row's song */

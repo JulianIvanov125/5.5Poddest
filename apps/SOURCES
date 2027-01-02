@@ -188,6 +188,7 @@ ipodui/photodb_core.c
 ipodui/cflow_draw.c
 ipodui/screens/playlists.c
 ipodui/screens/plname.c
+ipodui/screens/epdelete.c
 ipodui/artkey.c
 ipodui/artfmt.c
 ipodui/dbgen.c
@@ -346,6 +347,9 @@ ipodui/ab_store.c
 ipodui/ab_speed.c
 ipodui/night.c
 ipodui/sleepend.c
+ipodui/afteralbum.c
+ipodui/copyline.c
+ipodui/plfolder.c
 ipodui/history.c
 /* P11 (docs/phase11-brief.md section 4): owners append their files here */
 ipodui/screens/setwidgets.c
@@ -385,6 +389,7 @@ ipodui/drum.c                   /* the drum picker */
 ipodui/battcurve.c              /* one-build WP3: the fitted cell's curve */
 ipodui/battcell.c               /* one-build WP3: the stored answer */
 ipodui/screens/battq.c          /* one-build WP3: the first-start question */
+ipodui/screens/tips.c           /* the button shortcuts and their tour */
 #if !defined(IPODUI_MODULES) || defined(SIMULATOR) /* #106: module */
 ipodui/screens/datetime.c
 #endif
@@ -456,6 +461,12 @@ ipodui/games/bricks/bricks_core.c
 ipodui/games/bricks/bricks.c
 ipodui/games/chute/chute_core.c
 ipodui/games/chute/chute.c
+ipodui/games/tiles/tiles_core.c
+ipodui/games/tiles/tiles.c
+ipodui/games/mines/mines_core.c
+ipodui/games/mines/mines.c
+ipodui/games/snake/snake_core.c
+ipodui/games/snake/snake.c
 ipodui/games/chess/chess_core.c
 ipodui/games/chess/chess_engine.c
 ipodui/games/chess/chess_pad.c

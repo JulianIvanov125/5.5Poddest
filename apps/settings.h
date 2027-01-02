@@ -735,6 +735,7 @@ struct user_settings
     /* Settings > Shuffle: how the lists start (enum lib_lists in
      * ipodui/lib_shuffle.h); playlist_shuffle is what plays now */
     int ipodui_shuffle_lists;
+    int ipodui_after_album;     /* UI_AFTER_*: ipodui/afteralbum.h */
     int ipodui_usb_mode;        /* UI_USB_MODE_*: ipodui/usbscreen.h */
     /* Settings > Audiobooks speed (enum ab_speed: 0 Slower 0.75x, 1 Normal,
      * 2 Faster 1.25x); audiobooks only (P6 D14) */
@@ -789,6 +790,7 @@ struct user_settings
     /* the first-boot legal notice (ipodui/notice.h): the hash of the
      * build it was last dismissed on, 0 never (hidden; kept by Reset) */
     int ipodui_notice_ack;
+    bool ipodui_tips_seen;      /* the first start's tour (screens/tips.c) */
     int ipodui_viz_style;       /* #126: the visualizer's style (viz_core.h) */
     /* Settings > Appearance (ipodui/theme.h): the dark palette, the
      * selection's colour (UI_ACCENT_*), Now Playing in the cover's */
@@ -800,6 +802,8 @@ struct user_settings
     int ipodui_song_order;      /* enum lib_song_order */
     int ipodui_show_order;      /* enum lib_show_order */
     int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
+    int  ipodui_night_tint;     /* ... the Warm Tint, %; 0: as by day */
+    int  ipodui_tint;           /* Appearance > Warm Tint, %, 0 off */
     int  ipodui_wide;           /* Effects > Surround, enum wide_level */
     int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
     int ipodui_pl_order;        /* UI_PL_BY_*: screens/screens.h */
@@ -808,13 +812,15 @@ struct user_settings
     int ipodui_wake;            /* UI_WAKE_*: ipodui/input.h */
     int ipodui_wheel;           /* UI_WHEEL_*: ipodui/input.h */
     bool ipodui_batt_pct;       /* the number in the header's battery */
+    int ipodui_slide_secs;      /* a photo of the slide show */
+    bool ipodui_slide_random;
+    bool ipodui_artist_covers;  /* an album cover beside each artist */
     bool ipodui_half_stars;     /* the wheel rates by half stars */
     bool ipodui_night_warm;     /* ... in amber */
     bool ipodui_format;         /* Now Playing says AAC 256 kbps */
     bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */
     int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
     int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
-    bool ipodui_np_speed;       /* ... has its page in Now Playing */
     bool ipodui_history;        /* Listening History notes the plays */
     int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */

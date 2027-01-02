@@ -28,14 +28,6 @@ key SELECT          # Scrubber
 wait 250
 key SELECT          # Rating
 wait 250
-key SELECT          # Shuffle
-wait 250
-key SELECT          # Repeat
-wait 250
-key SELECT          # Brightness
-wait 250
-key SELECT          # Song Speed
-wait 250
 key SELECT          # Lyrics
 wait 900
 shot a_early

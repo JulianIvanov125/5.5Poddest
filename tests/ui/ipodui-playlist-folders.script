@@ -1,0 +1,82 @@
+# Playlists: a new one and a folder from the hold menu, one moved into it
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-playlist-folders.script
+# disk: bare
+# disk-file: build/albfix/a1.m4a Music/a1.m4a
+# disk-file: build/albfix/a2.m4a Music/a2.m4a
+# golden: skip
+# timeout: 150
+# log: playlists folder=0 n=1
+
+wait 4000
+wait_db 60000
+wheel -40 20
+key SELECT
+wait 1000
+wheel -40 20
+key SELECT
+wait 1200
+shot a_lists
+hold SELECT 900
+wait 700
+shot b_menu
+wheel +1 200        # New Playlist
+wait 200
+shot b2_menu
+key SELECT
+wait 1800
+key SELECT
+wheel +1 200
+key SELECT
+wait 300
+key PLAY
+wait 1200
+shot c_new
+hold SELECT 900
+wait 700
+shot d_menu
+wheel +4 200        # Move to Folder
+wait 200
+shot d2_menu
+key SELECT
+wait 800
+wheel +1 200
+wait 500
+shot e_move
+key SELECT
+wait 1800
+wheel +3 200
+key SELECT
+wait 300
+key PLAY
+wait 1200
+shot f_folder
+wheel -5 100
+wheel +1 200
+wait 300
+key SELECT
+wait 1000
+shot g_inside
+hold SELECT 900     # a folder before this one, made from inside it
+wait 700
+wheel +3 200
+wait 200
+shot g2_menu
+key SELECT
+wait 1800
+key SELECT
+wait 300
+key PLAY
+wait 1200
+shot g3_still_inside  # the same title, the same playlist
+key MENU
+wait 800
+shot h_back
+hold SELECT 900
+wait 700
+shot i_menu
+key MENU
+wait 500
+key MENU
+wait 700
+shot j_music
+quit

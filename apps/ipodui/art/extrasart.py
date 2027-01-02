@@ -494,6 +494,12 @@ FONT = {
     'H': ('#.#', '#.#', '###', '#.#', '#.#'),
     'I': ('#', '#', '#', '#', '#'),
     'K': ('#.#', '#.#', '##.', '#.#', '#.#'),
+    'M': ('#...#', '##.##', '#.#.#', '#...#', '#...#'),
+    'N': ('#..#', '##.#', '#.##', '#..#', '#..#'),
+    '0': ('###', '#.#', '#.#', '#.#', '###'),
+    '2': ('##.', '..#', '.#.', '#..', '###'),
+    '4': ('#.#', '#.#', '###', '..#', '..#'),
+    '8': ('###', '#.#', '###', '#.#', '###'),
     'L': ('#..', '#..', '#..', '#..', '###'),
     'O': ('.#.', '#.#', '#.#', '#.#', '.#.'),
     'Q': ('.#.', '#.#', '#.#', '##.', '.##'),
@@ -799,11 +805,72 @@ cover_chess = box('CHESS', ((32, 48, 136), (232, 232, 240), (120, 136, 200),
                             (255, 255, 255), (255, 216, 96), (8, 12, 48),
                             (32, 48, 136), (232, 232, 240)), chess_scene)
 
+def tiles_scene(x, y):
+    cols = (((228, 220, 200), (236, 168, 96), (228, 72, 48)),
+            ((232, 192, 64), (88, 184, 112), (236, 168, 96)),
+            ((56, 144, 224), (228, 220, 200), (232, 192, 64)))
+    k, r = (x - 2) // 10, (y - 1) // 8
+    if 0 <= k < 3 and 0 <= r < 3:
+        cx, cy = (x - 2) % 10, (y - 1) % 8
+        if cx < 9 and cy < 7:
+            c = cols[r][k]
+            if 3 <= cx <= 5 and 2 <= cy <= 4 and (cx + cy + r + k) % 2:
+                return (48, 44, 40)
+            return lit(c, .4) if cy == 0 else lit(c, -.3) if cy == 6 else c
+    return (40, 46, 60)
+
+
+def mines_scene(x, y):
+    # one big mine among the tiles, a flag beside it
+    d = (x - 12) ** 2 + (y - 14) ** 2
+    if d <= 36:
+        return (255, 255, 255) if (x - 10) ** 2 + (y - 11) ** 2 <= 2 else \
+            lit((40, 40, 56), .25 if y < 12 else 0)
+    if (x == 12 or y == 14) and d <= 81:
+        return (40, 40, 56)
+    if abs(x - 12) == abs(y - 14) and d <= 64:
+        return (40, 40, 56)
+    if x == 24 and 6 <= y <= 20:
+        return (32, 32, 40)
+    if 25 <= x <= 30 and 6 <= y <= 12 and x - 25 <= 6 - abs(y - 9) * 2:
+        return (240, 64, 48)
+    c = (112, 152, 200)
+    return lit(c, .35) if x % 8 == 0 or y % 8 == 0 else \
+        lit(c, -.3) if x % 8 == 7 or y % 8 == 7 else c
+
+
+def snake_scene(x, y):
+    path = [(c, 20) for c in range(3, 25)] + [(24, r) for r in range(12, 20)] \
+        + [(c, 12) for c in range(8, 25)] + [(8, r) for r in range(5, 12)] \
+        + [(c, 5) for c in range(8, 20)]
+    for i, (px, py) in enumerate(path):
+        if px <= x <= px + 2 and py <= y <= py + 2:
+            if px + 2 >= 20 and py == 5 and x >= 18:
+                return (255, 255, 255) if (x, y) == (20, 5) else \
+                    (168, 244, 136)
+            return lit((72, 196, 88), .3 if y == py else
+                       -.25 if y == py + 2 else 0)
+    if (x - 27) ** 2 + (y - 6) ** 2 <= 5:
+        return (244, 72, 56) if (x, y) != (26, 5) else (255, 220, 210)
+    return dither(x, y, (16, 48, 32), (28, 80, 48), y / 26.0)
+
+
+cover_tiles = box('2048', ((200, 120, 32), (252, 212, 96), (232, 72, 48),
+                           (255, 255, 255), (255, 236, 176), (96, 48, 8),
+                           (200, 120, 32), (252, 212, 96)), tiles_scene)
+cover_mines = box('MINES', ((40, 64, 112), (112, 152, 200), (232, 236, 244),
+                            (255, 255, 255), (255, 200, 72), (8, 16, 40),
+                            (40, 64, 112), (112, 152, 200)), mines_scene)
+cover_snake = box('SNAKE', ((20, 96, 48), (168, 244, 136), (244, 72, 56),
+                            (255, 255, 255), (200, 252, 160), (4, 40, 16),
+                            (20, 96, 48), (72, 196, 88)), snake_scene)
+
 ICONS = (('alarm', alarm), ('contacts', contacts), ('games', games),
          ('notes', notes), ('lock', lock), ('stopwatch', stopwatch),
          ('cv_chute', cover_chute), ('cv_bricks', cover_bricks),
          ('cv_quadrus', cover_quadrus), ('cv_solitaire', cover_solitaire),
-         ('cv_chess', cover_chess))
+         ('cv_chess', cover_chess), ('cv_tiles', cover_tiles),
+         ('cv_mines', cover_mines), ('cv_snake', cover_snake))
 
 
 # -- rendering and quantising -------------------------------------------------

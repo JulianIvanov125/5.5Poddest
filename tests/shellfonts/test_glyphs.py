@@ -79,7 +79,7 @@ def glyph(f, ch):
 
 used = set()
 langs = 0
-for name in ("ukrainian", "deutsch", "nederlands"):
+for name in ("ukrainian", "russian", "belarusian", "deutsch", "nederlands"):
     path = os.path.join(ROOT, "apps", "lang", name + ".lang")
     if not os.path.exists(path):
         continue

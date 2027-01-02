@@ -378,6 +378,8 @@
  * (firmware/export/usb_ident.h) */
 #if defined(HAVE_IPOD_UI) && !defined(BOOTLOADER)
 #define HAVE_USB_IDENT
+/* ProkBox: less green and blue in what goes to the panel (lcd_set_tint()) */
+#define HAVE_LCD_TINT
 /* ProkBox: the player as a computer's sound card (usb_dac.h) */
 #define HAVE_USB_DAC
 #endif

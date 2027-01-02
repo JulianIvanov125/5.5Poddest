@@ -62,4 +62,7 @@ int  history_count(int year);
 /* The newest year with a file before 'year', or 0 */
 int  history_year_before(int year);
 
+/* A year's plays, or every year's (0), for good. False: something stayed. */
+bool history_clear(int year);
+
 #endif /* IPODUI_HISTORY_H */

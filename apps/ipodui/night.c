@@ -28,13 +28,20 @@
  * as they are, so the morning finds them. On is night all day; Automatic
  * takes the hours From and Until off the clock. The idea is RockWheel's.
  *
- * Trace: night <0|1> hour=<h> */
+ * The Warm Tint takes blue and some green out of all that the framebuffer
+ * sends to the panel, covers too (lcd_set_tint()): Night Mode has a strength
+ * of its own, Appearance the one for the rest of the day. The pictures the
+ * video chip would draw by itself (the drifting covers, a long title, the
+ * visualizer) are the CPU's meanwhile; a video keeps its colours.
+ *
+ * Trace: night <0|1> hour=<h>; tint=<per cent> */
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
 #include "settings.h"
 #include "timefuncs.h"
 #include "backlight.h"
+#include "lcd.h"
 #include "ipodui/ipodui.h"
 #include "ipodui/screen_stack.h"
 #include "ipodui/anim.h"        /* UPDATE_TRACE */
@@ -42,6 +49,7 @@
 #include "ipodui/rowart.h"
 #include "ipodui/night.h"
 #include "ipodui/volcurve.h"
+#include "ipodui/mq_jobs.h"
 #include "misc.h"               /* setvol() */
 
 bool ui_night;
@@ -111,6 +119,35 @@ void ui_night_volume(void)
     }
 }
 
+/* the gains for 10, 20 ... 100 per cent (RockWheel's) */
+static const unsigned char tints[][2] = {   /* green, blue */
+    { 247, 227 }, { 239, 201 }, { 231, 178 }, { 224, 157 }, { 217, 138 },
+    { 210, 121 }, { 203, 106 }, { 197,  92 }, { 191,  80 }, { 185,  68 },
+};
+
+void ui_night_tint(void)
+{
+#ifdef HAVE_LCD_TINT
+    int level = ui_night && global_settings.ipodui_night_tint > 0
+                ? global_settings.ipodui_night_tint
+                : global_settings.ipodui_tint;
+    int i = level / 10 - 1;
+    bool change;
+
+    if (i >= 0 && i < (int)ARRAYLEN(tints))
+        change = lcd_set_tint(tints[i][0], tints[i][1]);
+    else
+        change = lcd_set_tint(256, 256);
+    if (!change)
+        return;
+#ifdef HAVE_MQ_JOBS
+    mqj_stop("tint");                   /* the chip's title knows none */
+#endif
+    lcd_update();                       /* the same picture, all of it */
+    UPDATE_TRACE("tint=%d", level);
+#endif
+}
+
 void ui_night_poll(bool now)
 {
     struct tm *tm;
@@ -127,6 +164,7 @@ void ui_night_poll(bool now)
         return;
     ui_night = night;
     UPDATE_TRACE("night %d hour=%d", night, tm->tm_hour);
+    ui_night_tint();
     ui_night_volume();
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
     backlight_set_brightness(ui_night_brightness(global_settings.brightness));

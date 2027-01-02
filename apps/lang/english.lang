@@ -18168,40 +18168,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_NP_SHUFFLE_SONGS
-  desc: iPod UI shell, Now Playing: shuffle shelf choice (with LANG_OFF)
-  user: core
-  <source>
-    *: none
-    ipodui: "Songs"
-  </source>
-  <dest>
-    *: none
-    ipodui: "Songs"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "Songs"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_NP_SHUFFLE_ALBUMS
-  desc: iPod UI shell, Now Playing: shuffle shelf choice (with LANG_OFF)
-  user: core
-  <source>
-    *: none
-    ipodui: "Albums"
-  </source>
-  <dest>
-    *: none
-    ipodui: "Albums"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "Albums"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_NP_INFO_LOSSLESS
   desc: iPod UI shell, Now Playing info page: format, bit depth, sample rate (%s %d %s)
   user: core
@@ -31261,23 +31227,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_IPODUI_NP_SPEED
-  desc: iPod UI shell, the switch of the Song Speed page in Now Playing (Settings > Effects)
-  user: core
-  <source>
-    *: none
-    ipodui: "Speed Page"
-  </source>
-  <dest>
-    *: none
-    ipodui: "Speed Page"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "Speed Page"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IPODUI_HISTORY_KEEP
   desc: iPod UI shell, the switch of the Listening History
   user: core
@@ -31870,5 +31819,1773 @@
   <voice>
     *: none
     ipodui: "Done"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_EP
+  desc: iPod UI shell, hold menu of a podcast episode copied by hand
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Episode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Delete Episode"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Delete Episode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PLAYED
+  desc: iPod UI shell, hold menu of a podcast: its played episodes
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Played Episodes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Delete Played Episodes"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Delete Played Episodes"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_EP_ASK
+  desc: iPod UI shell, Delete Episode: the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete this episode?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Delete this episode?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Delete this episode?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PLAYED_ASK
+  desc: iPod UI shell, Delete Played Episodes: the question; how many is above it
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete the played episodes?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Delete the played episodes?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Delete the played episodes?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_EP_BODY
+  desc: iPod UI shell, Delete Episode: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "This cannot be undone."
+  </source>
+  <dest>
+    *: none
+    ipodui: "This cannot be undone."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "This cannot be undone."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_ALBUM
+  desc: iPod UI shell, Settings, what an album goes on with at its end
+  user: core
+  <source>
+    *: none
+    ipodui: "After an Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "After an Album"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "After an Album"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_AFTER_ALBUM
+  desc: iPod UI shell, the caption of After an Album
+  user: core
+  <source>
+    *: none
+    ipodui: "What plays when an album ends, with Repeat off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "What plays when an album ends, with Repeat off."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "What plays when an album ends, with Repeat off."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_STOP
+  desc: iPod UI shell, After an Album: nothing plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Stop"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Stop"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Stop"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_RANDOM
+  desc: iPod UI shell, After an Album: one of the Smart Mixes
+  user: core
+  <source>
+    *: none
+    ipodui: "Random Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Random Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Random Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_LAST
+  desc: iPod UI shell, After an Album: songs like its last one
+  user: core
+  <source>
+    *: none
+    ipodui: "Last Song Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Last Song Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Last Song Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MARK_PLAYED
+  desc: iPod UI shell, hold menu of a podcast episode
+  user: core
+  <source>
+    *: none
+    ipodui: "Mark as Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mark as Played"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mark as Played"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MARK_UNPLAYED
+  desc: iPod UI shell, hold menu of a podcast episode
+  user: core
+  <source>
+    *: none
+    ipodui: "Mark as Unplayed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mark as Unplayed"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mark as Unplayed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_HIDE
+  desc: iPod UI shell, hold menu of a Smart Mix
+  user: core
+  <source>
+    *: none
+    ipodui: "Hide Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hide Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hide Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_RESTORE
+  desc: iPod UI shell, hold menu of a Smart Mix: all hidden ones are back
+  user: core
+  <source>
+    *: none
+    ipodui: "Restore Hidden Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Restore Hidden Mixes"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Restore Hidden Mixes"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_OLDEST
+  desc: iPod UI shell, smart playlist, Choose By
+  user: core
+  <source>
+    *: none
+    ipodui: "Least Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Least Recently Added"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Least Recently Added"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_LOWEST
+  desc: iPod UI shell, smart playlist, Choose By
+  user: core
+  <source>
+    *: none
+    ipodui: "Lowest Rated"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Lowest Rated"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Lowest Rated"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_FEWEST
+  desc: iPod UI shell, smart playlist, Choose By
+  user: core
+  <source>
+    *: none
+    ipodui: "Least Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Least Played"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Least Played"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_FEWER
+  desc: iPod UI shell, smart playlist, Plays; %d is a number
+  user: core
+  <source>
+    *: none
+    ipodui: "Fewer than %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Fewer than %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Fewer than %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HOLD_LIGHT
+  desc: iPod UI shell, Appearance, the light while the Hold switch is on
+  user: core
+  <source>
+    *: none
+    ipodui: "Light on Hold"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Light on Hold"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Light on Hold"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CHARGE_LIGHT
+  desc: iPod UI shell, Appearance, the light stays on while charging
+  user: core
+  <source>
+    *: none
+    ipodui: "Light on Charger"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Light on Charger"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Light on Charger"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TINT
+  desc: iPod UI shell, Appearance and Night Mode, a screen with less blue, by strength
+  user: core
+  <source>
+    *: none
+    ipodui: "Warm Tint"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Warm Tint"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Warm Tint"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TINT
+  desc: iPod UI shell, what Warm Tint does (caption)
+  user: core
+  <source>
+    *: none
+    ipodui: "Less blue on the whole screen, covers too."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Less blue on the whole screen, covers too."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Less blue on the whole screen, covers too."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DISC_N
+  desc: iPod UI shell, the heading over a disc of an album
+  user: core
+  <source>
+    *: none
+    ipodui: "Disc %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Disc %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Disc %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NEW_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "New Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "New Folder"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "New Folder"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MOVE_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "Move to Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Move to Folder"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Move to Folder"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "No Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "No Folder"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "No Folder"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RENAME_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "Rename Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Rename Folder"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Rename Folder"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Delete Folder"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Delete Folder"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PL_COUNT
+  desc: iPod UI shell, playlist folders, how many lists are in one
+  user: core
+  <source>
+    *: none
+    ipodui: "Playlists: %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Playlists: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Playlists: %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_N_NEW
+  desc: iPod UI shell, lists of podcasts and audiobooks, after the number of episodes: those not heard yet
+  user: core
+  <source>
+    *: none
+    ipodui: "%d new"
+  </source>
+  <dest>
+    *: none
+    ipodui: "%d new"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "%d new"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MARK_FINISHED
+  desc: iPod UI shell, lists of podcasts and audiobooks, hold menu of a book
+  user: core
+  <source>
+    *: none
+    ipodui: "Mark as Finished"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mark as Finished"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mark as Finished"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_GENRES
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Genres"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Top Genres"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Top Genres"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_NEW
+  desc: iPod UI shell, Listening History, songs first heard in that year
+  user: core
+  <source>
+    *: none
+    ipodui: "Discoveries"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Discoveries"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Discoveries"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_MONTHS
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Months"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Months"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Months"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_YEARS
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Over the Years"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Over the Years"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Over the Years"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_DECADES
+  desc: iPod UI shell, Listening History, by the year of the songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Decades"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Decades"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Decades"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLOCK
+  desc: iPod UI shell, Listening History, by the hour of the day
+  user: core
+  <source>
+    *: none
+    ipodui: "Hours of the Day"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hours of the Day"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hours of the Day"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_MARKS
+  desc: iPod UI shell, Listening History, the 100th, 1000th ... song played
+  user: core
+  <source>
+    *: none
+    ipodui: "Milestones"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Milestones"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Milestones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_MIX
+  desc: iPod UI shell, Listening History, plays the top songs shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Play Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Play Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLEAR
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Clear History"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Clear History"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Clear History"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLEAR_ASK
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Clear this history?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Clear this history?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Clear this history?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLEAR_BODY
+  desc: iPod UI shell, Listening History, the page before Clear History
+  user: core
+  <source>
+    *: none
+    ipodui: "The plays kept for this period will be deleted. Your songs stay."
+  </source>
+  <dest>
+    *: none
+    ipodui: "The plays kept for this period will be deleted. Your songs stay."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "The plays kept for this period will be deleted. Your songs stay."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECENT
+  desc: iPod UI shell, Music menu: the albums with the newest files
+  user: core
+  <source>
+    *: none
+    ipodui: "Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Recently Added"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Recently Added"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TURN_OFF
+  desc: iPod UI shell, Settings: switches the player off
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn Off"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Turn Off"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Turn Off"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TURN_OFF_ASK
+  desc: iPod UI shell, Turn Off
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn off the player?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Turn off the player?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Turn off the player?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TURN_OFF_BODY
+  desc: iPod UI shell, Turn Off
+  user: core
+  <source>
+    *: none
+    ipodui: "What plays stops, and its place is kept. Hold the centre button to switch it on again."
+  </source>
+  <dest>
+    *: none
+    ipodui: "What plays stops, and its place is kept. Hold the centre button to switch it on again."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "What plays stops, and its place is kept. Hold the centre button to switch it on again."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TURN_OFF
+  desc: iPod UI shell, Settings > Turn Off: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "The player goes off at once."
+  </source>
+  <dest>
+    *: none
+    ipodui: "The player goes off at once."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "The player goes off at once."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SLEEP
+  desc: iPod UI shell, Settings > Sleep Timer: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Pauses the music after a while and sleeps."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Pauses the music after a while and sleeps."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Pauses the music after a while and sleeps."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUEUE_REMOVE
+  desc: iPod UI shell, hold menu in Up Next
+  user: core
+  <source>
+    *: none
+    ipodui: "Remove from Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Remove from Up Next"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Remove from Up Next"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUEUE_CLEAR
+  desc: iPod UI shell, hold menu in Up Next: every song that follows
+  user: core
+  <source>
+    *: none
+    ipodui: "Clear Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Clear Up Next"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Clear Up Next"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ARTIST_COVERS
+  desc: iPod UI shell, Settings > Appearance: covers beside artists, genres and composers
+  user: core
+  <source>
+    *: none
+    ipodui: "Artist Covers"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Artist Covers"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Artist Covers"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_ARTIST_COVERS
+  desc: iPod UI shell, Settings > Appearance > Artist Covers: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "An album cover beside each artist, genre and composer."
+  </source>
+  <dest>
+    *: none
+    ipodui: "An album cover beside each artist, genre and composer."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "An album cover beside each artist, genre and composer."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_TILES
+  desc: iPod UI shell, Extras > Games: the game of joining equal tiles
+  user: core
+  <source>
+    *: none
+    ipodui: "2048"
+  </source>
+  <dest>
+    *: none
+    ipodui: "2048"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "2048"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_MINES
+  desc: iPod UI shell, Extras > Games: the mine-finding game
+  user: core
+  <source>
+    *: none
+    ipodui: "Minesweeper"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Minesweeper"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Minesweeper"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_SNAKE
+  desc: iPod UI shell, Extras > Games: the growing snake
+  user: core
+  <source>
+    *: none
+    ipodui: "Snake"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Snake"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Snake"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_MINES
+  desc: iPod UI shell, Extras > Games: mines not flagged yet, before a number
+  user: core
+  <source>
+    *: none
+    ipodui: "Mines"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mines"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mines"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_WON
+  desc: iPod UI shell, Extras > Games: the field is cleared
+  user: core
+  <source>
+    *: none
+    ipodui: "Cleared"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Cleared"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Cleared"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_EASY
+  desc: iPod UI shell, Extras > Games: a level
+  user: core
+  <source>
+    *: none
+    ipodui: "Easy"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Easy"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Easy"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_HARD
+  desc: iPod UI shell, Extras > Games: a level
+  user: core
+  <source>
+    *: none
+    ipodui: "Hard"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hard"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hard"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_TIME
+  desc: iPod UI shell, Extras > Games: seconds played, before a number
+  user: core
+  <source>
+    *: none
+    ipodui: "Time"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Time"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Time"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_YELLOW
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Yellow"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Yellow"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Yellow"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_LIME
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Lime"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Lime"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Lime"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TEAL
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Teal"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Teal"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Teal"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_INDIGO
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Indigo"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Indigo"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Indigo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BROWN
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Brown"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Brown"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Brown"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SKY
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Sky"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Sky"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Sky"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SLIDE_TIME
+  desc: iPod UI shell, Settings > Appearance: how long a photo of the slide show stays
+  user: core
+  <source>
+    *: none
+    ipodui: "Slide Show"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Slide Show"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Slide Show"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SLIDE_RANDOM
+  desc: iPod UI shell, Settings > Appearance: the slide show in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Shuffle Photos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Shuffle Photos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SLIDE
+  desc: iPod UI shell, Settings > Appearance > Slide Show, Shuffle Photos: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "The centre button on a photo starts the slide show."
+  </source>
+  <dest>
+    *: none
+    ipodui: "The centre button on a photo starts the slide show."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "The centre button on a photo starts the slide show."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_CHARGE
+  desc: iPod UI shell, About, page 4
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Battery"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Battery"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_VOLTAGE
+  desc: iPod UI shell, About, page 4
+  user: core
+  <source>
+    *: none
+    ipodui: "Voltage"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Voltage"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Voltage"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_CAPACITY
+  desc: iPod UI shell, About, page 4: of the battery
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery Capacity"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Battery Capacity"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Battery Capacity"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_LEFT
+  desc: iPod UI shell, About, page 4: an estimate of the playing time left
+  user: core
+  <source>
+    *: none
+    ipodui: "Time Left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Time Left"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Time Left"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQ_SAVE
+  desc: iPod UI shell, 10 Bands EQ: the page where the name of the new EQ is typed
+  user: core
+  <source>
+    *: none
+    ipodui: "Save EQ"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Save EQ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Save EQ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_BAND
+  desc: iPod UI shell, 10 Bands EQ hint, choosing a band; Next is the button
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: edit   Play: compare   Next: save as"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select: edit   Play: compare   Next: save as"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select: edit   Play: compare   Next: save as"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NAME_TAKEN
+  desc: iPod UI shell: under the field of a name that something else has
+  user: core
+  <source>
+    *: none
+    ipodui: "This name is taken."
+  </source>
+  <dest>
+    *: none
+    ipodui: "This name is taken."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "This name is taken."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIPS
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Button Shortcuts"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Button Shortcuts"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Button Shortcuts"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TIPS
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </source>
+  <dest>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_HOLD
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_BOTH
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Together"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Together"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Together"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_NEXT
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DONE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: done"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select: done"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select: done"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_HOME
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_CONTROL
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_MORE_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "More Actions"
+  </source>
+  <dest>
+    *: none
+    ipodui: "More Actions"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "More Actions"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_MORE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_NP
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </source>
+  <dest>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SEEK_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Fast-Forward"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Fast-Forward"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Fast-Forward"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SEEK
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SLEEP_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Sleep"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Sleep"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Sleep"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SLEEP
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_FLOW_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_FLOW
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_TEXT_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Letters"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Letters"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Letters"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_TEXT
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </source>
+  <dest>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_VIDEO
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_GAMES
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_USB
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_RESTART
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DISK_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Disk Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Disk Mode"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Disk Mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DISK
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_APPLE_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Apple's Software"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Apple's Software"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Apple's Software"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_APPLE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_END
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
+  </source>
+  <dest>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
   </voice>
 </phrase>

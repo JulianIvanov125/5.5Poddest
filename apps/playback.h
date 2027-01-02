@@ -75,6 +75,10 @@ struct bufopen_bitmap_data {
 #ifdef HAVE_IPOD_UI
 /* pause at the end of the song that plays, once (ipodui/sleepend.c) */
 extern volatile bool audio_stop_after;
+/* the queue played to its end: its last song (its database entry + 1), and
+ * when; the reader clears it (ipodui/afteralbum.c) */
+extern volatile int audio_list_ended;
+extern volatile long audio_list_ended_at;
 #endif
 
 /* Functions */

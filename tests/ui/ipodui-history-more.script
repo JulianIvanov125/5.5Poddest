@@ -1,0 +1,75 @@
+# Listening History: genres, charts, milestones, the mix, Clear History
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-history-more.script
+# needs: library
+# add-file: tests/ui/fixtures/history-2021.dat .rockbox/history/2021.dat
+# golden: skip
+# log: history chart kind=0 n=12
+# log: history chart kind=2 n=
+# log: history chart kind=3 n=24
+# log: lib history year=2021 kind=4 n=
+# log: lib history year=2021 kind=6 n=
+# log: history clear year=2021 ok=1
+# timeout: 150
+wait 5000
+wait_db 30000
+key SELECT
+wait 1000
+wheel +40 20
+wait 500
+key SELECT
+wait 2000
+key SELECT          # 2021
+wait 1000
+wheel +5 200
+wait 300
+key SELECT          # Top Genres
+wait 1500
+shot a_genres
+key MENU
+wait 800
+wheel +1 200
+key SELECT          # Discoveries
+wait 1500
+shot b_new
+key MENU
+wait 800
+wheel +2 200
+wait 300
+shot c_page
+key SELECT          # Months
+wait 1500
+wheel -1 200
+wait 300
+shot d_months
+key MENU
+wait 800
+wheel +1 200
+key SELECT          # Decades
+wait 1500
+shot e_decades
+key MENU
+wait 800
+wheel +1 200
+key SELECT          # Hours
+wait 1500
+shot f_hours
+key MENU
+wait 800
+wheel +1 200
+key SELECT          # Milestones
+wait 1500
+shot g_marks
+key MENU
+wait 800
+wheel +9 200
+wait 300
+shot h_last
+key SELECT          # Clear
+wait 1000
+wheel -1 200
+wait 300
+shot i_clear
+key SELECT
+wait 1500
+shot j_cleared
+quit

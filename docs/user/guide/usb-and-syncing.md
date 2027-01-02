@@ -46,7 +46,7 @@ This is optional, and tried so far on one 5.5G with macOS only. The player can a
 
 To skip the question, choose an answer for good in **Settings › USB Mode**.
 
-From then on the player asks **Connect As** when a computer is connected: **Sync with Computer**, **Disk** or **USB DAC**. Turn the wheel and press the centre button; after 10 seconds without a choice it only charges, and shows how full the battery is. It stays on that screen until you press **Menu**, which goes back to your music while it charges. Hold **Select** there to be asked again. Without the file nothing changes: the player is a drive, as above.
+From then on the player asks **Connect As** when a computer is connected: **Sync with Computer**, **Disk** or **USB DAC**. Turn the wheel and press the centre button; after 10 seconds without a choice it only charges, and shows how full the battery is. It stays on that screen until you press **Menu**, which goes back to your music while it charges. Hold **Select** there to be asked again. If the cable is already in when you turn the player on, the question comes as soon as the menu is there. Without the file nothing changes: the player is a drive, as above.
 
 - The file holds your player's serial numbers. Keep it to yourself, and use it only on the player it came from.
 - If the computer offers to **restore** or **update** the player, refuse: a restore erases it.

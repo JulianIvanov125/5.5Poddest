@@ -1,0 +1,25 @@
+# A cable that is in as the player is switched on: the question comes once
+# the shell is there, as with a cable put in later. (It was a disk without
+# asking: USB started before the unit's identity was read.)
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-usb-at-boot.script
+# needs: library usb-ident
+# timeout: 120
+# golden: skip
+# log: USB in before the shell: asked later.
+# logbetween: start b1 usb ask
+# logbetween: start b1 no usb enter
+# logbetween: b1 b2 usb enter
+
+usb_connect
+wait 4000
+shot asked
+ab_mark b1
+wheel +1 20         # Disk
+wait 400
+key SELECT 50
+wait 2000
+shot disk
+ab_mark b2
+usb_disconnect
+wait 4000
+quit

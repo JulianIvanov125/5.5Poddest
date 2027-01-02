@@ -23,7 +23,7 @@
 /* Smart Mixes: songs with something in common (library.h lib_mixes()), a
  * page each: the covers of nine of its albums, its name and its number of
  * songs. The wheel goes through them, the centre button plays one shuffled,
- * held it lists its songs. The user's own smart playlists (smart.c) are
+ * held it has a menu: its songs, and hiding it. The user's own smart playlists (smart.c) are
  * first; the last page makes one.
  * The idea and the kinds are RockWheel's.
  *
@@ -35,6 +35,8 @@
 #include "string-extra.h"
 #include "system.h"
 #include "kernel.h"
+#include "file.h"
+#include "rbpaths.h"
 #include "lcd.h"
 #include "viewport.h"
 #include "lang.h"
@@ -45,6 +47,7 @@
 #include "ipodui/paint.h"
 #include "ipodui/library.h"
 #include "ipodui/rowart.h"
+#include "ipodui/safefile.h"
 #include "ipodui/screens/holdmenu.h"
 #include "ipodui/screens/screens.h"
 
@@ -52,7 +55,7 @@ struct mixes {
     struct lib_mix mix[LIB_MIX_MAX];
     int  at, rows;
     int  n, gen;                /* lib_generation() of them */
-    int  seen;                  /* ui_smart_changes() */
+    int  seen;                  /* ui_smart_changes(), hidden_changes */
     int  own;                   /* the user's smart playlists: rows 0.. */
     struct { int songs, rep; } mine[UI_SMART_MAX];
     int  cover[LIB_COVERS_MAX], covers;
@@ -63,6 +66,88 @@ struct mixes {
 };
 
 _Static_assert(sizeof(struct mixes) <= UI_ARENA_B_MIXES, "mixes: arena");
+
+/* -- Hidden mixes ---------------------------------------------------------- */
+
+/* A mix is known by its kind, and its genre's name or its decade: what it
+ * has in it may change. Kept in a file, newest last; the oldest is shown
+ * again past HIDDEN_MAX. */
+#define HIDDEN_FILE  ROCKBOX_DIR "/hidden_mixes.dat"
+#define HIDDEN_TMP   ROCKBOX_DIR "/hidden_mixes.tmp"
+#define HIDDEN_OLD   ROCKBOX_DIR "/hidden_mixes.old"
+#define HIDDEN_MAGIC 0x31484d50u        /* "PMH1" */
+#define HIDDEN_MAX   32
+
+static uint32_t hidden[HIDDEN_MAX];
+static int hiddens = -1;                /* -1: not read yet */
+static int hidden_changes;
+
+static uint32_t mix_key(const struct lib_mix *m)
+{
+    char genre[LIB_CACHE_LEN];
+    const char *g;
+    uint32_t k = m->kind == LIB_MIX_DECADE ? m->value : 0;
+
+    if (m->kind == LIB_MIX_GENRE)
+        for (g = lib_mix_genre(m, genre, sizeof(genre)); *g; g++)
+            k = (k ^ (unsigned char)*g) * 16777619u;
+    return (uint32_t)m->kind << 24 | ((k ^ k >> 24) & 0xffffff);
+}
+
+static void hidden_read(void)
+{
+    uint32_t magic = 0;
+    ssize_t got;
+    int fd;
+
+    if (hiddens >= 0)
+        return;
+    hiddens = 0;
+    safefile_recover(HIDDEN_FILE, HIDDEN_TMP, HIDDEN_OLD);
+    fd = open(HIDDEN_FILE, O_RDONLY);
+    if (fd < 0)
+        return;
+    if (read(fd, &magic, sizeof(magic)) == sizeof(magic)
+        && magic == HIDDEN_MAGIC
+        && (got = read(fd, hidden, sizeof(hidden))) > 0)
+        hiddens = got / sizeof(hidden[0]);
+    close(fd);
+}
+
+static void hidden_save(void)
+{
+    uint32_t magic = HIDDEN_MAGIC;
+    ssize_t size = hiddens * sizeof(hidden[0]);
+    int fd = open(HIDDEN_TMP, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    bool ok;
+
+    hidden_changes++;
+    if (fd < 0)
+        return;
+    ok = write(fd, &magic, sizeof(magic)) == sizeof(magic)
+         && write(fd, hidden, size) == size && fsync(fd) == 0;
+    ok = close(fd) == 0 && ok;
+    if (!ok || safefile_replace(HIDDEN_TMP, HIDDEN_FILE, HIDDEN_OLD) < 0)
+        safefile_remove(HIDDEN_TMP, HIDDEN_FILE);
+    UPDATE_TRACE("mixes hidden n=%d ok=%d", hiddens, ok);
+}
+
+int ui_mixes_shown(struct lib_mix *m)
+{
+    int i, k, out = 0, n = lib_mixes(m);
+
+    hidden_read();
+    for (i = 0; i < n && hiddens > 0; i++)
+    {
+        uint32_t key = mix_key(&m[i]);
+
+        for (k = 0; k < hiddens && hidden[k] != key; k++)
+            ;
+        if (k == hiddens)
+            m[out++] = m[i];
+    }
+    return hiddens > 0 ? out : n;
+}
 
 static const char *mix_label(const struct mixes *p, int row, char *buf, size_t len)
 {
@@ -107,9 +192,9 @@ static void mix_read(struct mixes *p)
     int i;
 
     p->gen = lib_generation();
-    p->n = lib_mixes(p->mix);
+    p->n = ui_mixes_shown(p->mix);
     p->own = ui_smart_count();
-    p->seen = ui_smart_changes();
+    p->seen = ui_smart_changes() + hidden_changes;
     for (i = 0; i < p->own; i++)
         p->mine[i].songs = lib_smart_count(ui_smart_get(i), &p->mine[i].rep);
     p->cover_of = -1;
@@ -273,7 +358,7 @@ static int mix_tick(struct ui_screen *s)
 {
     struct mixes *p = s->priv;
 
-    if ((p->gen != lib_generation() || p->seen != ui_smart_changes())
+    if ((p->gen != lib_generation() || p->seen != ui_smart_changes() + hidden_changes)
         && lib_state() == LIB_READY)
     {
         mix_read(p);
@@ -303,10 +388,53 @@ static struct lib_mix songs_of;         /* what the pushed screen lists: a mix *
 static int songs_own;                   /* ... or the playlist before it, 0: none */
 static char songs_title[LIB_CACHE_LEN + 24];
 
+void ui_mix_songs_open(void)
+{
+    ui_push(&ui_mixsongs_screen, NULL);
+}
+
+void ui_mix_hide(bool hide)
+{
+    if (!hide)
+        hiddens = 0;
+    else
+    {
+        if (hiddens == HIDDEN_MAX)
+            memmove(hidden, hidden + 1, --hiddens * sizeof(hidden[0]));
+        hidden[hiddens++] = mix_key(&songs_of);
+    }
+    hidden_save();
+}
+
+/* The menu of page n */
+static void mix_menu(struct mixes *p, int n)
+{
+    struct ui_hold_arg a;
+    char name[LIB_CACHE_LEN + 24];
+    bool songs = n < p->own + p->n;
+
+    memset(&a, 0, sizeof(a));
+    a.ctx = UI_HOLD_A_MIX;
+    a.view = a.idx = -1;
+    a.otg_pos = (songs ? UI_MIX_SONGS : 0)
+                | (songs && n >= p->own ? UI_MIX_HIDE : 0)
+                | (hiddens > 0 ? UI_MIX_RESTORE : 0);
+    if (!a.otg_pos)
+        return;
+    songs_own = n < p->own ? n + 1 : 0;
+    if (songs)
+    {
+        if (!songs_own)
+            songs_of = p->mix[n - p->own];
+        strlcpy(songs_title, mix_label(p, n, name, sizeof(name)),
+                sizeof(songs_title));
+    }
+    ui_hold_push(&a);
+}
+
 static enum ui_result mix_input(struct ui_screen *s, const struct ui_input *in)
 {
     struct mixes *p = s->priv;
-    char name[LIB_CACHE_LEN + 24];
     struct lib_mix m;
     int n = p->at;
 
@@ -323,15 +451,9 @@ static enum ui_result mix_input(struct ui_screen *s, const struct ui_input *in)
         return UI_HANDLED;
 
     case UI_KEY_SELECT:
-        if (in->long_press && !in->release && n - p->own < p->n
-            && p->gen == lib_generation())
+        if (in->long_press && !in->release && p->gen == lib_generation())
         {
-            songs_own = n < p->own ? n + 1 : 0;
-            if (!songs_own)
-                songs_of = p->mix[n - p->own];
-            strlcpy(songs_title, mix_label(p, n, name, sizeof(name)),
-                    sizeof(songs_title));
-            ui_push(&ui_mixsongs_screen, NULL);
+            mix_menu(p, n);
             return UI_HANDLED;
         }
         if (!in->release || in->long_press)

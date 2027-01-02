@@ -113,6 +113,8 @@ struct sdk_ctx {
     struct sdk_chord chord;
     bool     sel_down;                  /* a SELECT press was delivered */
     bool     cancel_sel;
+    bool     keys;                      /* SDK_LONGMENU_KEYS */
+    uint8_t  keys_down;                 /* presses the game got, still down */
     bool     menu_long;                 /* the long MENU fired */
     bool     long_pause;                /* SDK_LONGMENU_PAUSE: a long MENU
                                            is the game's pause */

@@ -98,6 +98,10 @@
 #include "ipodui/npmark.h"
 #include "ipodui/paint.h"
 #include "ipodui/rowglyphs.h"
+#include "ipodui/copyline.h"
+#include "stor_pwr.h"
+#include "tagcache.h"
+#include "settings.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/holdmenu.h"
 #ifdef HAVE_BCMFW_VIDEO
@@ -135,6 +139,91 @@ struct browse {
 /* P11 screen arena bound (screen_stack.h): the state moves into the
  * arena */
 _Static_assert(sizeof(struct browse) <= UI_ARENA_B_BROWSE, "browse: arena bound");
+
+/* -- headings and the album's foot ------------------------------------------ */
+
+/* Rows of a song list that are no song: a heading over each disc of an album
+ * of several, or over each album of an artist's songs (SELECT plays from
+ * there), and under an album its year, songs and length, and its copyright.
+ * Made for one list at a time, the one on top; another is made again. */
+#define HEADS_MAX   64
+enum { ROW_LIB, ROW_ALL, ROW_HEAD, ROW_INFO, ROW_COPY };
+
+static struct {
+    const struct browse *of;
+    short at[HEADS_MAX];        /* the library row each one is over */
+    short n;
+    bool discs;
+    uint32_t secs;
+} heads;
+
+/* The album whose copyright was looked for last, kept while a page of its
+ * own is over it */
+static struct {
+    int album, gen;             /* gen 0: none */
+    char line[120];
+} copyr;
+
+static bool copyr_of(const struct browse *b)
+{
+    return copyr.gen && copyr.gen == lib_generation() + 1
+           && copyr.album == b->f.album;
+}
+
+static const int32_t *row_seeks(const struct browse *b, int i)
+{
+    int id = lib_id(b->view, i);
+
+    return id >= 0 ? tagcache_ui_seeks(id, NULL) : NULL;
+}
+
+static bool is_album(const struct browse *b)
+{
+    return b->cat == LIB_SONGS && b->f.album != LIB_ANY;
+}
+
+static void heads_make(const struct browse *b)
+{
+    int i, n = b->view > 0 ? lib_count(b->view) : 0;
+    int32_t last = -1;
+
+    memset(&heads, 0, sizeof(heads));
+    heads.of = b;
+    heads.discs = is_album(b);
+    if (b->cat != LIB_SONGS || (!heads.discs && b->f.artist == LIB_ANY))
+        return;
+    for (i = 0; i < n; i++)
+    {
+        const int32_t *s = row_seeks(b, i);
+        int32_t is = !s ? last : heads.discs ? MAX(s[tag_discnumber], 1)
+                                             : s[tag_album];
+
+        if (s)
+            heads.secs += s[tag_length] / 1000;
+        if (is == last)
+            continue;
+        last = is;
+        if (heads.n == HEADS_MAX)
+        {
+            heads.n = 0;                /* too many: none */
+            break;
+        }
+        heads.at[heads.n++] = i;
+    }
+    if (heads.n == 1)
+        heads.n = 0;
+}
+
+static void heads_for(const struct browse *b)
+{
+    if (heads.of != b)
+        heads_make(b);
+}
+
+static int foot_rows(const struct browse *b, int n)
+{
+    return is_album(b) && n > 0 ? 1 + (copyr_of(b) && copyr.line[0]) : 0;
+}
 
 static const short all_lang[] = { -1, LANG_IPODUI_ALL_SONGS,
                                    LANG_IPODUI_ALL_ALBUMS, LANG_ALL };
@@ -217,13 +306,88 @@ static int lib_rows(const struct browse *b)
     return b->view > 0 ? lib_count(b->view) : 0;
 }
 
-/* row -> library index, -1 for the "All ..." row (and the empty list's
- * one row) */
+/* What a row is; *idx: its library row (ROW_LIB), or the one a heading is
+ * over, else -1 */
+static int row_kind(const struct browse *b, int row, int *idx)
+{
+    int k, n = lib_rows(b), i = row - extra_rows(b, n);
+
+    *idx = -1;
+    if (i < 0 || empty_state(b))
+        return ROW_ALL;
+    heads_for(b);
+    for (k = 0; k < heads.n && heads.at[k] + k <= i; k++)
+        if (heads.at[k] + k == i)
+        {
+            *idx = heads.at[k];
+            return ROW_HEAD;
+        }
+    i -= k;
+    if (i >= n && n > 0)
+        return i == n ? ROW_INFO : ROW_COPY;
+    *idx = i;
+    return ROW_LIB;
+}
+
+/* row -> library index, -1 for a row that is none of the library's */
 static int lib_idx(const struct browse *b, int row)
 {
-    if (empty_state(b))
-        return -1;
-    return row - extra_rows(b, lib_rows(b));
+    int i;
+
+    return row_kind(b, row, &i) == ROW_LIB ? i : -1;
+}
+
+/* library index -> row */
+static int row_of(const struct browse *b, int i)
+{
+    int k;
+
+    heads_for(b);
+    for (k = 0; k < heads.n && heads.at[k] <= i; k++)
+        ;
+    return i + k + extra_rows(b, lib_rows(b));
+}
+
+/* A heading, an album's year and its copyright: quieter than the songs */
+static bool browse_off(int row, void *data)
+{
+    int i;
+
+    return row_kind(data, row, &i) > ROW_ALL;
+}
+
+static const char *head_label(const struct browse *b, int kind, int i,
+                              char *buf, size_t len)
+{
+    const int32_t *s = row_seeks(b, kind == ROW_HEAD ? i : 0);
+    char t[64];
+
+    if (kind == ROW_COPY)
+        return copyr.line;
+    if (kind == ROW_INFO)
+    {
+        ui_songs_label(lib_rows(b), heads.secs, t, sizeof(t));
+        if (s && s[tag_year] > 0)
+            snprintf(buf, len, "%ld \xc2\xb7 %s", (long)s[tag_year], t);
+        else
+            strlcpy(buf, t, len);
+        return buf;
+    }
+    if (heads.discs)
+        snprintf(buf, len, str(LANG_IPODUI_DISC_N),
+                 s ? MAX((int)s[tag_discnumber], 1) : 1);
+    else
+    {
+        const char *a = s ? tagcache_ui_str(tag_album, s[tag_album]) : NULL;
+
+        if (!a || !*a || !strcmp(a, UNTAGGED))
+            a = (const char *)str(LANG_IPODUI_UNKNOWN_ALBUM);
+        if (s && s[tag_year] > 0)
+            snprintf(buf, len, "%ld \xc2\xb7 %s", (long)s[tag_year], a);
+        else
+            strlcpy(buf, a, len);
+    }
+    return buf;
 }
 
 /* the rows the list shows */
@@ -231,7 +395,9 @@ static int total_rows(const struct browse *b)
 {
     if (empty_state(b))
         return 1;
-    return lib_rows(b) + extra_rows(b, lib_rows(b));
+    heads_for(b);
+    return lib_rows(b) + extra_rows(b, lib_rows(b)) + heads.n
+           + foot_rows(b, lib_rows(b));
 }
 
 /* -- list callbacks -------------------------------------------------------- */
@@ -239,8 +405,10 @@ static int total_rows(const struct browse *b)
 static const char *browse_label(int row, void *data, char *buf, size_t len)
 {
     struct browse *b = data;
-    int i = lib_idx(b, row);
+    int i, kind = row_kind(b, row, &i);
 
+    if (kind > ROW_ALL)
+        return head_label(b, kind, i, buf, len);
 #ifdef HAVE_BCMFW_VIDEO
     if (empty_state(b) && (b->cat == LIB_MUSICVIDEOS || is_mvartists(b)))
         return str(LANG_IPODUI_NO_MUSIC_VIDEOS);
@@ -265,8 +433,10 @@ static const char *browse_label(int row, void *data, char *buf, size_t len)
 static bool browse_chevron(int row, void *data)
 {
     struct browse *b = data;
-    int i = lib_idx(b, row);
+    int i;
 
+    if (row_kind(b, row, &i) > ROW_ALL)
+        return false;
     /* a book opens its page (Phase 6, owner Rev 2); one that can't play
      * opens nothing (#286) */
     if (empty_state(b))
@@ -417,6 +587,42 @@ static const char *time_left(const struct browse *b, int i, const char *s,
     snprintf(buf + n, len - n, str(LANG_IPODUI_MIN_LEFT), m);
     return buf;
 }
+
+static const char *minutes_label(int m, char *buf, size_t len)
+{
+    if (m < 60)
+        snprintf(buf, len, str(LANG_IPODUI_MINUTES), m);
+    else
+        snprintf(buf, len, str(LANG_IPODUI_HOURS_MIN), m / 60, m % 60);
+    return buf;
+}
+
+/* The author, and behind it what is left of the book (m minutes; < 0: not
+ * begun). A long name is cut for it. */
+static const char *add_left(const char *s, int m, char *buf, size_t len)
+{
+    char t[40];
+    size_t n;
+
+    if (m < 0)
+        return s;
+    if (m < 60)
+        snprintf(t, sizeof(t), str(LANG_IPODUI_MIN_LEFT), m);
+    else
+        snprintf(t, sizeof(t), str(LANG_IPODUI_HOURS_LEFT), m / 60, m % 60);
+    if (!s)
+    {
+        strlcpy(buf, t, len);
+        return buf;
+    }
+    if (s != buf)
+        strlcpy(buf, s, len);
+    n = MIN(strlen(buf), len - MIN(len, strlen(t) + 5));
+    while (n > 0 && (buf[n] & 0xc0) == 0x80)
+        n--;
+    snprintf(buf + n, len - n, " \xc2\xb7 %s", t);
+    return buf;
+}
 #else
 #define time_left(b, i, s, buf, len) (s)
 #endif
@@ -431,6 +637,8 @@ static const char *browse_sublabel(int row, void *data, char *buf,
     int i = lib_idx(b, row);
     const char *s;
 
+    if (i < 0 && row >= extra_rows(b, lib_rows(b)))
+        return NULL;                    /* a heading */
     if (i < 0)
         return b->all == UI_ALL_SONGS
                ? count_label(b->all_count, false, buf, len) : NULL;
@@ -439,12 +647,64 @@ static const char *browse_sublabel(int row, void *data, char *buf,
         return time_left(b, i, s, buf, len);  /* the duration (V3) or show */
     if (is_seasons(b))
         return count_label(lib_child_count(b->view, i), true, buf, len);
+#ifdef HAVE_BCMFW_VIDEO
+    if (s && !s[0])
+        s = str(LANG_IPODUI_UNKNOWN_ARTIST);
+    if (b->cat == LIB_AUDIOBOOKS && b->f.album == LIB_ANY)
+        return add_left(s, lib_minutes_left(b->view, i), buf, len);
+    if (b->cat == LIB_PODCASTS && b->f.album != LIB_ANY)
+    {
+        int m = lib_minutes_left(b->view, i);
+
+        if (m >= 0)
+            return add_left(NULL, m, buf, len);
+        m = lib_minutes(b->view, i);
+        if (m < 0)
+            return b->title;
+        return minutes_label(m, buf, len);
+    }
+    if (s)
+        return s;
+    s = count_label(lib_child_count(b->view, i),
+                    b->cat == LIB_PODCASTS || is_tvshows(b), buf, len);
+    if (s && (i = lib_unplayed_count(b->view, i)) > 0)
+    {
+        if (s != buf)
+            strlcpy(buf, s, len);
+        snprintf(buf + strlen(buf), len - strlen(buf), " \xc2\xb7 ");
+        snprintf(buf + strlen(buf), len - strlen(buf),
+                 str(LANG_IPODUI_N_NEW), i);
+        return buf;
+    }
+    return s;
+#else
     if (s)
         return s[0] ? s : (const char *)str(LANG_IPODUI_UNKNOWN_ARTIST);
     if (b->cat == LIB_PODCASTS && b->f.album != LIB_ANY)
         return b->title;
     return count_label(lib_child_count(b->view, i),
                        b->cat == LIB_PODCASTS || is_tvshows(b), buf, len);
+#endif
+}
+
+/* Artists, genres and composers, with a cover each */
+static bool is_people(const struct browse *b)
+{
+    return global_settings.ipodui_artist_covers
+           && (b->cat == LIB_ARTISTS || b->cat == LIB_GENRES
+               || b->cat == LIB_COMPOSERS);
+}
+
+/* The cover of row i of the view; an artist's is that of the song the row
+ * stands for. RAM only. */
+static uint64_t row_art_key(const struct browse *b, int i)
+{
+    int id;
+
+    if (!is_people(b))
+        return lib_art_key(b->view, i);
+    id = lib_id(b->view, i);
+    return id >= 0 ? lib_track_art_key(id) : 0;
 }
 
 static bool browse_thumb(int row, void *data, int size, bool fetch)
@@ -454,7 +714,7 @@ static bool browse_thumb(int row, void *data, int size, bool fetch)
     enum ui_rowart_glyph g = b->cat == LIB_PODCASTS ? UI_GLYPH_PODCAST
                            : b->cat == LIB_AUDIOBOOKS ? UI_GLYPH_BOOK
                            : UI_GLYPH_NOTE;
-    uint64_t key = i >= 0 ? lib_art_key(b->view, i) : 0;
+    uint64_t key = i >= 0 ? row_art_key(b, i) : 0;
 
 #ifdef HAVE_BCMFW_VIDEO
     /* no poster (or none built yet): the film tile, pre-rendered once */
@@ -511,7 +771,7 @@ static void set_style(struct browse *b)
     st.rows = t->list_rows;
     st.text_x = t->text_pad_x;
     b->art = b->cat == LIB_ALBUMS || b->cat == LIB_COMPILATIONS || shows
-             || books || vart;
+             || books || vart || is_people(b);
     b->dot = shows || episodes || vart;
     if (b->art)
     {
@@ -612,6 +872,8 @@ static int browse_enter(struct ui_screen *s, const void *arg)
     b->list.has_chevron = browse_chevron;
     b->list.overlay = browse_overlay;
     b->list.unplayable = browse_unplayable;
+    b->list.is_off = browse_off;
+    heads.of = NULL;
     b->empty = empty_state(b);
     set_style(b);
     set_mark(b);
@@ -627,6 +889,8 @@ static void browse_leave(struct ui_screen *s)
 {
     struct browse *b = state(s);
 
+    if (heads.of == b)
+        heads.of = NULL;
     if (b->view > 0)
         lib_close(b->view);
     ui_screen_free(s);
@@ -663,7 +927,7 @@ static void reopen(struct ui_screen *s)
 {
     struct browse *b = state(s);
     struct lib_filter f = b->f;
-    int cat = b->cat, view, sel, extra, i;
+    int cat = b->cat, view, sel, i;
     int sel_id = b->sel_id;
     int above = b->list.selected - b->list.top;
 
@@ -672,16 +936,20 @@ static void reopen(struct ui_screen *s)
     b->pin_gen = lib_pin_generation();  /* #67: before the pin pass */
     view = lib_open(cat, &f);
     b->view = view;
+    heads.of = NULL;
+    /* a show is known by one of its episodes, which may have been deleted:
+     * from here on by one that is there */
+    if (cat == LIB_PODCASTS && f.album != LIB_ANY && lib_count(view) > 0)
+        b->f.album = lib_id(view, 0);
     b->ready = true;
     b->stale = false;
     b->generation = lib_generation();
     ui_qscroll_reset(&b->qs);
 
-    extra = extra_rows(b, lib_rows(b));
     sel = b->list.selected;
     i = lib_find(view, sel_id);
     if (i >= 0)
-        sel = i + extra;
+        sel = row_of(b, i);
     b->list.selected = sel;
     b->list.top = sel - above;          /* clamped by set_count */
     if (b->empty != empty_state(b))     /* the "No ..." row came or went */
@@ -775,13 +1043,39 @@ static bool prefetch_art(struct browse *b)
             int row = side ? b->list.top - 1 - d : b->list.top + d;
             int i = row >= 0 && row < total ? lib_idx(b, row) : -1;
 
-            if (i >= 0 && !ui_rowart_prefetch(lib_art_key(b->view, i)))
+            if (i >= 0 && !ui_rowart_prefetch(row_art_key(b, i)))
                 b->pf_d = most;         /* not built yet: after a commit */
         }
         if (current_tick != t0 && b->pf_d < most)
             return true;
     }
     return false;
+}
+
+/* An open album's copyright, read once the wheel has rested, when the drive
+ * is up anyway: one row more at the list's end */
+static void poll_copyright(struct browse *b)
+{
+    char path[MAX_PATH];
+
+    if (!is_album(b) || b->view <= 0 || ui_anim_active()
+        || ui_list_gliding(&b->list) || lib_rows(b) == 0)
+        return;
+    if (!copyr_of(b) && storage_ready())
+    {
+        copyr.album = b->f.album;
+        copyr.gen = lib_generation() + 1;
+        if (!lib_path(b->view, 0, path, sizeof(path))
+            || !copyline_read(path, copyr.line, sizeof(copyr.line)))
+            copyr.line[0] = '\0';
+        UPDATE_TRACE("album copyright %s", copyr.line);
+    }
+    /* a row more, or one less when another album was open over this one */
+    if (b->list.count != total_rows(b))
+    {
+        ui_list_set_count(&b->list, total_rows(b));
+        ui_invalidate_band(b->list.vp.y, b->list.vp.height);
+    }
 }
 
 static int min_wait(int a, int b)
@@ -802,6 +1096,7 @@ static int browse_tick(struct ui_screen *s)
         reopen(s);
     else
         track_selection(b);
+    poll_copyright(b);
 
     wait = ui_list_tick(&b->list);  /* the art fill may yield: pinned */
     ui_npmark_sync(&b->list, &b->np, b->mark);  /* at rest; RAM only */
@@ -969,11 +1264,15 @@ static void open_hold(const struct browse *b, int i, bool to_sort)
     a.tc_idx = (a.ctx == UI_HOLD_SONG && id >= 0) ? id + 1 : 0;
     a.db_gen = ui_hold_db_gen();
     a.spoken = b->cat == LIB_AUDIOBOOKS || b->cat == LIB_PODCASTS;
-    a.sort = b->cat == LIB_ALBUMS ? UI_SORT_ALBUMS
+    a.sort = b->f.recent ? UI_SORT_NONE
+             : b->cat == LIB_ALBUMS ? UI_SORT_ALBUMS
              : !whole_list(b) ? UI_SORT_NONE
              : b->cat == LIB_SONGS ? UI_SORT_SONGS
              : b->cat == LIB_PODCASTS ? UI_SORT_SHOWS : UI_SORT_NONE;
     a.to_sort = to_sort;
+    a.book = b->cat == LIB_AUDIOBOOKS && b->f.album == LIB_ANY
+             && !lib_row_unplayable(b->view, i) && lib_art_key(b->view, i)
+             && !(b->np.book && b->np.book == lib_art_key(b->view, i));
     if (to_sort && a.sort == UI_SORT_NONE)
         return;
     ui_hold_push(&a);
@@ -1012,9 +1311,19 @@ static enum ui_result browse_input(struct ui_screen *s,
             if (b->list.count <= 0)
                 return UI_HANDLED;
             row = b->list.selected;
-            i = lib_idx(b, row);
-            if (empty_state(b))
-                return UI_HANDLED;      /* the "No ..." row does nothing */
+            n = row_kind(b, row, &i);
+            if (empty_state(b) || n > ROW_HEAD)
+                return UI_HANDLED;      /* a row that only tells does nothing */
+            if (n == ROW_HEAD)
+            {
+                if (in->release && !in->long_press
+                    && lib_play(b->view, i, false) == 0)
+                {
+                    ui_npmark_origin(browse_key(b));
+                    ui_show_wps();
+                }
+                return UI_HANDLED;
+            }
 
             if (in->long_press && !in->release)
             {

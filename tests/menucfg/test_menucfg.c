@@ -67,16 +67,16 @@ int main(void)
         UI_MU_COVERFLOW,
         UI_MU_PLAYLISTS, UI_MU_ARTISTS, UI_MU_ALBUMS, UI_MU_COMPILATIONS,
         UI_MU_SONGS, UI_MU_GENRES, UI_MU_COMPOSERS, UI_MU_AUDIOBOOKS,
-        UI_MU_SEARCH, UI_MU_MIXES, UI_MU_HISTORY };
+        UI_MU_SEARCH, UI_MU_MIXES, UI_MU_HISTORY, UI_MU_RECENT };
 
     /* offered rows: counts and canonical order (the brief's lists) */
     CHECK(mc_count(UI_MM_OFFERED) == N_MAIN, "main offered %d", mc_count(UI_MM_OFFERED));
-    CHECK(mc_count(UI_MU_OFFERED) == 12, "music offered %d", mc_count(UI_MU_OFFERED));
+    CHECK(mc_count(UI_MU_OFFERED) == 13, "music offered %d", mc_count(UI_MU_OFFERED));
     for (i = 0; i < N_MAIN; i++)
         CHECK(mc_nth_bit(UI_MM_OFFERED, i) == main_canon[i],
               "main row %d: bit %d != %d", i, mc_nth_bit(UI_MM_OFFERED, i),
               main_canon[i]);
-    for (i = 0; i < 12; i++)
+    for (i = 0; i < 13; i++)
         CHECK(mc_nth_bit(UI_MU_OFFERED, i) == music_canon[i],
               "music row %d", i);
     CHECK(mc_nth_bit(UI_MM_OFFERED, N_MAIN) == -1, "past the end");
@@ -101,7 +101,7 @@ int main(void)
           v[5] == UI_MM_SHUFFLE && v[6] == UI_MM_SHUFFLE_ALBUMS,
           "default main menu: %d rows", n);
     n = visible_list(UI_MU_DEFAULT, UI_MU_OFFERED, -1, v);
-    CHECK(n == 11, "default music menu: %d rows", n);
+    CHECK(n == 12, "default music menu: %d rows", n);
     for (i = 0; i < n; i++)
         CHECK(v[i] != UI_MU_COMPILATIONS, "compilations in the default");
 
@@ -114,7 +114,7 @@ int main(void)
     /* Compilations on sits between Albums and Songs */
     m = UI_MU_DEFAULT | (1u << UI_MU_COMPILATIONS);
     n = visible_list(m, UI_MU_OFFERED, -1, v);
-    CHECK(n == 12 && v[3] == UI_MU_ALBUMS && v[4] == UI_MU_COMPILATIONS &&
+    CHECK(n == 13 && v[3] == UI_MU_ALBUMS && v[4] == UI_MU_COMPILATIONS &&
           v[5] == UI_MU_SONGS, "compilations slot");
 
     /* Settings is pinned: shown even with its bit clear, and a toggle of
@@ -144,7 +144,7 @@ int main(void)
 
     /* the setting ranges hold every bit */
     CHECK(UI_MM_MASK == 0xfffffff, "main mask %x", UI_MM_MASK);
-    CHECK(UI_MU_MASK == 0x1fff, "music mask %x", UI_MU_MASK);
+    CHECK(UI_MU_MASK == 0x3fff, "music mask %x", UI_MU_MASK);
     CHECK((UI_MM_DEFAULT & ~UI_MM_MASK) == 0 && (UI_MU_DEFAULT & ~UI_MU_MASK) == 0,
           "defaults inside the ranges");
     CHECK((UI_MM_DEFAULT & ~UI_MM_OFFERED) == 0, "default main row not offered");

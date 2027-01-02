@@ -15,7 +15,7 @@ wheel +4 300
 wait 300
 key SELECT          # Settings
 wait 800
-wheel +19 100       # USB Mode
+wheel +20 100       # USB Mode
 wait 500
 shot a_row
 key SELECT
@@ -34,7 +34,7 @@ wait 5000
 ab_mark u1
 key SELECT          # Settings
 wait 800
-wheel +19 100
+wheel +20 100
 wait 500
 key SELECT
 wait 800

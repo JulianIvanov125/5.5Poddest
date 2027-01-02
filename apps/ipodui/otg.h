@@ -87,6 +87,7 @@ int  otg_file_remove(const char *name, int pos, int n);
                                          /* song 'pos' out of /Playlists/name,
                                             which has n as otg_open_file()
                                             counts them (else it changed) */
+int  otg_file_new(const char *name);     /* an empty one; 1: it is taken */
 int  otg_file_rename(const char *from, const char *to);
                                          /* and its picture; 1: 'to' is taken */
 int  otg_file_delete(const char *name);  /* and its picture */

@@ -52,6 +52,8 @@
 #include "font.h"
 #include "logf.h"
 #include "settings.h"
+#include "powermgmt.h"
+#include "ipodui/sleepend.h"
 #include "ipodui/fe_be.h"   /* P19 S1: settings saves cross */
 #include "lang.h"
 #include "audio.h"
@@ -61,6 +63,7 @@
 #include "timefuncs.h"
 #include "ipodui/theme.h"
 #include "ipodui/night.h"
+#include "ipodui/afteralbum.h"
 #include "ipodui/paint.h"
 #include "ipodui/list.h"
 #include "ipodui/rowart.h"
@@ -84,6 +87,9 @@
 #include "ipodui/anim.h"
 #include "ipodui/screen_stack.h"
 #include "audiophile.h"            /* #270: Settings > Audiophile */
+#ifdef HAVE_BCMFW_VIDEO
+#include "ipodui/screens/video.h"
+#endif
 
 /* -- tiles ------------------------------------------------------------------ */
 
@@ -137,17 +143,44 @@ static void act_shuffle(void)
     changed();
 }
 
+/* a list of music, playing or paused: not a book, a podcast or a video */
+static bool music_plays(void)
+{
+    struct mp3entry *id3 = audio_status() ? audio_current_track() : NULL;
+
+    return id3 && !id3->is_audiobook && !id3->is_podcast
+           && !ab_book_playing();
+}
+
 static void act_repeat(void)
 {
-    /* stock order: Off -> One -> All -> Off; an album repeated from Now
-     * Playing goes on to Off as well */
+    /* stock order: Off -> One -> All -> Off, with the album of the playing
+     * song after All */
     switch (np_pb_repeat_shelf())
     {
         case NP_REPEAT_OFF: np_pb_set_repeat(NP_REPEAT_ONE); break;
         case NP_REPEAT_ONE: np_pb_set_repeat(NP_REPEAT_ALL); break;
+        case NP_REPEAT_ALL: np_pb_set_repeat(music_plays() ? NP_REPEAT_ALBUM
+                                                           : NP_REPEAT_OFF);
+                            break;
         default:            np_pb_set_repeat(NP_REPEAT_OFF); break;
     }
     changed();
+}
+
+/* Shuffle as it is heard: the setting, or with that Off the mode of a list
+ * that was started shuffled */
+static int shuffle_now_value(void)
+{
+    return shuffle_value() == LIB_LISTS_OFF && music_plays()
+           ? (int)np_pb_shuffle() : shuffle_value();
+}
+
+/* The Quick Menu's and the Control Center's Shuffle goes on from there */
+static void act_shuffle_now(void)
+{
+    global_settings.ipodui_shuffle_lists = shuffle_now_value();
+    act_shuffle();
 }
 
 static bool sound_check_on(void)
@@ -199,11 +232,18 @@ static void act_sort(void)
     changed();
 }
 
+static const short shuffle_ids[] = { LANG_OFF, LANG_IPODUI_SONGS,
+                                     LANG_IPODUI_ALBUMS,
+                                     LANG_IPODUI_SHUF_EXCEPT };
+
 static int shuffle_lang(void)
 {
-    static const int ids[] = { LANG_OFF, LANG_IPODUI_SONGS,
-                               LANG_IPODUI_ALBUMS, LANG_IPODUI_SHUF_EXCEPT };
-    return ids[shuffle_value()];
+    return shuffle_ids[shuffle_value()];
+}
+
+static int shuffle_now_lang(void)
+{
+    return shuffle_ids[shuffle_now_value()];
 }
 
 /* Off: two parallel arrows; Songs or Albums: crossed (owner photo
@@ -481,6 +521,22 @@ static void set_night_vol(int i)
     ui_night_volume();
 }
 
+/* The Warm Tint by night and by day; night_vol_label() names them */
+static int night_tint(void) { return global_settings.ipodui_night_tint / 10; }
+static int day_tint(void) { return global_settings.ipodui_tint / 10; }
+
+static void set_night_tint(int i)
+{
+    global_settings.ipodui_night_tint = i * 10;
+    ui_night_tint();
+}
+
+static void set_day_tint(int i)
+{
+    global_settings.ipodui_tint = i * 10;
+    ui_night_tint();
+}
+
 static void act_half(void)
 {
     global_settings.ipodui_half_stars = !global_settings.ipodui_half_stars;
@@ -491,6 +547,43 @@ static void act_batt_pct(void)
 {
     global_settings.ipodui_batt_pct = !global_settings.ipodui_batt_pct;
     ui_invalidate(UI_DIRTY_HEADER);
+    changed();
+}
+
+static const unsigned char slide_secs[] = { 2, 4, 6, 10, 20, 30 };
+
+static int slide_value(void)
+{
+    int i;
+
+    for (i = 0; i < (int)ARRAYLEN(slide_secs) - 1
+                && slide_secs[i] < global_settings.ipodui_slide_secs; i++)
+        ;
+    return i;
+}
+
+static void slide_set(int i)
+{
+    global_settings.ipodui_slide_secs = slide_secs[i];
+}
+
+static const char *slide_label(int i, char *buf, size_t len)
+{
+    snprintf(buf, len, str(LANG_IPODUI_SECONDS), slide_secs[i]);
+    return buf;
+}
+
+static void act_slide_random(void)
+{
+    global_settings.ipodui_slide_random =
+        !global_settings.ipodui_slide_random;
+    changed();
+}
+
+static void act_artists(void)
+{
+    global_settings.ipodui_artist_covers =
+        !global_settings.ipodui_artist_covers;
     changed();
 }
 
@@ -545,6 +638,88 @@ static const short usb_lang[UI_USB_MODES] = {
     LANG_IPODUI_USB_AS_DISK, LANG_IPODUI_USB_AS_DAC,
     LANG_IPODUI_USB_MODE_CHARGE };
 
+static const short after_lang[UI_AFTER_N] = {
+    LANG_IPODUI_AFTER_STOP, LANG_IPODUI_AFTER_RANDOM,
+    LANG_IPODUI_AFTER_LAST };
+
+static int after_value(void) { return global_settings.ipodui_after_album; }
+
+static void after_set(int i)
+{
+    global_settings.ipodui_after_album = i;
+}
+
+/* Sleep Timer, as in Extras > Alarms (alarms.c, a module) */
+static const unsigned char sl_min[] = { 0, 15, 30, 60, 90, 120 };
+#define SL_N ((int)ARRAYLEN(sl_min) + 1)        /* the end of a song */
+
+static int sl_value(void)
+{
+    int left = (get_sleep_timer() + 59) / 60, i;
+
+    if (ui_sleepend_armed())
+        return SL_N - 1;
+    if (!get_sleep_timer_active())
+        return 0;
+    for (i = 1; i < SL_N - 2 && sl_min[i] < left; i++)
+        ;
+    return i;
+}
+
+static void sl_set(int i)
+{
+    if (i == SL_N - 1)
+        ui_sleepend_arm();              /* nothing plays: stays off */
+    else
+    {
+        ui_sleepend_cancel();
+        set_sleeptimer_duration(sl_min[i]);
+    }
+    UPDATE_TRACE("settings sleep=%d", i);
+}
+
+static const char *sl_label(int i, char *buf, size_t len)
+{
+    if (i == 0)
+        return str(LANG_OFF);
+    if (i == SL_N - 1)
+        return str(ui_sleepend_lang());
+    snprintf(buf, len, str(LANG_IPODUI_MINUTES), sl_min[i]);
+    return buf;
+}
+
+static const char *after_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(after_lang[i]);
+}
+
+/* The light while Hold is on: none, or as at any other time */
+static bool hold_light(void)
+{
+    return global_settings.backlight_on_button_hold != 1;
+}
+
+static void act_hold_light(void)
+{
+    global_settings.backlight_on_button_hold = hold_light();
+    backlight_set_on_button_hold(global_settings.backlight_on_button_hold);
+    changed();
+}
+
+static bool charge_light(void)
+{
+    return global_settings.backlight_timeout_plugged == 0;
+}
+
+static void act_charge_light(void)
+{
+    global_settings.backlight_timeout_plugged
+        = charge_light() ? MAX(global_settings.backlight_timeout, 5) : 0;
+    backlight_set_timeout_plugged(global_settings.backlight_timeout_plugged);
+    changed();
+}
+
 static int usb_value(void) { return global_settings.ipodui_usb_mode; }
 
 static void usb_set(int i)
@@ -575,7 +750,8 @@ static void act_cover(void)
 static const short accent_lang[UI_ACCENT_N] = {
     LANG_IPODUI_BLUE, LANG_IPODUI_GRAPHITE, LANG_IPODUI_RED,
     LANG_IPODUI_ORANGE, LANG_IPODUI_GREEN, LANG_IPODUI_PURPLE,
-    LANG_IPODUI_PINK };
+    LANG_IPODUI_PINK, LANG_IPODUI_YELLOW, LANG_IPODUI_LIME, LANG_IPODUI_TEAL,
+    LANG_IPODUI_INDIGO, LANG_IPODUI_BROWN, LANG_IPODUI_SKY };
 
 static int accent_value(void)
 {
@@ -745,11 +921,6 @@ static void sp_set(int i)
     ab_speed_changed();                 /* at once to a playing song */
 }
 
-static void act_np_speed(void)
-{
-    global_settings.ipodui_np_speed = !global_settings.ipodui_np_speed;
-    changed();
-}
 #endif
 
 /* Backlight (stock values; no 15 s): seconds, -1 = Off, 0 = Always On */
@@ -848,8 +1019,13 @@ CAPTION(sc, sc_label(sc_value(), buf, len))
 CAPTION(speed, sp_label(sp_index(), buf, len))
 #endif
 CAPTION(legal, str(LANG_IPODUI_CAP_LEGAL))
+CAPTION(tips, str(LANG_IPODUI_CAP_TIPS))
 CAPTION(restart, str(LANG_IPODUI_CAP_RESTART))
 CAPTION(reset, str(LANG_IPODUI_CAP_RESET))
+CAPTION(artists, str(LANG_IPODUI_CAP_ARTIST_COVERS))
+CAPTION(slide, str(LANG_IPODUI_CAP_SLIDE))
+CAPTION(turnoff, str(LANG_IPODUI_CAP_TURN_OFF))
+CAPTION(sleep, str(LANG_IPODUI_CAP_SLEEP))
 
 static const char *cap_backlight(char *buf, size_t len)
 {
@@ -888,6 +1064,12 @@ static const char *cap_notes(char *buf, size_t len)
     return str(LANG_IPODUI_CAP_NOTES);
 }
 
+static const char *cap_after(char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(LANG_IPODUI_CAP_AFTER_ALBUM);
+}
+
 static const char *cap_usb(char *buf, size_t len)
 {
     (void)buf; (void)len;
@@ -906,8 +1088,15 @@ static const char *cap_night(char *buf, size_t len)
     return str(LANG_IPODUI_CAP_NIGHT);
 }
 
+static const char *cap_tint(char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(LANG_IPODUI_CAP_TINT);
+}
+
 static const struct set_tile
     t_format   = { LANG_IPODUI_FORMAT, PANELART_SPEAKER, cap_format },
+    t_tint     = { LANG_IPODUI_TINT, PANELART_SUN, cap_tint },
     t_night    = { LANG_IPODUI_NIGHT, PANELART_SUN, cap_night },
     t_shuffle  = { LANG_SHUFFLE, ART_SHUFFLE, cap_shuffle },
     t_repeat   = { LANG_REPEAT, PANELART_REPEAT, cap_repeat },
@@ -943,6 +1132,12 @@ static const struct set_tile
     t_wheel    = { LANG_IPODUI_WHEEL, PANELART_CLICKER, cap_format },
     t_wake     = { LANG_IPODUI_WAKE, PANELART_SUN, cap_wake },
     t_notes    = { LANG_IPODUI_NOTES, PANELART_BOOK, cap_notes },
+    t_after    = { LANG_IPODUI_AFTER_ALBUM, PANELART_MENU, cap_after },
+    t_light    = { LANG_IPODUI_HOLD_LIGHT, PANELART_SUN, cap_format },
+    t_artists  = { LANG_IPODUI_ARTIST_COVERS, PANELART_CONTACTS, cap_artists },
+    t_slide    = { LANG_IPODUI_SLIDE_TIME, PANELART_SUN, cap_slide },
+    t_sleep    = { LANG_IPODUI_X_SLEEP_TIMER, PANELART_TIMER, cap_sleep },
+    t_turnoff  = { LANG_IPODUI_TURN_OFF, PANELART_RESET, cap_turnoff },
     t_usb      = { LANG_IPODUI_USB_MODE, PANELART_MENU, cap_usb },
     t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
     t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
@@ -951,6 +1146,7 @@ static const struct set_tile
     t_speed    = { LANG_IPODUI_SONG_SPEED, PANELART_TIMER, cap_speed },
 #endif
     t_language = { LANG_LANGUAGE, UI_TILE_WORDS, NULL },
+    t_tips     = { LANG_IPODUI_TIPS, PANELART_CLICKER, cap_tips },
     t_legal    = { LANG_IPODUI_LEGAL, UI_TILE_LOGO, cap_legal },
     t_restart  = { LANG_IPODUI_NEWSW_RESTART, PANELART_RESET, cap_restart },
     t_reset    = { LANG_IPODUI_RESET_SETTINGS, PANELART_RESET, cap_reset };
@@ -983,6 +1179,14 @@ static const struct set_choice c_wheel = {
 static const struct set_choice c_wake = {
     LANG_IPODUI_WAKE, &t_wake, UI_WAKE_KINDS, wake_value, wake_set,
     wake_label };
+static const struct set_choice c_after = {
+    LANG_IPODUI_AFTER_ALBUM, &t_after, UI_AFTER_N, after_value, after_set,
+    after_label };
+static const struct set_choice c_slide = {
+    LANG_IPODUI_SLIDE_TIME, &t_slide, ARRAYLEN(slide_secs), slide_value,
+    slide_set, slide_label };
+static const struct set_choice c_sleep = {
+    LANG_IPODUI_X_SLEEP_TIMER, &t_sleep, SL_N, sl_value, sl_set, sl_label };
 static const struct set_choice c_usb = {
     LANG_IPODUI_USB_MODE, &t_usb, UI_USB_MODES, usb_value, usb_set,
     usb_label };
@@ -997,6 +1201,11 @@ static const struct set_choice c_tape = {
 static const struct set_choice c_night_vol = {
     LANG_IPODUI_NIGHT_VOL, &t_night, 11, night_vol, set_night_vol,
     night_vol_label };
+static const struct set_choice c_night_tint = {
+    LANG_IPODUI_TINT, &t_tint, 11, night_tint, set_night_tint,
+    night_vol_label };
+static const struct set_choice c_tint = {
+    LANG_IPODUI_TINT, &t_tint, 11, day_tint, set_day_tint, night_vol_label };
 static const struct set_choice c_sc = {
     LANG_IPODUI_SOUND_CHECK, &t_sc, ARRAYLEN(sc_types), sc_value, sc_set,
     sc_label };
@@ -1329,9 +1538,10 @@ static struct ui_menu_item night_items[] = {
     ROW(&choice_screen, &c_night_until, NULL, t_night),
     VALUE(act_warm, t_night),
     ROW(&choice_screen, &c_night_vol, NULL, t_night),
+    ROW(&choice_screen, &c_night_tint, NULL, t_tint),
 };
 
-static char night_value[5][48];
+static char night_value[6][48];
 
 static struct ui_menu night_menu = {
     NULL, night_items, ARRAYLEN(night_items), true, false, night_refresh
@@ -1357,7 +1567,10 @@ static void night_refresh(void)
     snprintf(night_value[4], sizeof(night_value[4]), "%s%c%s",
              str(LANG_IPODUI_NIGHT_VOL), UI_VALUE_SEP,
              night_vol_label(night_vol(), h, sizeof(h)));
-    for (i = 0; i < 5; i++)
+    snprintf(night_value[5], sizeof(night_value[5]), "%s%c%s",
+             str(LANG_IPODUI_TINT), UI_VALUE_SEP,
+             night_vol_label(night_tint(), h, sizeof(h)));
+    for (i = 0; i < 6; i++)
         night_items[i].label = night_value[i];
 }
 
@@ -1374,9 +1587,15 @@ static struct ui_menu_item look_items[] = {
     VALUE(act_half, t_half),
     VALUE(act_batt_pct, t_batt),
     VALUE(act_notes, t_notes),
+    VALUE(act_hold_light, t_light),
+    VALUE(act_charge_light, t_light),
+    ROW(&choice_screen, &c_tint, NULL, t_tint),
+    VALUE(act_artists, t_artists),
+    ROW(&choice_screen, &c_slide, NULL, t_slide),
+    VALUE(act_slide_random, t_slide),
 };
 
-static char look_value[6][48];
+static char look_value[11][64];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1385,6 +1604,8 @@ static struct ui_menu look_menu = {
 /* menu.c calls it on enter and before every full draw */
 static void look_refresh(void)
 {
+    char h[8];
+
     look_menu.title = str(LANG_IPODUI_APPEARANCE);
     snprintf(look_value[0], sizeof(look_value[0]), "%s%c%s",
              str(LANG_IPODUI_THEME), UI_VALUE_SEP, str(theme_lang()));
@@ -1410,6 +1631,27 @@ static void look_refresh(void)
              str(LANG_IPODUI_NOTES), UI_VALUE_SEP,
              str(global_settings.ipodui_notes ? LANG_ON : LANG_OFF));
     look_items[7].label = look_value[5];
+    snprintf(look_value[6], sizeof(look_value[6]), "%s%c%s",
+             str(LANG_IPODUI_HOLD_LIGHT), UI_VALUE_SEP,
+             str(hold_light() ? LANG_ON : LANG_OFF));
+    look_items[8].label = look_value[6];
+    snprintf(look_value[7], sizeof(look_value[7]), "%s%c%s",
+             str(LANG_IPODUI_CHARGE_LIGHT), UI_VALUE_SEP,
+             str(charge_light() ? LANG_ON : LANG_OFF));
+    look_items[9].label = look_value[7];
+    snprintf(look_value[8], sizeof(look_value[8]), "%s%c%s",
+             str(LANG_IPODUI_TINT), UI_VALUE_SEP,
+             night_vol_label(day_tint(), h, sizeof(h)));
+    look_items[10].label = look_value[8];
+    snprintf(look_value[9], sizeof(look_value[9]), "%s%c%s",
+             str(LANG_IPODUI_ARTIST_COVERS), UI_VALUE_SEP,
+             str(global_settings.ipodui_artist_covers ? LANG_ON : LANG_OFF));
+    look_items[11].label = look_value[9];
+    look_items[12].label = str(LANG_IPODUI_SLIDE_TIME);
+    snprintf(look_value[10], sizeof(look_value[10]), "%s%c%s",
+             str(LANG_IPODUI_SLIDE_RANDOM), UI_VALUE_SEP,
+             str(global_settings.ipodui_slide_random ? LANG_ON : LANG_OFF));
+    look_items[13].label = look_value[10];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */
@@ -1422,16 +1664,12 @@ static struct ui_menu_item fx_items[] = {
     ROW(&choice_screen, &c_sc, NULL, t_sc),
 #ifdef HAVE_PITCHCONTROL
     ROW(&choice_screen, &c_speed, NULL, t_speed),
-    VALUE(act_np_speed, t_speed),
 #endif
     ROW(&choice_screen, &c_wide, NULL, t_wide),
     ROW(&choice_screen, &c_tape, NULL, t_tape),
 };
 
 static char fx_value[48];
-#ifdef HAVE_PITCHCONTROL
-static char fx_speed[64];
-#endif
 
 static struct ui_menu fx_menu = {
     NULL, fx_items, ARRAYLEN(fx_items), true, false, fx_refresh
@@ -1447,10 +1685,6 @@ static void fx_refresh(void)
     fx_items[2].label = str(LANG_IPODUI_SOUND_CHECK);
 #ifdef HAVE_PITCHCONTROL
     fx_items[3].label = str(LANG_IPODUI_SONG_SPEED);
-    snprintf(fx_speed, sizeof(fx_speed), "%s%c%s", str(LANG_IPODUI_NP_SPEED),
-             UI_VALUE_SEP,
-             str(global_settings.ipodui_np_speed ? LANG_ON : LANG_OFF));
-    fx_items[4].label = fx_speed;
 #endif
     fx_items[ARRAYLEN(fx_items) - 2].label = str(LANG_IPODUI_WIDE);
     fx_items[ARRAYLEN(fx_items) - 1].label = str(LANG_IPODUI_TAPE);
@@ -1477,11 +1711,15 @@ static struct ui_menu_item items[] = {
     VALUE(act_sort, t_sort),
     ROW(&ui_menu_screen, &look_menu, NULL, t_look),
     ROW(&ui_menu_screen, &fx_menu, NULL, t_effects),
+    ROW(&choice_screen, &c_after, NULL, t_after),
     ROW(&choice_screen, &c_wheel, NULL, t_wheel),
     ROW(&choice_screen, &c_wake, NULL, t_wake),
     ROW(&choice_screen, &c_usb, NULL, t_usb),
+    ROW(&choice_screen, &c_sleep, NULL, t_sleep),
     ROW(&ui_language_screen, NULL, NULL, t_language),
+    VALUE(ui_tips_list, t_tips),
     ROW(&ui_legal_screen, NULL, NULL, t_legal),
+    ROW(&ui_turnoff_screen, NULL, NULL, t_turnoff),
     ROW(&ui_restart_screen, NULL, NULL, t_restart),
     ROW(&ui_reset_screen, NULL, NULL, t_reset),
 };
@@ -1497,8 +1735,10 @@ static const short item_lang[ARRAYLEN(items)] = {
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
     LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_IPODUI_EFFECTS,
-    LANG_IPODUI_WHEEL, LANG_IPODUI_WAKE, LANG_IPODUI_USB_MODE, LANG_LANGUAGE,
-    LANG_IPODUI_LEGAL,
+    LANG_IPODUI_AFTER_ALBUM, LANG_IPODUI_WHEEL, LANG_IPODUI_WAKE,
+    LANG_IPODUI_USB_MODE, LANG_IPODUI_X_SLEEP_TIMER, LANG_LANGUAGE,
+    LANG_IPODUI_TIPS, LANG_IPODUI_LEGAL,
+    LANG_IPODUI_TURN_OFF,
     LANG_IPODUI_NEWSW_RESTART,
     LANG_IPODUI_RESET_SETTINGS,
 };
@@ -1550,7 +1790,7 @@ static void quick_refresh(void);
 
 static struct ui_menu_item quick_items[] = {
     ROW(&ui_brightness_screen, NULL, NULL, t_bright),
-    VALUE(act_shuffle, t_shuffle),
+    VALUE(act_shuffle_now, t_shuffle),
     VALUE(act_repeat, t_repeat),
     VALUE(act_night, t_night),
     VALUE(act_theme, t_theme),
@@ -1579,12 +1819,13 @@ static struct ui_menu_item quick_items[] = {
     VALUE(act_half, t_half),
     VALUE(act_notes, t_notes),
     VALUE(act_warm, t_night),
+    ROW(&choice_screen, &c_sleep, NULL, t_sleep),
 };
-#define QUICK_MORE  10                  /* those */
+#define QUICK_MORE  11                  /* those */
 #define QUICK_LIST  ((int)ARRAYLEN(quick_items) - QUICK_MORE)
 _Static_assert(ARRAYLEN(quick_items) - QUICK_MORE <= 15,
                "a tile's row has 4 bits");
-_Static_assert(ARRAYLEN(quick_items) <= 25, "settings_list.c: the limit");
+_Static_assert(ARRAYLEN(quick_items) <= 26, "settings_list.c: the limit");
 _Static_assert(UI_QUICK_PAGE2_DEFAULT == 0x63140,
                "settings_list.c: ipodui control page");
 
@@ -1623,7 +1864,7 @@ static const struct {
     int (*value)(void);
 } quick_rows[ARRAYLEN(quick_items)] = {
     { LANG_IPODUI_BRIGHTNESS, NULL },
-    { LANG_SHUFFLE, shuffle_lang },
+    { LANG_SHUFFLE, shuffle_now_lang },
     { LANG_REPEAT, repeat_lang },
     { LANG_IPODUI_NIGHT, night_lang },
     { LANG_IPODUI_THEME, theme_lang },
@@ -1649,6 +1890,7 @@ static const struct {
     { LANG_IPODUI_HALF_STARS, half_lang },
     { LANG_IPODUI_NOTES, notes_lang },
     { LANG_IPODUI_NIGHT_WARM, warm_lang },
+    { LANG_IPODUI_X_SLEEP_TIMER, NULL },
 };
 
 static char quick_label[ARRAYLEN(quick_items) - QUICK_MORE][VALUE_LEN];
@@ -1697,7 +1939,9 @@ bool ui_quick_add(const struct ui_menu_item *it)
         if (it->target ? (it->target == quick_items[i].target
                           && it->arg == quick_items[i].arg)
                          || (it->arg == &night_menu && i == UI_QUICK_NIGHT)
-                       : it->action && it->action == quick_items[i].action)
+                       : it->action && (it->action == quick_items[i].action
+                          || (it->action == act_shuffle
+                              && i == UI_QUICK_SHUFFLE)))
             return ui_push(&ui_control_screen,
                            (void *)(intptr_t)(i + 1)) >= 0;
     return false;
@@ -1735,13 +1979,20 @@ void ui_quick_list(void)
 void ui_quick_open(const struct ui_screen *s)
 {
     static const char *const no[] = {
-        "video", "lock", "lockset", "vlimit", "alarm-ring", "sdk", "game",
+        "tips", "lock", "lockset", "vlimit", "alarm-ring", "sdk", "game",
         "sys-charging", "sys-update", "devloader", "reset", "legal",
         "moderr", "newsw", "restart", "brightness",
         "control",
     };
     unsigned i;
 
+#ifdef HAVE_BCMFW_VIDEO
+    if (!strcmp(s->ops->name, "video"))
+    {
+        ui_video_quick();
+        return;
+    }
+#endif
     for (i = 0; i < ARRAYLEN(no); i++)
         if (!strcmp(s->ops->name, no[i]))
             return;

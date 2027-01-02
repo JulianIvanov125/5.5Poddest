@@ -89,6 +89,13 @@ static const char *vlist_label(int idx, void *data, char *buf, size_t len)
     return vs->v->label(idx, buf, len);
 }
 
+static bool vlist_recount;
+
+void ui_vlist_changed(void)
+{
+    vlist_recount = true;
+}
+
 static int vlist_enter(struct ui_screen *s, const void *arg)
 {
     const struct ui_vlist *v = arg;
@@ -121,6 +128,9 @@ static void vlist_draw(struct ui_screen *s, unsigned dirty)
 
     if (dirty & UI_DIRTY_BODY)
     {
+        if (vlist_recount)
+            ui_list_set_count(&vs->list, vs->v->count());
+        vlist_recount = false;
         ui_list_draw(&vs->list, vs->list.vp.y, vs->list.vp.height);
         ui_panel_draw_now();
     }
@@ -226,6 +236,11 @@ static const struct {
     { "ukrainian",                      /* Українська */
       "\xd0\xa3\xd0\xba\xd1\x80\xd0\xb0\xd1\x97\xd0\xbd\xd1\x81"
       "\xd1\x8c\xd0\xba\xd0\xb0" },
+    { "russian",                        /* Русский */
+      "\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9" },
+    { "belarusian",                     /* Беларуская */
+      "\xd0\x91\xd0\xb5\xd0\xbb\xd0\xb0\xd1\x80\xd1\x83\xd1\x81"
+      "\xd0\xba\xd0\xb0\xd1\x8f" },
     { "japanese",   "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e" }, /* 日本語 (#266) */
 };
 

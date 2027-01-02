@@ -38,6 +38,12 @@
  *   a playlist                  Album Flow, Sort By, Cancel; one of
  *                               /Playlists also Rename and Delete Playlist,
  *                               its songs Remove from Playlist
+ *   a podcast's episode         ..., Delete Episode (one copied by hand:
+ *   a show                      Finder's are its own), Delete Played
+ *                               Episodes (epdelete.c)
+ *   an episode                  also Mark as Played or Unplayed, and From
+ *                               Beginning once begun
+ *   a page of Smart Mixes       Songs, Hide Mix, Restore Hidden Mixes
  *   Music (main menu)           Rebuild Cache, Build Artwork, Cancel
  * While music plays, a song or a group of them also has Play Next and
  * Play Last (not for Shuffle Songs, whose queue has no end), and Now
@@ -117,23 +123,40 @@ static const short item_lang[UI_HOLD_ITEMS] = {
     LANG_IPODUI_PLAY_LAST, LANG_IPODUI_UP_NEXT, LANG_IPODUI_COVER_FLOW,
     LANG_IPODUI_START_MIX, LANG_IPODUI_SPEED, LANG_IPODUI_ADD_TO_PL,
     LANG_IPODUI_REMOVE_FROM_PL, LANG_IPODUI_RENAME_PL, LANG_IPODUI_DELETE_PL,
+    LANG_IPODUI_DELETE_EP, LANG_IPODUI_DELETE_PLAYED,
+    LANG_IPODUI_MARK_PLAYED, LANG_IPODUI_MARK_UNPLAYED,
+    LANG_IPODUI_FROM_BEGINNING, LANG_IPODUI_SONGS, LANG_IPODUI_MIX_HIDE,
+    LANG_IPODUI_MIX_RESTORE, LANG_IPODUI_NEW_PLAYLIST,
+    LANG_IPODUI_NEW_FOLDER, LANG_IPODUI_MOVE_FOLDER,
+    LANG_IPODUI_RENAME_FOLDER, LANG_IPODUI_DELETE_FOLDER,
+    LANG_IPODUI_MARK_FINISHED, LANG_IPODUI_QUEUE_REMOVE,
+    LANG_IPODUI_QUEUE_CLEAR,
 };
 static const char *const item_name[UI_HOLD_ITEMS] = {
     "add", "remove", "album", "artist", "rebuild", "art", "cancel", "sort",
     "next", "last", "upnext", "flow", "mix", "speed",
     "playlist", "plremove", "plrename", "pldelete",
+    "epdelete", "epdelplayed", "epplayed", "epunplayed", "epstart",
+    "mixsongs", "mixhide", "mixrestore", "plnew", "folder", "plmove",
+    "frename", "fdelete", "finished", "qremove", "qclear",
 };
 /* the rows, top to bottom */
 static const unsigned char item_order[UI_HOLD_ITEMS] = {
+    UI_HOLD_SONGS, UI_HOLD_HIDE_MIX, UI_HOLD_RESTORE, UI_HOLD_START,
+    UI_HOLD_PLAYED, UI_HOLD_UNPLAYED, UI_HOLD_FINISHED,
     UI_HOLD_SPEED, UI_HOLD_UP_NEXT, UI_HOLD_NEXT, UI_HOLD_LAST,
+    UI_HOLD_QUEUE_REMOVE, UI_HOLD_QUEUE_CLEAR,
     UI_HOLD_ADD_OTG, UI_HOLD_ADD_PL, UI_HOLD_REMOVE_OTG,
     UI_HOLD_REMOVE_PL,
     UI_HOLD_BROWSE_ALBUM, UI_HOLD_BROWSE_ARTIST, UI_HOLD_MIX, UI_HOLD_REBUILD, UI_HOLD_BUILD_ART,
-    UI_HOLD_FLOW, UI_HOLD_SORT, UI_HOLD_RENAME_PL, UI_HOLD_DELETE_PL,
-    UI_HOLD_CANCEL,
+    UI_HOLD_FLOW, UI_HOLD_SORT, UI_HOLD_NEW_PL, UI_HOLD_NEW_FOLDER,
+    UI_HOLD_MOVE_FOLDER, UI_HOLD_RENAME_FOLDER, UI_HOLD_DELETE_FOLDER,
+    UI_HOLD_RENAME_PL, UI_HOLD_DELETE_PL,
+    UI_HOLD_DELETE_EP, UI_HOLD_DELETE_PLAYED, UI_HOLD_CANCEL,
 };
 static const char *const ctx_name[] = { "np", "song", "group", "otg",
-                                        "music", "playlist" };
+                                        "music", "playlist", "mix",
+                                        "queue" };
 
 static short art_wait_lang(enum artcache_build_wait wait)
 {
@@ -168,11 +191,11 @@ static short art_phase_lang(enum artcache_build_phase phase)
  * before the push (that screen outlives the menu). */
 static const char *hold_title;
 
-#define BIT(i) (1u << (i))
+#define BIT(i) (UINT64_C(1) << (i))
 
-unsigned ui_hold_items(const struct ui_hold_arg *a)
+uint64_t ui_hold_items(const struct ui_hold_arg *a)
 {
-    unsigned m = BIT(UI_HOLD_CANCEL);
+    uint64_t m = BIT(UI_HOLD_CANCEL);
 
     switch (a->ctx)
     {
@@ -184,7 +207,8 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
                  | (a->own_pl ? BIT(UI_HOLD_REMOVE_PL) : 0);
             break;
         case UI_HOLD_GROUP:
-            m |= BIT(UI_HOLD_ADD_OTG) | (a->sort ? BIT(UI_HOLD_SORT) : 0);
+            m |= BIT(UI_HOLD_ADD_OTG) | (a->sort ? BIT(UI_HOLD_SORT) : 0)
+                 | (a->book ? BIT(UI_HOLD_START) | BIT(UI_HOLD_FINISHED) : 0);
             break;
         case UI_HOLD_IN_OTG:
             m |= BIT(UI_HOLD_REMOVE_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
@@ -196,7 +220,26 @@ unsigned ui_hold_items(const struct ui_hold_arg *a)
         case UI_HOLD_PLAYLIST:
             m |= BIT(UI_HOLD_SORT) | (a->idx >= 0 ? BIT(UI_HOLD_FLOW) : 0)
                  | (a->own_pl ? BIT(UI_HOLD_RENAME_PL) | BIT(UI_HOLD_DELETE_PL)
-                              : 0);
+                              : 0)
+                 | BIT(UI_HOLD_NEW_PL) | BIT(UI_HOLD_NEW_FOLDER)
+                 | (a->otg_pos & UI_PLH_PLAYLIST ? BIT(UI_HOLD_MOVE_FOLDER)
+                                                 : 0)
+                 | (a->otg_pos & UI_PLH_FOLDER
+                    ? BIT(UI_HOLD_RENAME_FOLDER) | BIT(UI_HOLD_DELETE_FOLDER)
+                    : 0);
+            break;
+        case UI_HOLD_QUEUE:             /* the library's order is made
+                                           anew as it plays: not edited */
+            m |= ui_queue_has_end() ? BIT(UI_HOLD_QUEUE_REMOVE)
+                                      | BIT(UI_HOLD_QUEUE_CLEAR) : 0;
+            if (a->tc_idx > 0)
+                m |= BIT(UI_HOLD_ADD_OTG) | BIT(UI_HOLD_BROWSE_ALBUM)
+                     | BIT(UI_HOLD_BROWSE_ARTIST);
+            break;
+        case UI_HOLD_A_MIX:
+            m |= (a->otg_pos & UI_MIX_SONGS ? BIT(UI_HOLD_SONGS) : 0)
+                 | (a->otg_pos & UI_MIX_HIDE ? BIT(UI_HOLD_HIDE_MIX) : 0)
+                 | (a->otg_pos & UI_MIX_RESTORE ? BIT(UI_HOLD_RESTORE) : 0);
             break;
     }
     if (a->spoken || a->tc_idx <= 0)
@@ -261,7 +304,7 @@ static int *sort_by(int sort, const short **names, int *n)
 {
     static const short albums[LIB_ALBUM_ORDERS] = {
         LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
-        LANG_IPODUI_ORDER_YEAR };
+        LANG_IPODUI_ORDER_YEAR, LANG_IPODUI_SMART_NEWEST };
     static const short songs[LIB_SONG_ORDERS] = {
         LANG_IPODUI_ORDER_TITLE, LANG_IPODUI_ORDER_ARTIST,
         LANG_IPODUI_ORDER_ALBUM, LANG_IPODUI_ORDER_YEAR };
@@ -333,7 +376,7 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     struct viewport vp;
     const int32_t *seeks;
     int32_t flag = 0;
-    unsigned m;
+    uint64_t m;
     int i, n = 0;
 
     if (!h)
@@ -361,6 +404,20 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     if (a.own_pl && a.ctx == UI_HOLD_SONG && !seeks)
         m &= ~BIT(UI_HOLD_ADD_OTG);     /* not in the library: just Remove */
     h->podcast = (flag & TAGCACHE_UI_PODCAST) != 0;
+    if (a.ctx == UI_HOLD_SONG && seeks && h->podcast
+        && ui_ep_deletable(a.view, a.idx, false) > 0)
+        m |= BIT(UI_HOLD_DELETE_EP);
+    if (a.ctx == UI_HOLD_SONG && seeks && h->podcast)
+    {
+        int st = lib_episode_state(a.view, a.idx);
+
+        m |= (st == 0 || st == 1 ? BIT(UI_HOLD_PLAYED) : 0)
+             | (st == 1 || st == 2 ? BIT(UI_HOLD_UNPLAYED) : 0)
+             | (st == 1 || st == 3 ? BIT(UI_HOLD_START) : 0);
+    }
+    if (a.ctx == UI_HOLD_GROUP && a.sort == UI_SORT_SHOWS
+        && ui_ep_deletable(a.view, a.idx, true) > 0)
+        m |= BIT(UI_HOLD_DELETE_PLAYED);
 #ifdef HAVE_BCMFW_VIDEO
     /* a video never joins On-The-Go (the audio queue skips it) */
     if (seeks && (flag & TAGCACHE_UI_VIDEO))
@@ -377,7 +434,8 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     {
         if (a.ctx == UI_HOLD_NP)
             m |= BIT(UI_HOLD_UP_NEXT);
-        else if ((m & BIT(UI_HOLD_ADD_OTG)) && !a.spoken)
+        else if ((m & BIT(UI_HOLD_ADD_OTG)) && !a.spoken
+                 && a.ctx != UI_HOLD_QUEUE)
             m |= BIT(UI_HOLD_NEXT)
                  | (ui_queue_has_end() ? BIT(UI_HOLD_LAST) : 0);
     }
@@ -405,7 +463,7 @@ static int hold_enter(struct ui_screen *s, const void *arg)
     for (i = 0; a.to_sort && i < n; i++)
         if (h->item[i] == UI_HOLD_SORT)
             h->list.selected = i;
-    UPDATE_TRACE("hold open ctx=%s items=%u", ctx_name[a.ctx], m);
+    UPDATE_TRACE("hold open ctx=%s items=%u", ctx_name[a.ctx], (unsigned)m);
     (void)ctx_name; (void)item_name;    /* used by the traces only */
     return 0;
 }
@@ -640,6 +698,61 @@ static enum ui_result hold_act(struct hold *h)
             UPDATE_TRACE("hold act %s rc=0", item_name[it]);
             ui_pop();                   /* h is gone: the list is on top */
             ui_pl_edit_open(it == UI_HOLD_DELETE_PL);
+            return UI_HANDLED;
+        case UI_HOLD_NEW_PL:
+        case UI_HOLD_NEW_FOLDER:
+        case UI_HOLD_MOVE_FOLDER:
+        case UI_HOLD_RENAME_FOLDER:
+        case UI_HOLD_DELETE_FOLDER:
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();                   /* h is gone: the list is on top */
+            ui_pl_folder_act(it);
+            return UI_HANDLED;
+        case UI_HOLD_DELETE_EP:
+        case UI_HOLD_DELETE_PLAYED:
+        {
+            int view = h->view, idx = h->idx;
+
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();                   /* h is gone: the list is on top */
+            ui_ep_delete_open(view, idx, it == UI_HOLD_DELETE_PLAYED);
+            return UI_HANDLED;
+        }
+        case UI_HOLD_PLAYED:
+        case UI_HOLD_UNPLAYED:
+            rc = lib_mark(h->view, h->idx, it == UI_HOLD_PLAYED) ? 0 : -1;
+            break;
+        case UI_HOLD_QUEUE_REMOVE:
+        case UI_HOLD_QUEUE_CLEAR:
+            rc = ui_queue_drop(it == UI_HOLD_QUEUE_CLEAR ? -1 : h->idx);
+            break;
+        case UI_HOLD_FINISHED:
+            rc = lib_book_finish(h->view, h->idx) ? 0 : -1;
+            break;
+        case UI_HOLD_START:
+            if (h->ctx == UI_HOLD_GROUP)        /* a book */
+            {
+                rc = ab_page_open(h->view, h->idx) > 0
+                     && ab_page_play_entry(0) ? 0 : -1;
+                ab_page_close();
+            }
+            else
+                rc = lib_restart(h->view, h->idx);
+            UPDATE_TRACE("hold act %s rc=%d", item_name[it], rc);
+            if (rc < 0)
+                return UI_POP;
+            ui_pop();                   /* h is gone */
+            ui_show_wps();
+            return UI_HANDLED;
+        case UI_HOLD_SONGS:
+        case UI_HOLD_HIDE_MIX:
+        case UI_HOLD_RESTORE:
+            UPDATE_TRACE("hold act %s rc=0", item_name[it]);
+            ui_pop();                   /* h is gone: the mixes are on top */
+            if (it == UI_HOLD_SONGS)
+                ui_mix_songs_open();
+            else
+                ui_mix_hide(it == UI_HOLD_HIDE_MIX);
             return UI_HANDLED;
         case UI_HOLD_NEXT:
         case UI_HOLD_LAST:

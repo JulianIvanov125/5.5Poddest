@@ -290,9 +290,26 @@ void usb_dac_get_stats(struct usb_dac_stats *out)
 }
 #endif
 
+static bool ask_ready, ask_seen;
+
+static void ask_user(void)
+{
+    ask_open = true;
+    ask_end = current_tick + USB_ASK_TICKS;
+    button_queue_post(SYS_USB_ASK, 0);
+}
+
 void usb_ask_enable(bool on)
 {
     ask_on = on;
+}
+
+void usb_ask_ready(void)
+{
+    ask_ready = true;
+    if (ask_seen)
+        ask_user();
+    ask_seen = false;
 }
 
 long usb_ask_left(void)
@@ -344,9 +361,16 @@ void usb_ask_answer(int how)
 }
 #endif
 
+static bool usb_monitored;      /* as firmware/usb.c usb_monitor_enabled */
+
 void sim_trigger_usb(bool inserted)
 {
     int usbmode = -1;
+    if (!usb_monitored)
+    {
+        is_usb_inserted = inserted;     /* seen as the monitoring starts */
+        return;
+    }
     if (inserted)
     {
         send_event(SYS_EVENT_USB_INSERTED, &usbmode);
@@ -354,9 +378,13 @@ void sim_trigger_usb(bool inserted)
         if (ask_on)
         {
             is_usb_inserted = true;
-            ask_open = true;
-            ask_end = current_tick + USB_ASK_TICKS;
-            button_queue_post(SYS_USB_ASK, 0);
+            if (ask_ready)
+                ask_user();
+            else
+            {
+                ask_seen = true;
+                DEBUGF("USB in before the shell: asked later.\n");
+            }
             return;
         }
 #endif
@@ -366,6 +394,7 @@ void sim_trigger_usb(bool inserted)
     {
 #ifdef HAVE_USB_IDENT
         ask_open = false;
+        ask_seen = false;
 #ifdef HAVE_USB_DAC
         dac_on = false;
 #endif
@@ -402,6 +431,9 @@ void usb_init(void)
 
 void usb_start_monitoring(void)
 {
+    usb_monitored = true;
+    if (is_usb_inserted)        /* in since the power-on */
+        sim_trigger_usb(true);
 }
 
 void usb_acknowledge(long id, intptr_t seqnum)

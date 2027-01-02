@@ -117,7 +117,9 @@ extern unsigned char ui_tone;
 extern unsigned char ui_theme_look;     /* another number for every change */
 #define UI_DK(light, dark)  (ui_dark ? (dark) : (light))
 enum { UI_ACCENT_BLUE, UI_ACCENT_GRAPHITE, UI_ACCENT_RED, UI_ACCENT_ORANGE,
-       UI_ACCENT_GREEN, UI_ACCENT_PURPLE, UI_ACCENT_PINK, UI_ACCENT_N };
+       UI_ACCENT_GREEN, UI_ACCENT_PURPLE, UI_ACCENT_PINK,
+       UI_ACCENT_YELLOW, UI_ACCENT_LIME, UI_ACCENT_TEAL, UI_ACCENT_INDIGO,
+       UI_ACCENT_BROWN, UI_ACCENT_SKY, UI_ACCENT_N };
 /* a colour of the blue gels (material.h) in the accent's hue */
 unsigned ui_accent(unsigned blue);
 /* takes both from the settings; the caller repaints the whole screen */

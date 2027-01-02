@@ -1,19 +1,17 @@
 # #58 (owner, 2026-10-09): SELECT after a change on a Now Playing mode page
 # returns to Normal; an untouched page advances to the next mode. The
 # screen traces every mode move as "np mode <from> -> <to> ev=<type>"
-# (ev 0 = SELECT). Untouched: Normal -> Scrubber -> Rating -> Shuffle by
-# SELECT. Touched: a rating set (Rating -> Normal), a shuffle toggled
-# (Shuffle -> Normal), a scrub (Scrubber -> Normal). Nothing is left
-# changed: the rating goes back to 0 and shuffle back to Off.
+# (ev 0 = SELECT). Untouched: Normal -> Scrubber -> Rating -> Info by
+# SELECT: what the Control Center has (shuffle, repeat, speed) is no page.
+# Touched: a rating set (Rating -> Normal), a scrub (Scrubber -> Normal).
+# Nothing is left changed: the rating goes back to 0.
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-fb-np-select.script
 # needs: library
 # trace: np
-# golden: skip rated_normal shuffled_normal scrubbed_normal
-# log: np mode rating -> shuffle ev=0
-# log: np mode speed -> info ev=0
+# golden: skip rated_normal scrubbed_normal
+# log: np mode rating -> info ev=0
 # log: np mode info -> visualizer ev=0
 # log: np mode rating -> normal ev=0
-# log: np mode shuffle -> normal ev=0
 # log: np mode scrubber -> normal ev=0
 # log: np mode visualizer -> normal ev=0
 # np: viz-full
@@ -34,18 +32,10 @@ wait 500
 key SELECT
 wait 1200
 
-# untouched: Scrubber -> Rating -> Shuffle, then Normal from the shelf
+# untouched: Scrubber -> Rating -> Info -> Visualizer -> Normal
 key SELECT          # Scrubber
 wait 500
 key SELECT          # Rating (untouched)
-wait 500
-key SELECT          # Shuffle (advanced)
-wait 500
-key SELECT          # Repeat
-wait 500
-key SELECT          # Brightness
-wait 500
-key SELECT          # Song Speed
 wait 500
 key SELECT          # Info (#277)
 wait 500
@@ -69,29 +59,6 @@ wait 500
 key SELECT          # Rating
 wait 500
 wheel -6 100        # back to 0
-wait 300
-key SELECT          # Normal
-wait 900
-
-# Shuffle touched -> Normal
-key SELECT          # Scrubber
-wait 500
-key SELECT          # Rating
-wait 500
-key SELECT          # Shuffle
-wait 500
-wheel +1 300        # Songs
-wait 300
-key SELECT          # toggled: Normal
-wait 900
-shot shuffled_normal
-key SELECT
-wait 500
-key SELECT
-wait 500
-key SELECT          # Shuffle
-wait 500
-wheel -2 300        # Off again
 wait 300
 key SELECT          # Normal
 wait 900

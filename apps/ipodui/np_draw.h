@@ -172,8 +172,6 @@ enum np_glyph_id {
     NPG_REPEAT,
     NPG_REPEAT_ONE,
     NPG_SHUFFLE,
-    NPG_SHUFFLE_BIG,
-    NPG_REPEAT_BIG,
     NPG_SPEAKER,
     NPG_SPEAKER_WAVES,
     NPG_NOTE,

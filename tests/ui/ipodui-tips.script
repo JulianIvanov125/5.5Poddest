@@ -1,0 +1,78 @@
+# The button shortcuts: the tour once on the first start, its cards, and
+# the list in Settings
+# env: IPODUI_SIM_TIPS=1
+# reset: mainmenu
+# golden: skip
+# timeout: 120
+# fulls-extra: 12 a card is the whole body, and the wheel turns them
+# log: tips shown
+# log: tips page=7/7 tour=1
+# log: tips seen at=6
+# logbetween: t1 t2 tips page=2/14 tour=0
+# logbetween: t1 t2 no tips shown
+wait 4000
+shot t1
+key SELECT
+wait 400
+shot t2
+key SELECT
+wait 400
+shot t3
+key SELECT
+wait 400
+shot t4
+key SELECT
+wait 400
+shot t5
+key SELECT
+wait 400
+shot t6
+key SELECT
+wait 400
+shot t7
+key SELECT
+wait 900
+ab_mark t1
+wheel +4 300        # Settings
+wait 500
+key SELECT
+wait 800
+wheel +40 60
+wait 500
+wheel -4 300        # Button Shortcuts
+wait 700
+shot row
+key SELECT
+wait 800
+shot list
+key SELECT
+wait 800
+wheel +3 100
+wait 500
+shot c02
+wheel +9 100
+wait 500
+shot c05
+wheel +6 100
+wait 500
+shot c07
+wheel +3 100
+wait 500
+shot c08
+wheel +3 100
+wait 500
+shot c09
+wheel +3 100
+wait 500
+shot c10
+wheel +3 100
+wait 500
+shot c11
+wheel +6 100
+wait 500
+shot c13
+wheel +3 100
+wait 500
+shot c14
+ab_mark t2
+quit

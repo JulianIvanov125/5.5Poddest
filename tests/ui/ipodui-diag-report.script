@@ -1,4 +1,4 @@
-# Release-plan 6.2: Settings > About > Save Diagnostics. About's fourth
+# Release-plan 6.2: Settings > About > Save Diagnostics. About's fifth
 # page (ours) saves "ProkBox Report.txt" at the top of the volume on
 # SELECT; the line under the row then says what to do with it. The report
 # carries the redaction markers and none of the synthetic library's names:
@@ -6,6 +6,7 @@
 # log (fixtures/diag/prev.log).
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-diag-report.script
 # needs: music
+# reset: mainmenu
 # log: diag report saved
 # log: about diag=1
 # golden: skip
@@ -37,7 +38,7 @@ wait 4000            # boot to the main menu (the logs rolled on)
 copy fixtures/diag/prev.log /.rockbox/ipodui.log.1
 play_files /Music/Tone%20Collective/Sine%20Studies/01%20Concert%20A.mp3
 wait 1500
-wheel +3             # Settings
+wheel +4             # Settings
 wait 400
 key SELECT
 wait 1500
@@ -47,7 +48,9 @@ key RIGHT
 wait 700
 key RIGHT
 wait 700
-shot page3           # the 7G's last page, now with four dots
+shot page3
+key RIGHT            # the battery
+wait 700
 key RIGHT
 wait 700
 shot page4           # Save Diagnostics and its hint

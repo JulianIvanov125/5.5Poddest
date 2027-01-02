@@ -227,6 +227,10 @@ static bool bcm_ops(bool bars, bool load)
 {
     if (load)
         vz.wait = false;
+#ifdef HAVE_LCD_TINT
+    if (lcd_tint)
+        return false;           /* the chip knows no tint (night.c) */
+#endif
     if (bcmjob_have(J_OP_SPECTRUM))
     {
         /* failed in this epoch with the op still offered: the CPU's

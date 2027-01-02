@@ -119,6 +119,7 @@ static bool pin_valid;
 static ab_key_t pin_last;
 static uint32_t pin_gen;
 static uint8_t pin_src;
+static struct { ab_key_t key; uint32_t stamp, ms; } begun[AB_STARTED_MAX];
 static void idle_register(void);
 static bool stamp_before(uint32_t a, uint32_t b);
 static void pin_note(const struct ab_rec *r);
@@ -222,6 +223,7 @@ bool ab_store_load(void)
         int level = disable_irq_save();
 
         pin_valid = false;              /* found again from the records */
+        memset(begun, 0, sizeof(begun));
         restore_irq(level);
     }
     fd = open_recover();
@@ -591,9 +593,88 @@ static bool stale(const struct ab_rec *r)
  * unseeded record if its stamp is not older than the current one's. Key
  * and stamp change together under the irq lock, so the UI thread never
  * sees a torn 64-bit key (two word stores on ARM7). */
+/* ab_store_started()'s list: a free place, or the one heard longest ago */
+static void begun_note(const struct ab_rec *r)
+{
+    int level, i, at = 0;
+
+    if (!r->book_key || !ab_rec_ok(r))
+        return;
+    level = disable_irq_save();
+    for (i = 0; i < AB_STARTED_MAX && begun[at].key != r->book_key; i++)
+        if (begun[i].key == r->book_key || !begun[i].key
+            || (begun[at].key && stamp_before(begun[i].stamp,
+                                              begun[at].stamp)))
+            at = i;
+    if (ab_rec_state(r) == AB_REC_STARTED)
+    {
+        if (!begun[at].key || begun[at].key == r->book_key
+            || stamp_before(begun[at].stamp, r->stamp))
+        {
+            begun[at].key = r->book_key;
+            begun[at].stamp = r->stamp;
+            begun[at].ms = r->book_ms;
+        }
+    }
+    else if (begun[at].key == r->book_key)
+        begun[at].key = 0;
+    restore_irq(level);
+}
+
+int ab_store_started(ab_key_t *key, uint32_t *book_ms, int max)
+{
+    uint32_t stamp[AB_STARTED_MAX];
+    int level = disable_irq_save(), i, k, n = 0;
+
+    for (i = 0; i < AB_STARTED_MAX; i++)
+    {
+        if (!begun[i].key)
+            continue;
+        for (k = n < max ? n : max - 1;
+             k > 0 && stamp_before(stamp[k - 1], begun[i].stamp); k--)
+        {
+            stamp[k] = stamp[k - 1];
+            key[k] = key[k - 1];
+            book_ms[k] = book_ms[k - 1];
+        }
+        if (n == max && k == max - 1 && !stamp_before(stamp[k],
+                                                      begun[i].stamp))
+            continue;
+        stamp[k] = begun[i].stamp;
+        key[k] = begun[i].key;
+        book_ms[k] = begun[i].ms;
+        n = n < max ? n + 1 : max;
+    }
+    restore_irq(level);
+    return n;
+}
+
+bool ab_store_finish(ab_key_t key)
+{
+    struct ab_store_index *ix = ix_get();
+    struct ab_rec r;
+
+    if (!key || !ix)
+        return false;
+    /* not heard now: its place among the books stays (pin_note()) */
+    if (!ab_store_get(key, &r))
+    {
+        memset(&r, 0, sizeof(r));
+        r.flags = AB_REC_F_SEEDED;
+        r.stamp = ix->clock++;
+    }
+    r.book_key = key;
+    r.flags = AB_REC_F_FINISHED | (r.flags & AB_REC_F_SEEDED);
+    r.elapsed_ms = r.offset = r.book_ms = 0;
+    ab_rec_seal(&r);
+    return ab_store_put(&r);
+}
+
 static void pin_note(const struct ab_rec *r)
 {
     int level;
+
+    begun_note(r);
 
     if (!r->book_key || (r->flags & AB_REC_F_SEEDED) || !ab_rec_ok(r))
         return;
