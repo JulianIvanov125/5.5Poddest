@@ -34,9 +34,9 @@ The line being sung is on top, and the page moves with the song. If the lyrics h
   <img src="docs/fork/lyrics.gif" width="480" alt="Large lyrics moving with the song">
 </p>
 
-## Five themes and seven colours
+## Five themes and thirteen colours
 
-**Settings > Appearance.** Pick a theme (Light, Sepia, Dark, Amber or Black) and an accent, or let Now Playing take its colours from the cover. Night Mode can dim the screen and silence the wheel by itself in the evening.
+**Settings > Appearance.** Pick a theme (Light, Sepia, Dark, Amber or Black) and an accent, or let Now Playing take its colours from the cover. Night Mode can dim the screen and silence the wheel by itself in the evening, and **Warm Tint** takes the blue out of it.
 
 <p align="center">
   <img src="docs/fork/themes.gif" width="480" alt="Choosing the dark theme and the graphite accent">
@@ -55,12 +55,23 @@ The line being sung is on top, and the page moves with the song. If the lyrics h
   <img src="docs/fork/playlists-flow.png" width="320" alt="Album Flow over the playlists">
 </p>
 
-**Search** shows covers beside the results and understands Cyrillic. Select and Menu together open the **Control Center** from almost any screen: volume, brightness and two pages of tiles of your choice. Its **More** tile opens the **Quick Menu**. **Play Next**, **Play Last** and **Up Next** line up songs while one plays.
+**Search** shows covers beside the results and understands Cyrillic. Select and Menu together open the **Control Center** from almost any screen: volume, brightness, shuffle, repeat and two pages of tiles of your choice. Its **More** tile opens the **Quick Menu**. **Play Next**, **Play Last** and **Up Next** line up songs while one plays.
 
 <p align="center">
   <img src="docs/fork/search.png" width="320" alt="Search results with covers">
   <img src="docs/fork/quick-menu.png" width="320" alt="The Quick Menu">
 </p>
+
+## Every shortcut, on a picture
+
+At the first start, seven short pages show what the buttons do when you hold them or press two together. All of them are in **Settings > Button Shortcuts**.
+
+<p align="center">
+  <img src="docs/fork/shortcuts.png" width="320" alt="Button Shortcuts: Select and Menu together">
+  <img src="docs/fork/2048.png" width="320" alt="2048">
+</p>
+
+**Extras > Games** has 2048, Minesweeper and Snake beside the earlier ones. In 2048 the four buttons move the tiles; press Select to pause, and they control the music again.
 
 ## Films and TV shows
 
@@ -76,7 +87,7 @@ Posters, seasons, music videos by artist, and **Continue** for what you did not 
 - **Sync with Computer**: the Finder syncs songs, covers, playlists and star ratings, after a [one-time setup](docs/user/guide/usb-and-syncing.md#let-the-computer-sync-the-player).
 - **Disk**: drag and drop.
 - **USB DAC**: the iPod becomes the computer's sound card.
-- Choose nothing, and after ten seconds it only charges. Or pick one answer for good in **Settings > USB Mode**.
+- It asks with the cable in at power-on too. Choose nothing, and after ten seconds it only charges. Or pick one answer for good in **Settings > USB Mode**.
 
 <p align="center">
   <img src="docs/fork/connect-as.png" width="320" alt="Connect As: Sync with Computer, Disk, USB DAC">
@@ -93,7 +104,7 @@ Presets, slots of your own on a graph, ten bands with a frequency and a width ea
 
 ## Українською теж
 
-The whole interface is in Ukrainian, and Cyrillic is in every list. English, German, Dutch and Japanese come from ProkBox5g.
+The whole interface is in Ukrainian, and also in Russian and Belarusian; Cyrillic is in every list. English, German, Dutch and Japanese come from ProkBox5g.
 
 <p align="center">
   <img src="docs/fork/ukrainian.png" width="480" alt="The Music menu in Ukrainian">
