@@ -156,7 +156,7 @@ static int ts_step(struct sdk_ctx *c, const struct sdk_input *in,
     }
     if (sdk_menu_is_open(c))
         return SDK_IDLE;
-    clicks += in->steps;
+    clicks += tl_over(&sv->g) ? 0 : in->steps;
     turn = clicks / CLICKS;
     if (turn)
     {
@@ -169,8 +169,12 @@ static int ts_step(struct sdk_ctx *c, const struct sdk_input *in,
         if (in->ev[i].btn != SDK_BTN_SELECT || in->ev[i].kind != SDK_IN_PRESS)
             continue;
         if (tl_over(&sv->g))
+        {
             new_game(c);
-        else if (tl_move(&sv->g, sv->dir))
+            draw_all(c);                /* the panel lay over it all */
+            continue;
+        }
+        if (tl_move(&sv->g, sv->dir))
         {
             tl_spawn(&sv->g, sdk_rand32(c));
             if (sv->g.score > sv->best)

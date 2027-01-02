@@ -359,7 +359,15 @@ static enum ui_result ten_input(struct ui_screen *s, const struct ui_input *in)
         return UI_HANDLED;
     case UI_KEY_NEXT:
         if (in->release && !in->long_press && e->step == STEP_BAND)
+        {
+            if (e->cmp)                 /* what is saved is what plays */
+            {
+                e->cmp = false;
+                ten_dirty(e, 0, BANDS - 1);
+                ten_play(e);
+            }
             ui_plname_open(UI_NAME_EQ, "", 0);
+        }
         return UI_HANDLED;
     default:
         return UI_HANDLED;

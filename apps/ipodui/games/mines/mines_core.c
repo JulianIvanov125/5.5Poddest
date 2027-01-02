@@ -39,12 +39,25 @@ static bool next_to(int a, int b)
     return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1;
 }
 
+/* Number k (0..8, 4 is i) of i and what is round it; -1: off the field */
+static int near(int i, int k)
+{
+    int x = i % MN_W + k % 3 - 1, y = i / MN_W + k / 3 - 1;
+
+    return x < 0 || x >= MN_W || y < 0 || y >= MN_H ? -1 : y * MN_W + x;
+}
+
 int mn_around(const struct mn_game *g, int i, int bits)
 {
     int k, n = 0;
 
-    for (k = 0; k < N; k++)
-        n += k != i && next_to(k, i) && (g->cell[k] & bits);
+    for (k = 0; k < 9; k++)
+        if (k != 4)
+        {
+            int j = near(i, k);
+
+            n += j >= 0 && (g->cell[j] & bits);
+        }
     return n;
 }
 
@@ -87,12 +100,16 @@ static void open_one(struct mn_game *g, int i)
         {
             if (!(g->cell[k] & MN_OPEN) || mn_around(g, k, MN_MINE))
                 continue;
-            for (j = 0; j < N; j++)
-                if (next_to(j, k) && !(g->cell[j] & (MN_OPEN | MN_FLAG)))
+            for (j = 0; j < 9; j++)
+            {
+                int to = near(k, j);
+
+                if (to >= 0 && !(g->cell[to] & (MN_OPEN | MN_FLAG)))
                 {
-                    g->cell[j] |= MN_OPEN;
+                    g->cell[to] |= MN_OPEN;
                     more = true;
                 }
+            }
         }
 }
 
@@ -110,9 +127,9 @@ bool mn_open(struct mn_game *g, int i, uint32_t seed)
 
         if (!n || mn_around(g, i, MN_FLAG) != n)
             return false;
-        for (k = 0; k < N; k++)
-            if (next_to(k, i))
-                open_one(g, k);
+        for (k = 0; k < 9; k++)
+            if (near(i, k) >= 0)
+                open_one(g, near(i, k));
     }
     else
         open_one(g, i);

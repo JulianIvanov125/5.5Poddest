@@ -20,7 +20,7 @@ shot b_settings_row
 key SELECT
 wait 1000
 wheel +40 20
-wheel -7 200
+wheel -9 200
 wait 500
 shot c_row
 key SELECT
@@ -52,7 +52,7 @@ wait 1200
 shot g_albums
 key SELECT
 wait 1200
-wheel +5 100
+wheel +1 100
 wait 400
 shot h_songs
 key SELECT

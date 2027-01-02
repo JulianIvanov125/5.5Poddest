@@ -159,10 +159,15 @@ int ui_queue_drop(int row)
         || lib_shuffle_active())
         return -1;
     if (row >= 0)
-        rc = playlist_delete(NULL, queue_index(row));
+        rc = playlist_delete_range_ipodui(NULL, queue_index(row), 1) - 1;
     else
-        while (rc >= 0 && playlist_amount() > first)
-            rc = playlist_delete(NULL, queue_index(0));
+    {
+        /* to the list's end, then the part that wrapped round to its start:
+         * one flush below, not one for every song */
+        playlist_delete_range_ipodui(NULL, -1, n - first);
+        playlist_delete_range_ipodui(NULL, 0, playlist_amount() - first);
+        rc = playlist_amount() > first ? -1 : 0;
+    }
     playlist_sync(NULL);                /* what was buffered is old */
     UPDATE_TRACE("queue drop row=%d amount=%d rc=%d", row, playlist_amount(),
                  rc);

@@ -521,7 +521,7 @@ static const short chart_lang[] = {
 #define CH_PLAYS    68                  /* ... its plays */
 
 struct chart {
-    int kind, n, sel, max;
+    int kind, n, sel, max, drawn;       /* drawn: the bar shown chosen */
     int val[CH_MAX], name[CH_MAX];      /* a month 0..11, a year, an hour */
 };
 _Static_assert(sizeof(struct chart) <= UI_ARENA_B_HISTORY, "history: arena");
@@ -601,7 +601,6 @@ static void chart_bar(struct viewport *vp, const struct chart *p, int i)
     int gap = w > 30 ? w / 5 : w > 10 ? 2 : 1;
     int h = p->val[i] ? 2 + (int)((int64_t)p->val[i] * (CH_H - 2) / p->max)
                       : 1;
-    char b[24];
 
     vp->font = t->font_small;
     vp->fg_pattern = t->list_fg;
@@ -612,15 +611,33 @@ static void chart_bar(struct viewport *vp, const struct chart *p, int i)
                            : ui_paint_blend(t->list_bg, t->sel_bg, 6));
         lcd_hline(x + gap, x + w - gap - 1, CH_BOT - h + j);
     }
+}
+
+static void chart_label(const struct chart *p, int i)
+{
+    const struct ui_theme *t = ui_theme;
+    int x = CH_X + CH_W * i / p->n, w = CH_W * (i + 1) / p->n - x;
+    char b[24];
+
     lcd_set_foreground(i == p->sel ? t->list_fg : t->list_fg_sub);
     if (p->kind != CH_HOURS || i % 6 == 0 || i == 23)
         ui_paint_text_centre(x + w / 2, CH_BOT + 14, MAX(w, 24),
                              chart_name(p, i, true, b, sizeof(b)));
 }
 
+static void chart_ground(struct viewport *vp, int y, int h)
+{
+    vp->fg_pattern = ui_theme->list_bg;
+    vp->drawmode = DRMODE_SOLID;
+    lcd_set_viewport(vp);
+    lcd_fillrect(0, y, LCD_WIDTH, h);
+    vp->drawmode = DRMODE_FG;
+}
+
 static void chart_draw(struct ui_screen *s, unsigned dirty)
 {
-    const struct chart *p = s->priv;
+    struct chart *p = s->priv;
+    bool all = (dirty & UI_DIRTY_BODY) || p->drawn == p->sel;
     const struct ui_theme *t = ui_theme;
     struct viewport vp;
     char b[40];
@@ -632,11 +649,13 @@ static void chart_draw(struct ui_screen *s, unsigned dirty)
     vp.width = LCD_WIDTH;
     vp.height = LCD_HEIGHT;
     vp.flags = VP_DEFAULT_FLAGS;
-    vp.drawmode = DRMODE_SOLID;
-    vp.fg_pattern = t->list_bg;
-    lcd_set_viewport(&vp);
-    lcd_fillrect(0, t->header_h, LCD_WIDTH, LCD_HEIGHT - t->header_h);
-    vp.drawmode = DRMODE_FG;
+    if (all)
+        chart_ground(&vp, t->header_h, LCD_HEIGHT - t->header_h);
+    else                                /* the wheel: the words, two bars */
+    {
+        chart_ground(&vp, t->header_h, CH_BOT - CH_H - t->header_h);
+        chart_ground(&vp, CH_BOT + 1, LCD_HEIGHT - CH_BOT - 1);
+    }
     if (p->n == 0)
         rc_text(&vp, t->font_ui, t->list_fg, LCD_WIDTH / 2, 130,
                 LCD_WIDTH - 20, str(LANG_IPODUI_HISTORY_NONE));
@@ -648,7 +667,13 @@ static void chart_draw(struct ui_screen *s, unsigned dirty)
         rc_text(&vp, t->font_small, t->list_fg_sub, LCD_WIDTH / 2, CH_PLAYS,
                 LCD_WIDTH - 16, b);
         for (i = 0; i < p->n; i++)
-            chart_bar(&vp, p, i);
+            if (all || i == p->sel || i == p->drawn)
+                chart_bar(&vp, p, i);
+        vp.font = t->font_small;
+        lcd_set_viewport(&vp);
+        for (i = 0; i < p->n; i++)
+            chart_label(p, i);
+        p->drawn = p->sel;
         lcd_set_foreground(t->list_sep);
         lcd_hline(CH_X, CH_X + CH_W - 1, CH_BOT);
     }

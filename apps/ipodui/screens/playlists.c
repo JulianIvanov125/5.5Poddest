@@ -87,6 +87,7 @@
 #define PL_BYTES    2048        /* their names */
 
 static int folder;              /* the open one, -1: the list itself */
+static char folder_title[PLF_NAME];
 
 struct playlists {
     struct ui_list list;
@@ -733,13 +734,14 @@ static void pl_goto(struct playlists *p, int k)
     int back = k < 0 ? folder + 1 : 0;
 
     folder = k;
+    strlcpy(folder_title, ui_plf_name(k), sizeof(folder_title));
     p->list.top = 0;
     pl_read(p);
     sums.sel = -1;
     p->list.selected = back;
     ui_list_set_count(&p->list, p->n + first_row());
     if (s && s->priv == p)
-        s->title = k < 0 ? (const char *)str(LANG_PLAYLISTS) : ui_plf_name(k);
+        s->title = k < 0 ? (const char *)str(LANG_PLAYLISTS) : folder_title;
     UPDATE_TRACE("playlists folder=%d n=%d", k, p->n);
     ui_invalidate(UI_DIRTY_ALL);
 }
@@ -828,6 +830,13 @@ void ui_pl_named(int what, const char *name, int k)
 {
     if (what == UI_NAME_NEW_PL && k >= 0)
         ui_plf_move(name, k);
+    if (folder >= 0 && what == UI_NAME_FOLDER)
+    {
+        folder = k;                     /* the open one: a new place */
+        strlcpy(folder_title, ui_plf_name(k), sizeof(folder_title));
+    }
+    else if (what == UI_NAME_NEW_FOLDER && folder >= k)
+        folder++;
     if (what == UI_NAME_PL || what == UI_NAME_NEW_PL)
         ui_pl_renamed(name);
     else

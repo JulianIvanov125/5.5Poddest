@@ -129,6 +129,7 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_night_vol,
     &global_settings.ipodui_night_tint,
     &global_settings.ipodui_tint,
+    &global_settings.ipodui_after_album,
     &global_settings.ipodui_format,
     &global_settings.ipodui_half_stars,
     &global_settings.ipodui_artist_covers,

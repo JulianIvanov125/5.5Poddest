@@ -330,7 +330,7 @@ static enum ui_result done(struct plname *p)
         while (n > 0 && (p->name[n] & 0xc0) == 0x80)
             n--;                        /* never half a letter */
         snprintf(to, sizeof(to), "%.*s", n, p->name);
-        rc = name_what == UI_NAME_FOLDER ? ui_plf_rename(name_folder, to)
+        rc = name_what == UI_NAME_FOLDER ? ui_plf_rename(&name_folder, to)
                                          : ui_plf_add(to, &name_folder);
     }
     else if (name_what == UI_NAME_EQ)

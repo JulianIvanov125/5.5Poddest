@@ -201,7 +201,13 @@ static int ms_step(struct sdk_ctx *c, const struct sdk_input *in,
         else if (e->kind == SDK_IN_LONG)
         {
             held = true;
-            done = mn_flag(g, g->at);
+            if (mn_flag(g, g->at))      /* one cell and the count */
+            {
+                sdk_state_commit(c, sizeof(*sv));
+                draw_cell(c, g->at);
+                sdk_dirty(c, BY + g->at / MN_W * CELL, CELL);
+                draw_hud(c);
+            }
         }
         else if (e->kind == SDK_IN_RELEASE && !held)
         {

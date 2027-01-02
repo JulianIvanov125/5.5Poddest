@@ -44,6 +44,7 @@ wait 500
 shot e_move
 key SELECT
 wait 1800
+wheel +3 200
 key SELECT
 wait 300
 key PLAY
@@ -55,6 +56,18 @@ wait 300
 key SELECT
 wait 1000
 shot g_inside
+hold SELECT 900     # a folder before this one, made from inside it
+wait 700
+wheel +3 200
+wait 200
+shot g2_menu
+key SELECT
+wait 1800
+key SELECT
+wait 300
+key PLAY
+wait 1200
+shot g3_still_inside  # the same title, the same playlist
 key MENU
 wait 800
 shot h_back

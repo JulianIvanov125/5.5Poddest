@@ -151,14 +151,24 @@ enum { ROW_LIB, ROW_ALL, ROW_HEAD, ROW_INFO, ROW_COPY };
 
 static struct {
     const struct browse *of;
-    int gen;
     short at[HEADS_MAX];        /* the library row each one is over */
     short n;
     bool discs;
-    bool asked;                 /* the copyright was looked for */
     uint32_t secs;
-    char copy[120];
 } heads;
+
+/* The album whose copyright was looked for last, kept while a page of its
+ * own is over it */
+static struct {
+    int album, gen;             /* gen 0: none */
+    char line[120];
+} copyr;
+
+static bool copyr_of(const struct browse *b)
+{
+    return copyr.gen && copyr.gen == lib_generation() + 1
+           && copyr.album == b->f.album;
+}
 
 static const int32_t *row_seeks(const struct browse *b, int i)
 {
@@ -179,7 +189,6 @@ static void heads_make(const struct browse *b)
 
     memset(&heads, 0, sizeof(heads));
     heads.of = b;
-    heads.gen = lib_generation();
     heads.discs = is_album(b);
     if (b->cat != LIB_SONGS || (!heads.discs && b->f.artist == LIB_ANY))
         return;
@@ -213,7 +222,7 @@ static void heads_for(const struct browse *b)
 
 static int foot_rows(const struct browse *b, int n)
 {
-    return is_album(b) && n > 0 ? 1 + (heads.copy[0] != '\0') : 0;
+    return is_album(b) && n > 0 ? 1 + (copyr_of(b) && copyr.line[0]) : 0;
 }
 
 static const short all_lang[] = { -1, LANG_IPODUI_ALL_SONGS,
@@ -354,7 +363,7 @@ static const char *head_label(const struct browse *b, int kind, int i,
     char t[64];
 
     if (kind == ROW_COPY)
-        return heads.copy;
+        return copyr.line;
     if (kind == ROW_INFO)
     {
         ui_songs_label(lib_rows(b), heads.secs, t, sizeof(t));
@@ -1050,16 +1059,20 @@ static void poll_copyright(struct browse *b)
     char path[MAX_PATH];
 
     if (!is_album(b) || b->view <= 0 || ui_anim_active()
-        || ui_list_gliding(&b->list) || !storage_ready())
+        || ui_list_gliding(&b->list) || lib_rows(b) == 0)
         return;
-    heads_for(b);
-    if (heads.asked || lib_rows(b) == 0)
-        return;
-    heads.asked = true;
-    if (lib_path(b->view, 0, path, sizeof(path))
-        && copyline_read(path, heads.copy, sizeof(heads.copy)))
+    if (!copyr_of(b) && storage_ready())
     {
-        UPDATE_TRACE("album copyright %s", heads.copy);
+        copyr.album = b->f.album;
+        copyr.gen = lib_generation() + 1;
+        if (!lib_path(b->view, 0, path, sizeof(path))
+            || !copyline_read(path, copyr.line, sizeof(copyr.line)))
+            copyr.line[0] = '\0';
+        UPDATE_TRACE("album copyright %s", copyr.line);
+    }
+    /* a row more, or one less when another album was open over this one */
+    if (b->list.count != total_rows(b))
+    {
         ui_list_set_count(&b->list, total_rows(b));
         ui_invalidate_band(b->list.vp.y, b->list.vp.height);
     }

@@ -39,9 +39,9 @@ int  ui_plf_count(void);
 const char *ui_plf_name(int k);
 int  ui_plf_of(const char *file);       /* its folder, or -1 */
 /* 0; 1: there is one of this name; -1: no room, or not written.
- * add: *k the new one (they are in the order of their names). */
+ * add: *k the new one, rename: *k its new place (they are in the order of their names). */
 int  ui_plf_add(const char *name, int *k);
-int  ui_plf_rename(int k, const char *name);
+int  ui_plf_rename(int *k, const char *name);
 void ui_plf_delete(int k);              /* its playlists are in none then */
 void ui_plf_move(const char *file, int k);      /* -1: out of its folder */
 void ui_plf_file_renamed(const char *from, const char *to);

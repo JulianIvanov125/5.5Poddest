@@ -3114,8 +3114,8 @@ bool lib_book_finish(int view, int idx)
 
 #ifdef LIB_PIN
     ok = ab_store_finish(lib_art_key(view, idx));
-    if (ok)
-        book_order_gen++;               /* an open list reopens */
+    book_order_gen++;                   /* an open list reopens (a busy
+                                           store writes it later) */
     UPDATE_TRACE("lib book finish ok=%d", ok);
 #else
     (void)view; (void)idx;
@@ -8357,7 +8357,7 @@ static struct tally *tally_at(struct tally *t, int size, uint32_t k0,
     return &t[i];
 }
 
-/* The day number (from 1970) of a month's first, for month_of() */
+/* A record's month, 0..11 */
 static int month_of(uint32_t when)
 {
     /* civil-from-days, the months counted from March */

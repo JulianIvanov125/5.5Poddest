@@ -1242,7 +1242,7 @@ def check_p11(lines, script, script_lines, ok, bad):
       p11-vlimit   `vlimit set=<db> code= applied=`: applied <= set; once a
                    set shows code=1 (or `# vlimit: locked` in the header)
                    the next set needs a `vlimit unlock ok=1` first
-      p11-about    `about page=<n>` n in 1..4; a script with a >= 3000 ms
+      p11-about    `about page=<n>` n in 1..5; a script with a >= 3000 ms
                    chord shows `devmode enter`
       p11-sys      `sys charging state=` follows a `sleep: charging` line,
                    state in charging|charged, pop in key|unplug|usb;
@@ -1465,9 +1465,9 @@ def check_p11(lines, script, script_lines, ok, bad):
             ok('p11-vlimit (%d lines, applied <= limit, unlock before '
                'locked change)' % len(vl))
 
-    # ---- p11-about (the 7G's three pages and ours, Save Diagnostics:
+    # ---- p11-about (the 7G's three pages and ours, the battery and Save Diagnostics:
     # apps/ipodui/screens/about.c PAGES)
-    ABOUT_PAGES = 4
+    ABOUT_PAGES = 5
     ab = [(i, m) for i, l in enumerate(lines)
           for m in [RE_P11_ABOUT.search(l)] if m]
     if need('about', ab, 'about page='):

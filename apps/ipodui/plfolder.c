@@ -178,13 +178,13 @@ int ui_plf_add(const char *name, int *k)
     return save() ? 0 : -1;
 }
 
-int ui_plf_rename(int k, const char *name)
+int ui_plf_rename(int *k, const char *name)
 {
-    if (taken(name, k))
+    if (taken(name, *k))
         return 1;
-    if (k < 0 || k >= d.folders)
+    if (*k < 0 || *k >= d.folders)
         return -1;
-    place(k, name);
+    *k = place(*k, name);
     return save() ? 0 : -1;
 }
 

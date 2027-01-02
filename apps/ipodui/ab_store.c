@@ -656,12 +656,16 @@ bool ab_store_finish(ab_key_t key)
 
     if (!key || !ix)
         return false;
+    /* not heard now: its place among the books stays (pin_note()) */
     if (!ab_store_get(key, &r))
+    {
         memset(&r, 0, sizeof(r));
+        r.flags = AB_REC_F_SEEDED;
+        r.stamp = ix->clock++;
+    }
     r.book_key = key;
-    r.flags = AB_REC_F_FINISHED;
+    r.flags = AB_REC_F_FINISHED | (r.flags & AB_REC_F_SEEDED);
     r.elapsed_ms = r.offset = r.book_ms = 0;
-    r.stamp = ix->clock++;
     ab_rec_seal(&r);
     return ab_store_put(&r);
 }

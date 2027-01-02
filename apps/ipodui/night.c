@@ -49,6 +49,7 @@
 #include "ipodui/rowart.h"
 #include "ipodui/night.h"
 #include "ipodui/volcurve.h"
+#include "ipodui/mq_jobs.h"
 #include "misc.h"               /* setvol() */
 
 bool ui_night;
@@ -139,6 +140,9 @@ void ui_night_tint(void)
         change = lcd_set_tint(256, 256);
     if (!change)
         return;
+#ifdef HAVE_MQ_JOBS
+    mqj_stop("tint");                   /* the chip's title knows none */
+#endif
     lcd_update();                       /* the same picture, all of it */
     UPDATE_TRACE("tint=%d", level);
 #endif

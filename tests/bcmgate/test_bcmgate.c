@@ -224,6 +224,7 @@ static void lcd_write_data(const fb_data *p, int count)
 }
 static void lcd_write_data_burst8(const fb_data *p, int count) { lcd_write_data(p, count); }
 #define lcd_write_fb lcd_write_data
+#define lcd_write_px(p, count, tint) lcd_write_fb(p, count)     /* no tint */
 static void lcd_write_yuv420_lines(unsigned char const * const src[3],
                                    unsigned bcmaddr, int width, int stride)
 {

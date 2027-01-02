@@ -10,7 +10,7 @@ wait_db 30000
 key SELECT          # Music
 wait 800
 wheel +40 20
-wheel -1 300
+wheel -2 300
 wait 400
 key SELECT          # Smart Mixes
 wait 1200
