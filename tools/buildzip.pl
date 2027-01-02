@@ -854,7 +854,7 @@ sub buildzip {
         && ($ENV{EXTRA_DEFINES} // '') !~ /-DHAVE_IPOD_UI_DEVMODE\b/) {
         rmtree("$temp_dir/rocks");
         for my $f (glob("$temp_dir/langs/*")) {
-            unlink($f) unless $f =~ m{/(english|deutsch|nederlands|ukrainian|japanese)\.lng$};
+            unlink($f) unless $f =~ m{/(english|deutsch|nederlands|ukrainian|russian|belarusian|japanese)\.lng$};
         }
     }
 

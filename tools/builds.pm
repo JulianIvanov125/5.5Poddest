@@ -871,6 +871,12 @@ sub simbuilds {
 	},
         'enabled' => 1,
     },
+    'belarusian' => {
+	'lang' => 'belarusian',
+	'name' => 'Беларуская (Belarusian)',
+        'short' => 'be',
+        'enabled' => 0,
+    },
     'slovak' => {
 	'lang' => 'slovak',
 	'name' => 'Slovenský (Slovak)',

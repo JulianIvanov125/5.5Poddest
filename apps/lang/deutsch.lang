@@ -32638,3 +32638,445 @@
     ipodui: "Nächste Titel leeren"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_ARTIST_COVERS
+  desc: iPod UI shell, Settings > Appearance: covers beside artists, genres and composers
+  user: core
+  <source>
+    *: none
+    ipodui: "Artist Covers"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Interpreten-Cover"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Interpreten-Cover"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_ARTIST_COVERS
+  desc: iPod UI shell, Settings > Appearance > Artist Covers: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "An album cover beside each artist, genre and composer."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ein Albumcover neben Interpreten, Genres und Komponisten."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ein Albumcover neben Interpreten, Genres und Komponisten."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_TILES
+  desc: iPod UI shell, Extras > Games: the game of joining equal tiles
+  user: core
+  <source>
+    *: none
+    ipodui: "2048"
+  </source>
+  <dest>
+    *: none
+    ipodui: "2048"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "2048"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_MINES
+  desc: iPod UI shell, Extras > Games: the mine-finding game
+  user: core
+  <source>
+    *: none
+    ipodui: "Minesweeper"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Minesweeper"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Minesweeper"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_SNAKE
+  desc: iPod UI shell, Extras > Games: the growing snake
+  user: core
+  <source>
+    *: none
+    ipodui: "Snake"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Snake"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Snake"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_MINES
+  desc: iPod UI shell, Extras > Games: mines not flagged yet, before a number
+  user: core
+  <source>
+    *: none
+    ipodui: "Mines"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Minen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Minen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_WON
+  desc: iPod UI shell, Extras > Games: the field is cleared
+  user: core
+  <source>
+    *: none
+    ipodui: "Cleared"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Geschafft"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Geschafft"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_EASY
+  desc: iPod UI shell, Extras > Games: a level
+  user: core
+  <source>
+    *: none
+    ipodui: "Easy"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Leicht"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Leicht"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_HARD
+  desc: iPod UI shell, Extras > Games: a level
+  user: core
+  <source>
+    *: none
+    ipodui: "Hard"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Schwer"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Schwer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_X_G_TIME
+  desc: iPod UI shell, Extras > Games: seconds played, before a number
+  user: core
+  <source>
+    *: none
+    ipodui: "Time"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zeit"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zeit"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_YELLOW
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Yellow"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Gelb"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Gelb"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_LIME
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Lime"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Limette"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Limette"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TEAL
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Teal"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Petrol"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Petrol"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_INDIGO
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Indigo"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Indigo"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Indigo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_BROWN
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Brown"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Braun"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Braun"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SKY
+  desc: iPod UI shell, Settings > Appearance > Accent Color
+  user: core
+  <source>
+    *: none
+    ipodui: "Sky"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Himmelblau"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Himmelblau"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SLIDE_TIME
+  desc: iPod UI shell, Settings > Appearance: how long a photo of the slide show stays
+  user: core
+  <source>
+    *: none
+    ipodui: "Slide Show"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Diashow"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Diashow"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SLIDE_RANDOM
+  desc: iPod UI shell, Settings > Appearance: the slide show in random order
+  user: core
+  <source>
+    *: none
+    ipodui: "Shuffle Photos"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zufällige Fotos"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zufällige Fotos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SLIDE
+  desc: iPod UI shell, Settings > Appearance > Slide Show, Shuffle Photos: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "The centre button on a photo starts the slide show."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Die Mitteltaste auf einem Foto startet die Diashow."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Die Mitteltaste auf einem Foto startet die Diashow."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_CHARGE
+  desc: iPod UI shell, About, page 4
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Batterie"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Batterie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_VOLTAGE
+  desc: iPod UI shell, About, page 4
+  user: core
+  <source>
+    *: none
+    ipodui: "Voltage"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Spannung"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Spannung"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_CAPACITY
+  desc: iPod UI shell, About, page 4: of the battery
+  user: core
+  <source>
+    *: none
+    ipodui: "Battery Capacity"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Batteriekapazität"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Batteriekapazität"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_ABOUT_LEFT
+  desc: iPod UI shell, About, page 4: an estimate of the playing time left
+  user: core
+  <source>
+    *: none
+    ipodui: "Time Left"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Restzeit"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Restzeit"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQ_SAVE
+  desc: iPod UI shell, 10 Bands EQ: the page where the name of the new EQ is typed
+  user: core
+  <source>
+    *: none
+    ipodui: "Save EQ"
+  </source>
+  <dest>
+    *: none
+    ipodui: "EQ sichern"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "EQ sichern"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_EQTEN_HINT_BAND
+  desc: iPod UI shell, 10 Bands EQ hint, choosing a band; Next is the button
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: edit   Play: compare   Next: save as"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mitte: ändern   Play: Vergleich   Vor: sichern"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mitte: ändern   Play: Vergleich   Vor: sichern"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NAME_TAKEN
+  desc: iPod UI shell: under the field of a name that something else has
+  user: core
+  <source>
+    *: none
+    ipodui: "This name is taken."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Der Name ist vergeben."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Der Name ist vergeben."
+  </voice>
+</phrase>

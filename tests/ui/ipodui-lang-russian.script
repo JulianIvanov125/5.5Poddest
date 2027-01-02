@@ -1,0 +1,121 @@
+# The Russian shell, toured for fit: the menus, Settings, About, Appearance
+# and the hold menu ("ipodui: fit cut" in the log: a text that was cut)
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-lang-russian.script
+# needs: library
+# reset: mainmenu
+# golden: skip
+# timeout: 160
+# nolog: ipodui: fit cut
+wait 5000
+wait_db 30000
+lang_set russian
+reboot
+wait 6000
+wait_db 30000
+shot a_main
+key SELECT          # Music
+wait 1200
+shot b_music
+wheel +20 60
+wait 500
+shot c_music
+key MENU
+wait 900
+wheel +3
+wait 300
+key SELECT          # Extras
+wait 1200
+shot d_extras
+key MENU
+wait 900
+wheel +1
+wait 300
+key SELECT          # Settings
+wait 1200
+shot e_set
+wheel +8 100
+wait 600
+shot f_set
+wheel +8 100
+wait 600
+shot g_set
+wheel +8 100
+wait 600
+shot h_set
+wheel +20 60
+wait 600
+shot i_set
+wheel -60 20
+wait 300
+key SELECT          # About
+wait 1200
+key RIGHT
+wait 700
+key RIGHT
+wait 700
+key RIGHT
+wait 700
+shot j_battery
+key RIGHT
+wait 700
+shot k_diag
+key MENU
+wait 900
+wheel +15 100
+wait 500
+key SELECT          # Appearance
+wait 1000
+shot l_look
+wheel +20 60
+wait 600
+shot m_look
+key MENU
+wait 900
+hold MENU 900
+wait 1500
+wheel -20 40
+wheel +5            # Shuffle Songs
+wait 300
+key SELECT
+wait 2500
+hold SELECT 900
+wait 800
+shot n_hold
+key MENU
+wait 700
+hold MENU 900
+wait 1200
+wheel -60 20
+wait 300
+key SELECT
+wait 1000
+wheel +7
+wait 300
+key SELECT          # a smart mix, its hold menu
+wait 1200
+shot o_mixes
+key MENU
+wait 900
+wheel +20 60
+wait 300
+key SELECT          # History
+wait 1500
+shot p_history
+key MENU
+wait 900
+hold MENU 900
+wait 1200
+wheel -20 40
+wheel +4
+wait 300
+key SELECT          # Settings
+wait 1000
+wheel +16 100
+wait 300
+key SELECT          # Effects
+wait 1000
+shot q_effects
+wheel +12 100
+wait 500
+shot r_effects
+quit
