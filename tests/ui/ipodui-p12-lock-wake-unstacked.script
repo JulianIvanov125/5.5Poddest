@@ -23,7 +23,7 @@
 
 sleep_mode soft         # soft sleep is off by default (developer switch)
 wait 4000            # boot to the main menu, "Music" selected
-wheel +2 300         # "Extras"
+wheel +3 300         # "Extras" (under Podcasts)
 wait 600
 key SELECT
 wait 1200
