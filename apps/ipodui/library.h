@@ -193,6 +193,14 @@ enum lib_state lib_state(void);          /* cheap; poll from tick() */
  * view's memory is core_alloc'd and freed by lib_close(). 'f' may be NULL
  * (unfiltered). */
 int  lib_open(enum lib_cat cat, const struct lib_filter *f);
+/* An episode (a lib_id()) whose file was deleted on the player: no longer in
+ * its show's list, until the library's check drops it from the database. */
+#define LIB_HIDDEN_MAX 128
+void lib_hide(int id);
+/* The file of podcast episode idx may be deleted on the player: one copied
+ * by hand (Finder's, in iPod_Control, are its own) that is not loaded now;
+ * 'finished': only one heard to its end. Its path in path[]. */
+bool lib_deletable(int view, int idx, bool finished, char *path, size_t len);
 void lib_close(int view);
 int  lib_count(int view);
 /* Label for row idx (copied into buf; the view caches recent rows). */
@@ -222,7 +230,8 @@ void lib_set_book_order(int order);
  * Sorted at lib_open(); an album without a year goes last. Album Flow
  * follows. As lib_set_book_order() otherwise. */
 enum lib_album_order { LIB_ALBUMS_BY_TITLE, LIB_ALBUMS_BY_ARTIST,
-                       LIB_ALBUMS_BY_YEAR, LIB_ALBUM_ORDERS };
+                       LIB_ALBUMS_BY_YEAR, LIB_ALBUMS_BY_NEWEST,
+                       LIB_ALBUM_ORDERS };
 void lib_set_album_order(int order);
 /* The same for the whole Songs list (ipodui_song_order) and the list of
  * shows in Podcasts (ipodui_show_order: by the newest episode's file). An
@@ -354,6 +363,8 @@ struct lib_smart {
     uint16_t days;                      /* file as new as that */
     uint8_t  limit;                     /* up to LIB_SMART_LIMIT, 0: all */
     uint8_t  spare;
+    char     artist[80];                /* as the Artists list has them; what
+                                           is full was cut there */
 };
 /* How many songs it has now; *rep: the first of them (its cover) */
 int  lib_smart_count(const struct lib_smart *m, int *rep);

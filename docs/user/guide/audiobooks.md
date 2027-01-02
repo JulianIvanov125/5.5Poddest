@@ -56,3 +56,9 @@ The voice speeds up or slows down without changing pitch, so it does not sound s
 ## Speed while you listen
 
 Hold **Select** in Now Playing. The first row is **Speed**: press **Select** to go through 1x, 1.25x, 1.5x, 2x and 0.75x. You hear the change at once, and the pitch stays the same. Podcasts keep a speed of their own, apart from audiobooks.
+
+## Deleting podcast episodes
+
+Episodes you copied to the player yourself can be deleted on it. Hold **Select** on one in its show's list and choose **Delete Episode**. Hold **Select** on a show for **Delete Played Episodes**: it takes the ones you heard to the end. Both ask first, and there is no way back.
+
+Episodes that Finder or iTunes put on the player have no such choice: remove them there. Nor has the episode that is playing. A show with no episodes left goes from the list a little later, when the library has been checked.

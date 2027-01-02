@@ -297,7 +297,7 @@ void     ui_arena_reset(uint16_t mark); /* mark <= top, else logged and
 #define UI_ARENA_B_BOOK_PAGE    320     /* screens/audiobooks.c (U1) */
 #define UI_ARENA_B_CHOICE       384     /* screens/settings.c choice (U2a) */
 #define UI_ARENA_B_OTG          320     /* screens/otglist.c (U1) */
-#define UI_ARENA_B_HOLD         280     /* screens/holdmenu.c (U1); +8 sim:
+#define UI_ARENA_B_HOLD         288     /* screens/holdmenu.c (U1); +8 sim:
                                            the list's is_off (#132); +8
                                            sim: its unplayable (#286) */
 #define UI_ARENA_B_SEARCH       2560    /* screens/search.c (U1) */

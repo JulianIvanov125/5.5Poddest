@@ -1,0 +1,73 @@
+# Podcast episodes deleted on the player (screens/epdelete.c): one from its
+# hold menu, then the played ones of its show; Finder's have no such item.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-podcast-delete.script
+# needs: library
+# golden: skip
+# timeout: 150
+# log: hold act epdelete rc=0
+# log: episodes deleted n=1 failed=0
+# log: hold act epdelplayed rc=0
+wait 4000
+wait_db 45000
+bcm_drift off
+wheel +2 300        # Podcasts
+wait 600
+key SELECT
+wait 1200
+shot a_shows
+hold SELECT 1000    # nothing is played yet: no Delete Played
+wait 800
+shot b_show_menu
+key MENU
+wait 800
+key SELECT          # Signal Hour
+wait 1200
+hold SELECT 1000
+wait 800
+wheel +20 30
+wait 300
+wheel -1 300
+wait 400
+shot c_menu
+key SELECT          # Delete Episode
+wait 800
+shot d_question
+key SELECT          # Cancel
+wait 800
+shot e_kept
+hold SELECT 1000
+wait 800
+wheel +20 30
+wait 300
+wheel -1 300
+wait 400
+key SELECT
+wait 800
+wheel -1 300        # Delete
+wait 400
+key SELECT
+wait 1500
+shot f_one_left
+key SELECT          # the other one, to its end
+wait 2500
+shot g_playing
+wait 9000           # it ends, and Now Playing with it
+key MENU
+wait 1200
+hold SELECT 1000    # the show
+wait 800
+wheel +20 30
+wait 300
+wheel -1 300
+wait 400
+shot h_show_menu
+key SELECT          # Delete Played Episodes
+wait 1000
+shot i_question
+wheel -1 300
+wait 400
+key SELECT
+wait 2000
+shot j_shows
+wait 20000          # the library's check
+shot k_checked

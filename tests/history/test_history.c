@@ -254,6 +254,7 @@ int main(int c, char **v)
     for (i = 90; i < 95; i++) last[i] = 1000;
     for (i = 100; i < 110; i++) mtime[i] = now - 6 * 86400;
     for (i = 110; i < 115; i++) mtime[i] = now - 8 * 86400;
+    for (i = 120; i < 130; i++) e[i].artist = "Один ёж";
     load();
     SMART(0, N, .limit = 0);
     SMART(10, 20, .genre = "Рок");
@@ -265,6 +266,10 @@ int main(int c, char **v)
     SMART(90, 95, .last = LIB_SMART_LATELY);
     SMART(100, 110, .days = 7);
     SMART(0, 0, .genre = "Рок", .decade = 1990);
+    SMART(120, 130, .artist = "Один ёж");
+    SMART(120, 125, .artist = "один ёж", .limit = 5, .by = LIB_SMART_RATED);
+    SMART(0, 0, .artist = "Один");      /* whole names */
+    SMART(0, 0, .artist = "Один ёж", .genre = "Рок");
     SMART(60, 65, .limit = 5, .by = LIB_SMART_MOST);
     SMART(100, 110, .limit = 10, .by = LIB_SMART_NEWEST);
     SMART(40, 50, .limit = 10, .by = LIB_SMART_RATED);

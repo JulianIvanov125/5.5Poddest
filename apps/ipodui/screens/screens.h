@@ -177,6 +177,10 @@ enum { UI_PL_BY_TITLE, UI_PL_BY_NEWEST, UI_PL_ORDERS };  /* ipodui_pl_order */
  * (plname.c; arg: its file name, which has to outlast the screen) */
 void  ui_pl_edit_open(bool del);
 extern const struct ui_screen_ops ui_plname_screen, ui_pldel_screen;
+/* Podcast episodes deleted on the player (epdelete.c): how many could be, of
+ * row idx of a view: that episode, or a show's played ones; the question */
+int  ui_ep_deletable(int view, int idx, bool played);
+void ui_ep_delete_open(int view, int idx, bool played);
 void  ui_pl_renamed(const char *name);  /* the list goes to that row */
 /* song 'pos' off the open playlist page's playlist; < 0: not done */
 int   ui_pl_song_remove(int pos);

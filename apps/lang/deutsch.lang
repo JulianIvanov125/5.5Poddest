@@ -31788,3 +31788,88 @@
     ipodui: "Fertig"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_EP
+  desc: iPod UI shell, hold menu of a podcast episode copied by hand
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Episode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Folge löschen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Folge löschen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PLAYED
+  desc: iPod UI shell, hold menu of a podcast: its played episodes
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Played Episodes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Gehörte Folgen löschen"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Gehörte Folgen löschen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_EP_ASK
+  desc: iPod UI shell, Delete Episode: the question
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete this episode?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Diese Folge löschen?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Diese Folge löschen?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_PLAYED_ASK
+  desc: iPod UI shell, Delete Played Episodes: the question; how many is above it
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete the played episodes?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Die gehörten Folgen löschen?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Die gehörten Folgen löschen?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_EP_BODY
+  desc: iPod UI shell, Delete Episode: under the question
+  user: core
+  <source>
+    *: none
+    ipodui: "This cannot be undone."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Das kann nicht rückgängig gemacht werden."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Das kann nicht rückgängig gemacht werden."
+  </voice>
+</phrase>

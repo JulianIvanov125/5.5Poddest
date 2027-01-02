@@ -2780,6 +2780,8 @@ static void asort_ext(struct view *v, uint32_t off, const struct asort *a,
 /* Puts view h, in title order, by 'group' (albums or songs: then by year),
  * or by year, or by k1 as 'newest' has it (a row each). RAM only, no yield
  * after the allocation. */
+static const uint32_t by_file[1];       /* rows_sort(): the newest files */
+
 static void rows_sort(int h, int group, const uint32_t *newest)
 {
     int gen = tagcache_ui_generation();
@@ -2808,7 +2810,14 @@ static void rows_sort(int h, int group, const uint32_t *newest)
     cpu_boost(true);
     for (i = 0; i < n; i++)
     {
-        a[i].k1 = newest ? newest[i] : 0;
+        if (newest == by_file)
+        {
+            const int32_t *s = tagcache_ui_seeks(v->rows[i], NULL);
+
+            a[i].k1 = ~(s ? (uint32_t)s[tag_mtime] : 0);
+        }
+        else
+            a[i].k1 = newest ? newest[i] : 0;
         a[i].k2 = 0;
         if (group != G_NONE)
             key_prefix(label_of(tagcache_context_active(), group,
@@ -2876,13 +2885,45 @@ static void shows_sort(int h)
     rows_sort(h, G_NONE, when);
 }
 
+static int32_t hidden[LIB_HIDDEN_MAX];
+static int hidden_n;
+static int32_t hidden_commit;           /* the ids are of this library */
+
+void lib_hide(int id)
+{
+    if (hidden_commit != tagcache_ui_commitid())
+        hidden_n = 0;
+    hidden_commit = tagcache_ui_commitid();
+    if (id >= 0 && hidden_n < LIB_HIDDEN_MAX)
+        hidden[hidden_n++] = id;
+    book_order_gen++;                   /* open lists reopen */
+}
+
+static void hidden_rows(int h)
+{
+    struct view *v = get_view(h);
+    int i, k, n = 0;
+
+    if (!v || !hidden_n || hidden_commit != tagcache_ui_commitid()
+        || v->group != G_NONE)
+        return;
+    for (i = 0; i < v->count; i++)
+    {
+        for (k = 0; k < hidden_n && hidden[k] != v->rows[i]; k++)
+            ;
+        if (k == hidden_n)
+            v->rows[n++] = v->rows[i];
+    }
+    v->count = slots[h - 1].count = n;
+}
+
 /* The order the listener chose for this list (lib_set_*_order()) */
 static void chosen_order(int h, int cat, const struct lib_filter *f)
 {
     if (cat == LIB_ALBUMS && album_order != LIB_ALBUMS_BY_TITLE)
         rows_sort(h, album_order == LIB_ALBUMS_BY_ARTIST
                      && (!f || f->artist == LIB_ANY) ? G_ARTIST : G_NONE,
-                  NULL);
+                  album_order == LIB_ALBUMS_BY_NEWEST ? by_file : NULL);
     else if (cat == LIB_SONGS && unfiltered(f)
              && song_order != LIB_SONGS_BY_TITLE)
         rows_sort(h, song_order == LIB_SONGS_BY_ARTIST ? G_ARTIST
@@ -3109,6 +3150,8 @@ static int lib_open_held(enum lib_cat cat, const struct lib_filter *f)
     else
 #endif
     h = build(cat, f, &src);
+    if (h > 0 && cat == LIB_PODCASTS)
+        hidden_rows(h);
     if (h > 0)
         chosen_order(h, cat, f);
     tagcache_ui_give_way(false);
@@ -4451,6 +4494,32 @@ const char *lib_path(int view, int idx, char *buf, size_t len)
     const char * result = lib_path_held(view, idx, buf, len);
     tagcache_context_release(held);
     return result;
+}
+
+/* Heard to its end: a play counted and no position kept (one that ended by
+ * itself has none), or a position in its last twentieth */
+static bool episode_finished(int idx)
+{
+    long e = stat_of(idx, tag_lastelapsed);
+    bool plays = stat_of(idx, tag_playcount) > 0;
+    const int32_t *s = tagcache_ui_seeks(idx, NULL);
+    long length = s ? s[tag_length] : 0;
+
+    return e <= 0 ? plays : length > 0 && e >= length - length / 20;
+}
+
+bool lib_deletable(int view, int idx, bool finished, char *path, size_t len)
+{
+    struct view *v = get_view(view);
+    int id;
+
+    if (!v || idx < 0 || idx >= v->count || !view_fresh(v)
+        || v->cls != C_PODCAST || v->group != G_NONE)
+        return false;
+    id = v->rows[idx];
+    return id != loaded_idx() && (!finished || episode_finished(id))
+           && lib_path(view, idx, path, len)
+           && strncasecmp(path, "/iPod_Control/", 14) != 0;
 }
 
 #ifdef LIB_P11
@@ -8310,6 +8379,9 @@ static int smart_rows(struct tagcache_context *ctx, const struct lib_smart *m,
     uint32_t now = (uint32_t)mktime(get_time()), seed = rand();
     int i, k, n = 0, total = tagcache_ui_count_ctx(ctx);
     bool all = m->limit == 0;           /* row in the library's order */
+    size_t len = strlen(m->artist);
+    int artist_tag = -1;
+    int32_t artist = -1;
 
     max = all ? max : MIN(max, MIN(m->limit, LIB_SMART_LIMIT));
     for (i = 0; i < total; i++)
@@ -8338,6 +8410,21 @@ static int smart_rows(struct tagcache_context *ctx, const struct lib_smart *m,
             if (!g || strcasecmp(g, m->genre))
                 continue;
             genre = s[tag_genre];
+        }
+        if (m->artist[0])
+        {
+            int tag;
+
+            g = eff_artist(ctx, s, &tag);
+            if (tag != artist_tag || s[tag] != artist)
+            {
+                if (!g || (len < sizeof(m->artist) - 1
+                           ? ui_casefold_cmp(g, m->artist)
+                           : strncasecmp(g, m->artist, len)))
+                    continue;
+                artist_tag = tag;
+                artist = s[tag];
+            }
         }
         if (all)
         {

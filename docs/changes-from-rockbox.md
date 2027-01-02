@@ -2204,7 +2204,7 @@ The ShellCJK fonts move to a sparse form (`firmware/export/font_sparse.h`, a Pro
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui_eq_preset` 0..27; `ipodui eq ten`, `ipodui eq file` text settings | The 10 Bands EQ and the files of `/EQ` (`apps/ipodui/eqfile_core.c`, `screens/eqten.c`), played by the DSP's EQ | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui dark`, `ipodui accent` (0..6), `ipodui cover colours` | Settings > Appearance (`apps/ipodui/theme.c`): the dark palette, the accent and Now Playing on the cover's colour | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui song speed` (50..200) | Settings > Effects > Song Speed, music only (`apps/ipodui/ab_speed.c`) | `HAVE_IPOD_UI` | Yes |
-| `apps/settings.h`, `apps/settings_list.c` | `ipodui album order` (0..2) | Album lists by title, artist or year (`apps/ipodui/library.c`) | `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui album order` (0..3) | Album lists by title, artist, year or newest first (`apps/ipodui/library.c`) | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui lastfm log` (on, off) | Music > History > Last.fm Log (`apps/ipodui/history.c`) | `HAVE_IPOD_UI` | Yes |
 | `apps/playback.c`, `apps/playback.h` | `audio_stop_after`: pause at the end of the playing song, once, by the way Single Mode pauses | Sleep Timer > End of Song (`apps/ipodui/sleepend.c`) | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui night warm`, `ipodui show format` (on, off) | Settings > Appearance: Night Mode's amber palette (`apps/ipodui/theme.c`); the format line (`screens/nowplaying.c`) | `HAVE_IPOD_UI` | Yes |
