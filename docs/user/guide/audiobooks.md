@@ -44,7 +44,7 @@ Starting a book plays only that book, not the whole list.
 
 Play and Now Playing are for sound only (music, audiobooks and audio podcasts), so a book resumes just as music does. Videos are separate; see [Video](video.md).
 
-Close the book, play music, switch the player off: your place in each book is kept. Open the book again and choose **Resume**.
+Close the book, play music, switch the player off: your place in each book is kept. Open the book again and choose **Resume**. The list of books says how much of each is left. To put one away as read, hold **Select** on it and choose **Mark as Finished**.
 
 ## Speed
 
@@ -59,7 +59,7 @@ Hold **Select** in Now Playing. The first row is **Speed**: press **Select** to 
 
 ## Marking podcast episodes
 
-Hold **Select** on an episode in its show's list. **Mark as Played** takes its dot away, as if you had heard it to the end; **Mark as Unplayed** makes it new again. An episode you left part way also has **From Beginning**. The one that is playing has only that.
+A show says how many of its episodes are new. Hold **Select** on an episode in its show's list. **Mark as Played** takes its dot away, as if you had heard it to the end; **Mark as Unplayed** makes it new again. An episode you left part way also has **From Beginning**. The one that is playing has only that.
 
 ## Deleting podcast episodes
 

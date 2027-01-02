@@ -6,7 +6,7 @@ The photos you sync from a computer. In **Finder** (or iTunes) choose the player
 
 - **The albums**: each with its first photo and how many it has. **All Photos** is everything. The first 40 albums are listed.
 - **An album**: turn the wheel to go through the small pictures, and press **Select** to open one.
-- **A photo**: turn the wheel for the one before or after it. Press **Select** to start a slide show, four seconds a photo, round and round; the screen stays on. Press **Select** again to stop it, and **Menu** to go back.
+- **A photo**: turn the wheel for the one before or after it. Press **Select** to start a slide show, four seconds a photo unless you choose another time in **Settings › Appearance › Slide Show** (**Shuffle Photos** there shows them in any order), round and round; the screen stays on. Press **Select** again to stop it, and **Menu** to go back.
 
 Music plays on while you look, and **Play** and the skip buttons still belong to it.
 
