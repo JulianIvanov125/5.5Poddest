@@ -20,7 +20,7 @@ shot b_settings_row
 key SELECT
 wait 1000
 wheel +40 20
-wheel -9 200
+wheel -10 200
 wait 500
 shot c_row
 key SELECT
