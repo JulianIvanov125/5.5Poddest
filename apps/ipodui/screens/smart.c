@@ -143,15 +143,24 @@ static const short field_lang[F_N] = {
     LANG_IPODUI_SMART_PLAYS, LANG_IPODUI_SMART_LAST, LANG_IPODUI_SMART_ADDED,
     LANG_IPODUI_SMART_LIMIT, LANG_IPODUI_SMART_BY,
 };
-static const unsigned char v_plays[] = { 0, 255, 1, 3, 5, 10, 25, 50 };
+static const unsigned char v_plays[] = {
+    0, 255, LIB_SMART_FEWER + 3, LIB_SMART_FEWER + 5, LIB_SMART_FEWER + 10,
+    1, 3, 5, 10, 25, 50 };
 static const unsigned char v_limit[] = { 0, 25, 50, 100, 200 };
 static const short v_days[] = { 0, 7, 30, 90, 180, 365 };
 static const short by_lang[LIB_SMART_BY_N] = {
     LANG_IPODUI_SMART_RANDOM, LANG_IPODUI_MIX_TOP, LANG_IPODUI_SMART_LEAST,
     LANG_IPODUI_SMART_NEWEST, LANG_IPODUI_SMART_RATED,
+    LANG_IPODUI_SMART_OLDEST, LANG_IPODUI_SMART_LOWEST,
+    LANG_IPODUI_SMART_FEWEST,
 };
+/* Years: the decades, the newest of them the 2020s, then the single years,
+ * the newest first */
+#define DECADES     8
+#define YEAR_FIRST  1950
+#define YEAR_LAST   2029
 static const unsigned char field_n[F_N] = {
-    0, 0, 9, 6, ARRAYLEN(v_plays), 3, ARRAYLEN(v_days), ARRAYLEN(v_limit),
+    0, 0, 1 + DECADES + YEAR_LAST - YEAR_FIRST + 1, 6, ARRAYLEN(v_plays), 3, ARRAYLEN(v_days), ARRAYLEN(v_limit),
     LIB_SMART_BY_N,
 };
 
@@ -164,7 +173,10 @@ static const char *value_text(int f, int i, char *buf, size_t len)
     switch (f)
     {
     case F_YEARS:
-        snprintf(buf, len, "%d-%d", 1940 + 10 * i, 1949 + 10 * i);
+        if (i > DECADES)
+            snprintf(buf, len, "%d", YEAR_LAST + DECADES + 1 - i);
+        else
+            snprintf(buf, len, "%d-%d", 1940 + 10 * i, 1949 + 10 * i);
         break;
     case F_STARS:
         snprintf(buf, len, i < 5 ? "%d+" : "%d", i);
@@ -172,7 +184,11 @@ static const char *value_text(int f, int i, char *buf, size_t len)
     case F_PLAYS:
         if (v_plays[i] == 255)
             return str(LANG_IPODUI_SMART_NEVER);
-        snprintf(buf, len, "%d+", v_plays[i]);
+        if (v_plays[i] > LIB_SMART_FEWER)
+            snprintf(buf, len, str(LANG_IPODUI_SMART_FEWER),
+                     v_plays[i] - LIB_SMART_FEWER);
+        else
+            snprintf(buf, len, "%d+", v_plays[i]);
         break;
     case F_LAST:
         return str(i == LIB_SMART_LATELY ? LANG_IPODUI_SMART_LATELY
@@ -196,7 +212,9 @@ static int value_get(const struct lib_smart *m, int f)
     switch (f)
     {
     case F_YEARS:
-        return m->decade ? (m->decade - 1940) / 10 : 0;
+        return !m->decade ? 0 : m->one_year ? YEAR_LAST + DECADES + 1
+                                              - m->decade
+                                            : (m->decade - 1940) / 10;
     case F_STARS:
         return MIN(m->stars, 5);
     case F_PLAYS:
@@ -222,7 +240,11 @@ static void value_set(struct lib_smart *m, int f, int i)
 {
     switch (f)
     {
-    case F_YEARS: m->decade = i ? 1940 + 10 * i : 0; break;
+    case F_YEARS:
+        m->one_year = i > DECADES;
+        m->decade = m->one_year ? YEAR_LAST + DECADES + 1 - i
+                                : i ? 1940 + 10 * i : 0;
+        break;
     case F_STARS: m->stars = i; break;
     case F_PLAYS: m->plays = v_plays[i]; break;
     case F_LAST:  m->last = i; break;

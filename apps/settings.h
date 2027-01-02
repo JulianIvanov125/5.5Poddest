@@ -735,6 +735,7 @@ struct user_settings
     /* Settings > Shuffle: how the lists start (enum lib_lists in
      * ipodui/lib_shuffle.h); playlist_shuffle is what plays now */
     int ipodui_shuffle_lists;
+    int ipodui_after_album;     /* UI_AFTER_*: ipodui/afteralbum.h */
     int ipodui_usb_mode;        /* UI_USB_MODE_*: ipodui/usbscreen.h */
     /* Settings > Audiobooks speed (enum ab_speed: 0 Slower 0.75x, 1 Normal,
      * 2 Faster 1.25x); audiobooks only (P6 D14) */

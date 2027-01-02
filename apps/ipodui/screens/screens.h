@@ -181,6 +181,12 @@ extern const struct ui_screen_ops ui_plname_screen, ui_pldel_screen;
  * row idx of a view: that episode, or a show's played ones; the question */
 int  ui_ep_deletable(int view, int idx, bool played);
 void ui_ep_delete_open(int view, int idx, bool played);
+/* mixes.c: the Smart Mixes that are not hidden into m[LIB_MIX_MAX]; the two
+ * are the hold menu's, for the page it was opened on */
+struct lib_mix;
+int  ui_mixes_shown(struct lib_mix *m);
+void ui_mix_songs_open(void);
+void ui_mix_hide(bool hide);            /* false: all are back */
 void  ui_pl_renamed(const char *name);  /* the list goes to that row */
 /* song 'pos' off the open playlist page's playlist; < 0: not done */
 int   ui_pl_song_remove(int pos);

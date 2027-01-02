@@ -1291,6 +1291,8 @@ const struct settings_list settings[] = {
                 NULL, NULL, NULL),
     OFFON_SETTING(0, ipodui_notes, LANG_IPODUI_NOTES, true,
                   "ipodui song notes", NULL),
+    INT_SETTING(0, ipodui_after_album, LANG_IPODUI_AFTER_ALBUM, 0,
+                "ipodui after album", UNIT_INT, 0, 2, 1, NULL, NULL, NULL),
     INT_SETTING(0, ipodui_usb_mode, LANG_IPODUI_USB_MODE, 0,
                 "ipodui usb mode", UNIT_INT, 0, 4, 1, NULL, NULL, NULL),
     /* P6 D14: 0 Slower, 1 Normal, 2 Faster (enum ab_speed in ab_book.h) */

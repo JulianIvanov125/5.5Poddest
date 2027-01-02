@@ -31873,3 +31873,258 @@
     ipodui: "Das kann nicht rückgängig gemacht werden."
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_ALBUM
+  desc: iPod UI shell, Settings, what an album goes on with at its end
+  user: core
+  <source>
+    *: none
+    ipodui: "After an Album"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Nach einem Album"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Nach einem Album"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_AFTER_ALBUM
+  desc: iPod UI shell, the caption of After an Album
+  user: core
+  <source>
+    *: none
+    ipodui: "What plays when an album ends, with Repeat off."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Was nach einem Album läuft, ohne Wiederholen."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Was nach einem Album läuft, ohne Wiederholen."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_STOP
+  desc: iPod UI shell, After an Album: nothing plays
+  user: core
+  <source>
+    *: none
+    ipodui: "Stop"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Stopp"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Stopp"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_RANDOM
+  desc: iPod UI shell, After an Album: one of the Smart Mixes
+  user: core
+  <source>
+    *: none
+    ipodui: "Random Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zufälliger Mix"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zufälliger Mix"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_AFTER_LAST
+  desc: iPod UI shell, After an Album: songs like its last one
+  user: core
+  <source>
+    *: none
+    ipodui: "Last Song Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mix des letzten Titels"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mix des letzten Titels"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MARK_PLAYED
+  desc: iPod UI shell, hold menu of a podcast episode
+  user: core
+  <source>
+    *: none
+    ipodui: "Mark as Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Als gehört markieren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Als gehört markieren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MARK_UNPLAYED
+  desc: iPod UI shell, hold menu of a podcast episode
+  user: core
+  <source>
+    *: none
+    ipodui: "Mark as Unplayed"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Als ungehört markieren"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Als ungehört markieren"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_HIDE
+  desc: iPod UI shell, hold menu of a Smart Mix
+  user: core
+  <source>
+    *: none
+    ipodui: "Hide Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Mix ausblenden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Mix ausblenden"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MIX_RESTORE
+  desc: iPod UI shell, hold menu of a Smart Mix: all hidden ones are back
+  user: core
+  <source>
+    *: none
+    ipodui: "Restore Hidden Mixes"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Ausgeblendete einblenden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Ausgeblendete einblenden"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_OLDEST
+  desc: iPod UI shell, smart playlist, Choose By
+  user: core
+  <source>
+    *: none
+    ipodui: "Least Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Zuerst hinzugefügt"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Zuerst hinzugefügt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_LOWEST
+  desc: iPod UI shell, smart playlist, Choose By
+  user: core
+  <source>
+    *: none
+    ipodui: "Lowest Rated"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Niedrigste Wertung"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Niedrigste Wertung"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_FEWEST
+  desc: iPod UI shell, smart playlist, Choose By
+  user: core
+  <source>
+    *: none
+    ipodui: "Least Played"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Am wenigsten gespielt"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Am wenigsten gespielt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_SMART_FEWER
+  desc: iPod UI shell, smart playlist, Plays; %d is a number
+  user: core
+  <source>
+    *: none
+    ipodui: "Fewer than %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Weniger als %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Weniger als %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HOLD_LIGHT
+  desc: iPod UI shell, Appearance, the light while the Hold switch is on
+  user: core
+  <source>
+    *: none
+    ipodui: "Light on Hold"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Licht bei Hold"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Licht bei Hold"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CHARGE_LIGHT
+  desc: iPod UI shell, Appearance, the light stays on while charging
+  user: core
+  <source>
+    *: none
+    ipodui: "Light on Charger"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Licht beim Laden"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Licht beim Laden"
+  </voice>
+</phrase>

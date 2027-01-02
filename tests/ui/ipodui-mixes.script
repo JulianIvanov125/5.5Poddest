@@ -29,7 +29,9 @@ wheel +1 200
 shot c_turning
 wait 800
 shot d_third
-hold SELECT 1000
+hold SELECT 1000    # its menu
+wait 800
+key SELECT          # Songs
 wait 1500
 shot e_songs
 wheel +3 200

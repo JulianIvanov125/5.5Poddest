@@ -201,6 +201,13 @@ void lib_hide(int id);
  * by hand (Finder's, in iPod_Control, are its own) that is not loaded now;
  * 'finished': only one heard to its end. Its path in path[]. */
 bool lib_deletable(int view, int idx, bool finished, char *path, size_t len);
+/* A podcast view's episode: 0 not begun, 1 begun, 2 played, 3
+ * the one loaded; -1: not one.
+ * lib_mark(): as if played to its end, or never; not the one loaded.
+ * lib_restart(): plays it from its beginning. May block. */
+int  lib_episode_state(int view, int idx);
+bool lib_mark(int view, int idx, bool played);
+int  lib_restart(int view, int idx);
 void lib_close(int view);
 int  lib_count(int view);
 /* Label for row idx (copied into buf; the view caches recent rows). */
@@ -289,7 +296,8 @@ int  lib_shuffle_all(void);              /* all music (not books/podcasts) */
  * Top: the LIB_MIX_ADDED_N songs played most, each at least twice. */
 enum lib_mix_kind { LIB_MIX_FORGOTTEN, LIB_MIX_NEVER, LIB_MIX_GENRE,
                     LIB_MIX_DECADE, LIB_MIX_ADDED, LIB_MIX_TOP,
-                    LIB_MIX_LIKE };     /* like 'rep': lib_mix_like() */
+                    LIB_MIX_LIKE,       /* like 'rep': lib_mix_like() */
+                    LIB_MIX_AFTER };    /* the same, without 'rep' */
 #define LIB_MIX_ADDED_N 100
 #define LIB_MIX_PLAYS   3
 #define LIB_MIX_RECENT  500
@@ -323,6 +331,11 @@ int  lib_mix_play(const struct lib_mix *m);
  * than LIB_MIX_LEAST). It starts at 'elapsed' / 'offset'. 0, or < 0: no
  * other song is like it. */
 int  lib_mix_like(int idx, unsigned long elapsed, unsigned long offset);
+/* The same mix without the song itself, from any of its songs */
+int  lib_mix_after(int idx);
+/* The queue is one album, started from its row or its songs (it is not known
+ * any more after a restart) */
+bool lib_queue_is_album(void);
 /* Listening History (history.h): what was played most in a year (0: ever),
  * the most plays first. Returns how many rows, 0 with nothing, < 0 without
  * memory or a library; tot counts every play, of songs gone since too.
@@ -350,19 +363,22 @@ int  lib_played_play(const struct lib_played *row, int n, int start);
 /* A smart playlist of the user's: songs that meet every condition set (0
  * or "": any), the first 'limit' of them in the order 'by'. */
 enum lib_smart_by { LIB_SMART_RANDOM, LIB_SMART_MOST, LIB_SMART_LEAST,
-                    LIB_SMART_NEWEST, LIB_SMART_RATED, LIB_SMART_BY_N };
+                    LIB_SMART_NEWEST, LIB_SMART_RATED, LIB_SMART_OLDEST,
+                    LIB_SMART_LOWEST, LIB_SMART_FEWEST, LIB_SMART_BY_N };
 enum { LIB_SMART_LATELY = 1, LIB_SMART_NOT_LATELY };
 #define LIB_SMART_LIMIT 200
+#define LIB_SMART_FEWER 200
 struct lib_smart {
     char     genre[56];
     uint16_t decade;                    /* its first year */
     uint8_t  stars;                     /* as many or more */
-    uint8_t  plays;                     /* as many or more; 255: none */
+    uint8_t  plays;                     /* as many or more; 255: none;
+                                           LIB_SMART_FEWER + n: fewer than n */
     uint8_t  last;                      /* LATELY, NOT_LATELY */
     uint8_t  by;
     uint16_t days;                      /* file as new as that */
     uint8_t  limit;                     /* up to LIB_SMART_LIMIT, 0: all */
-    uint8_t  spare;
+    uint8_t  one_year;                  /* 'decade' is a single year */
     char     artist[80];                /* as the Artists list has them; what
                                            is full was cut there */
 };

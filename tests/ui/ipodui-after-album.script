@@ -1,0 +1,63 @@
+# Settings > After an Album > Last Song Mix: the album's last song ends, and
+# the mix of it goes on without that song. Then the light settings' rows.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-after-album.script
+# disk: bare
+# disk-file: build/histfix/1.m4a Music/1.m4a
+# disk-file: build/histfix/2.m4a Music/2.m4a
+# golden: skip
+# timeout: 150
+# log: after album mode=2 rc=0
+
+wait 4000
+wait_db 60000
+wheel +40 20
+wait 400
+shot a_main
+wheel -40 20
+wheel +4 200
+wait 400
+shot b_settings_row
+key SELECT
+wait 1000
+wheel +40 20
+wheel -7 200
+wait 500
+shot c_row
+key SELECT
+wait 900
+wheel +2 300
+wait 400
+shot d_choice
+key SELECT
+wait 900
+wheel -2 200        # Appearance
+wait 400
+key SELECT
+wait 900
+wheel +40 20
+wait 400
+shot e_light
+key MENU
+wait 900
+key MENU
+wait 900
+wheel -40 20
+key SELECT          # Music
+wait 900
+shot f_music
+wheel +2 300        # Albums
+wait 400
+key SELECT
+wait 1200
+shot g_albums
+key SELECT
+wait 1200
+wheel +5 100
+wait 400
+shot h_songs
+key SELECT
+wait 33000
+shot i_goes_on
+wait 3000
+expect_playing 500
+quit

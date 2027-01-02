@@ -1,0 +1,40 @@
+# A Smart Mix hidden from its menu, then all of them back.
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-mix-hide.script
+# needs: library
+# golden: skip
+# timeout: 90
+# log: hold act mixhide rc=0
+# log: mixes hidden n=1 ok=1
+# log: hold act mixrestore rc=0
+# log: mixes hidden n=0 ok=1
+wait 1000
+bcm_drift off
+wait_db 30000
+battery 100
+wait 2000
+key SELECT          # Music
+wait 800
+wheel +40 20
+wait 800
+wheel -1 300
+wait 400
+key SELECT          # Smart Mixes
+wait 2000
+shot a_first
+hold SELECT 1000
+wait 800
+shot b_menu
+wheel +1 200
+wait 300
+key SELECT          # Hide Mix
+wait 1500
+shot c_hidden
+hold SELECT 1000
+wait 800
+wheel +2 200
+wait 300
+shot d_menu
+key SELECT          # Restore Hidden Mixes
+wait 1500
+shot e_back
+quit

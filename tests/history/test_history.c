@@ -263,6 +263,11 @@ int main(int c, char **v)
     SMART(40, 50, .stars = 4);
     SMART(60, 70, .plays = 10);
     SMART(80, 85, .plays = 255);
+    SMART(80, 85, .plays = LIB_SMART_FEWER + 1);
+    SMART(25, 26, .decade = 1995, .one_year = 1);
+    SMART(80, 85, .limit = 5, .by = LIB_SMART_FEWEST);
+    SMART(0, 5, .limit = 5, .by = LIB_SMART_LOWEST);
+    SMART(110, 115, .days = 30, .limit = 5, .by = LIB_SMART_OLDEST);
     SMART(90, 95, .last = LIB_SMART_LATELY);
     SMART(100, 110, .days = 7);
     SMART(0, 0, .genre = "Рок", .decade = 1990);

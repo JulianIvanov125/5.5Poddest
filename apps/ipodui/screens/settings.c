@@ -61,6 +61,7 @@
 #include "timefuncs.h"
 #include "ipodui/theme.h"
 #include "ipodui/night.h"
+#include "ipodui/afteralbum.h"
 #include "ipodui/paint.h"
 #include "ipodui/list.h"
 #include "ipodui/rowart.h"
@@ -545,6 +546,49 @@ static const short usb_lang[UI_USB_MODES] = {
     LANG_IPODUI_USB_AS_DISK, LANG_IPODUI_USB_AS_DAC,
     LANG_IPODUI_USB_MODE_CHARGE };
 
+static const short after_lang[UI_AFTER_N] = {
+    LANG_IPODUI_AFTER_STOP, LANG_IPODUI_AFTER_RANDOM,
+    LANG_IPODUI_AFTER_LAST };
+
+static int after_value(void) { return global_settings.ipodui_after_album; }
+
+static void after_set(int i)
+{
+    global_settings.ipodui_after_album = i;
+}
+
+static const char *after_label(int i, char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(after_lang[i]);
+}
+
+/* The light while Hold is on: none, or as at any other time */
+static bool hold_light(void)
+{
+    return global_settings.backlight_on_button_hold != 1;
+}
+
+static void act_hold_light(void)
+{
+    global_settings.backlight_on_button_hold = hold_light();
+    backlight_set_on_button_hold(global_settings.backlight_on_button_hold);
+    changed();
+}
+
+static bool charge_light(void)
+{
+    return global_settings.backlight_timeout_plugged == 0;
+}
+
+static void act_charge_light(void)
+{
+    global_settings.backlight_timeout_plugged
+        = charge_light() ? MAX(global_settings.backlight_timeout, 5) : 0;
+    backlight_set_timeout_plugged(global_settings.backlight_timeout_plugged);
+    changed();
+}
+
 static int usb_value(void) { return global_settings.ipodui_usb_mode; }
 
 static void usb_set(int i)
@@ -888,6 +932,12 @@ static const char *cap_notes(char *buf, size_t len)
     return str(LANG_IPODUI_CAP_NOTES);
 }
 
+static const char *cap_after(char *buf, size_t len)
+{
+    (void)buf; (void)len;
+    return str(LANG_IPODUI_CAP_AFTER_ALBUM);
+}
+
 static const char *cap_usb(char *buf, size_t len)
 {
     (void)buf; (void)len;
@@ -943,6 +993,8 @@ static const struct set_tile
     t_wheel    = { LANG_IPODUI_WHEEL, PANELART_CLICKER, cap_format },
     t_wake     = { LANG_IPODUI_WAKE, PANELART_SUN, cap_wake },
     t_notes    = { LANG_IPODUI_NOTES, PANELART_BOOK, cap_notes },
+    t_after    = { LANG_IPODUI_AFTER_ALBUM, PANELART_MENU, cap_after },
+    t_light    = { LANG_IPODUI_HOLD_LIGHT, PANELART_SUN, cap_format },
     t_usb      = { LANG_IPODUI_USB_MODE, PANELART_MENU, cap_usb },
     t_cf       = { LANG_IPODUI_CROSSFEED, PANELART_SPEAKER, cap_cf },
     t_sc       = { LANG_IPODUI_SOUND_CHECK, PANELART_SPEAKER, cap_sc },
@@ -983,6 +1035,9 @@ static const struct set_choice c_wheel = {
 static const struct set_choice c_wake = {
     LANG_IPODUI_WAKE, &t_wake, UI_WAKE_KINDS, wake_value, wake_set,
     wake_label };
+static const struct set_choice c_after = {
+    LANG_IPODUI_AFTER_ALBUM, &t_after, UI_AFTER_N, after_value, after_set,
+    after_label };
 static const struct set_choice c_usb = {
     LANG_IPODUI_USB_MODE, &t_usb, UI_USB_MODES, usb_value, usb_set,
     usb_label };
@@ -1374,9 +1429,11 @@ static struct ui_menu_item look_items[] = {
     VALUE(act_half, t_half),
     VALUE(act_batt_pct, t_batt),
     VALUE(act_notes, t_notes),
+    VALUE(act_hold_light, t_light),
+    VALUE(act_charge_light, t_light),
 };
 
-static char look_value[6][48];
+static char look_value[8][48];
 
 static struct ui_menu look_menu = {
     NULL, look_items, ARRAYLEN(look_items), true, false, look_refresh
@@ -1410,6 +1467,14 @@ static void look_refresh(void)
              str(LANG_IPODUI_NOTES), UI_VALUE_SEP,
              str(global_settings.ipodui_notes ? LANG_ON : LANG_OFF));
     look_items[7].label = look_value[5];
+    snprintf(look_value[6], sizeof(look_value[6]), "%s%c%s",
+             str(LANG_IPODUI_HOLD_LIGHT), UI_VALUE_SEP,
+             str(hold_light() ? LANG_ON : LANG_OFF));
+    look_items[8].label = look_value[6];
+    snprintf(look_value[7], sizeof(look_value[7]), "%s%c%s",
+             str(LANG_IPODUI_CHARGE_LIGHT), UI_VALUE_SEP,
+             str(charge_light() ? LANG_ON : LANG_OFF));
+    look_items[9].label = look_value[7];
 }
 
 /* -- Effects: Crossfeed, Mono Audio, Sound Check, Song Speed ---------------- */
@@ -1477,6 +1542,7 @@ static struct ui_menu_item items[] = {
     VALUE(act_sort, t_sort),
     ROW(&ui_menu_screen, &look_menu, NULL, t_look),
     ROW(&ui_menu_screen, &fx_menu, NULL, t_effects),
+    ROW(&choice_screen, &c_after, NULL, t_after),
     ROW(&choice_screen, &c_wheel, NULL, t_wheel),
     ROW(&choice_screen, &c_wake, NULL, t_wake),
     ROW(&choice_screen, &c_usb, NULL, t_usb),
@@ -1497,7 +1563,8 @@ static const short item_lang[ARRAYLEN(items)] = {
 #endif
     LANG_IPODUI_CLICKER, LANG_IPODUI_DATE_TIME,
     LANG_IPODUI_SORT_BY, LANG_IPODUI_APPEARANCE, LANG_IPODUI_EFFECTS,
-    LANG_IPODUI_WHEEL, LANG_IPODUI_WAKE, LANG_IPODUI_USB_MODE, LANG_LANGUAGE,
+    LANG_IPODUI_AFTER_ALBUM, LANG_IPODUI_WHEEL, LANG_IPODUI_WAKE,
+    LANG_IPODUI_USB_MODE, LANG_LANGUAGE,
     LANG_IPODUI_LEGAL,
     LANG_IPODUI_NEWSW_RESTART,
     LANG_IPODUI_RESET_SETTINGS,

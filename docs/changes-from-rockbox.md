@@ -2207,6 +2207,8 @@ The ShellCJK fonts move to a sparse form (`firmware/export/font_sparse.h`, a Pro
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui album order` (0..3) | Album lists by title, artist, year or newest first (`apps/ipodui/library.c`) | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui lastfm log` (on, off) | Music > History > Last.fm Log (`apps/ipodui/history.c`) | `HAVE_IPOD_UI` | Yes |
 | `apps/playback.c`, `apps/playback.h` | `audio_stop_after`: pause at the end of the playing song, once, by the way Single Mode pauses | Sleep Timer > End of Song (`apps/ipodui/sleepend.c`) | `HAVE_IPOD_UI` | Yes |
+| `apps/playback.c`, `apps/playback.h` | `audio_list_ended`, `audio_list_ended_at`: the last song of a queue that played to its end, and when | Settings > After an Album (`apps/ipodui/afteralbum.c`) | `HAVE_IPOD_UI` | Yes |
+| `apps/settings.h`, `apps/settings_list.c` | `ipodui after album` (0..2) | the same | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui night warm`, `ipodui show format` (on, off) | Settings > Appearance: Night Mode's amber palette (`apps/ipodui/theme.c`); the format line (`screens/nowplaying.c`) | `HAVE_IPOD_UI` | Yes |
 | `apps/settings.h`, `apps/settings_list.c` | `ipodui night` (0..2), `ipodui night from`, `ipodui night until` (0..23) | Settings > Appearance > Night Mode (`apps/ipodui/night.c`) | `HAVE_IPOD_UI` | Yes |
 | `lib/rbcodec/dsp/dsp_misc.c` | `dsp_set_pitch()` under the DSP's cross-core lock | Changed while a song plays | none | No change without a second core's lock |

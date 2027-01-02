@@ -4522,9 +4522,83 @@ bool lib_deletable(int view, int idx, bool finished, char *path, size_t len)
            && strncasecmp(path, "/iPod_Control/", 14) != 0;
 }
 
+static int episode_id(int view, int idx)
+{
+    struct view *v = get_view(view);
+
+    return v && idx >= 0 && idx < v->count && view_fresh(v)
+           && v->cls == C_PODCAST && v->group == G_NONE ? v->rows[idx] : -1;
+}
+
+int lib_episode_state(int view, int idx)
+{
+    int id = episode_id(view, idx);
+
+    return id < 0 ? -1 : id == loaded_idx() ? 3 : episode_finished(id) ? 2
+           : stat_of(id, tag_lastelapsed) > 0 ? 1 : 0;
+}
+
+/* Its place goes back to the beginning; plays: its count, or -1 to keep it */
+static bool episode_set(int view, int idx, long plays)
+{
+    static const unsigned char tags[] = { tag_lastelapsed, tag_lastoffset,
+                                          tag_playcount };
+    static char path[MAX_PATH];
+    static struct tagcache_search tcs;
+    int id = episode_id(view, idx);
+    long values[3] = { 0, 0, plays };
+    bool ok;
+
+    if (id < 0 || !lib_path(view, idx, path, sizeof(path)))
+        return false;
+#ifndef ARTFMT_HOST                     /* the host tests have no such queue */
+    tcs.context = tagcache_context_active();
+    ok = tagcache_ui_update_stats(path, id, tagcache_ui_bind_token(&tcs),
+                                  plays < 0 ? 2 : 3, tags, values);
+#else
+    (void)tags; (void)tcs; (void)values;
+    ok = false;
+#endif
+    UPDATE_TRACE("lib episode id=%d plays=%ld ok=%d", id, plays, ok);
+    return ok;
+}
+
+bool lib_mark(int view, int idx, bool played)
+{
+    int id = episode_id(view, idx);
+    bool ok = id >= 0 && id != loaded_idx()
+              && episode_set(view, idx, played
+                             ? MAX(stat_of(id, tag_playcount), 1) : 0);
+
+    if (ok)
+        book_order_gen++;               /* open lists reopen: the dots */
+    return ok;
+}
+
+int lib_restart(int view, int idx)
+{
+    return episode_set(view, idx, -1) ? lib_play(view, idx, false) : -1;
+}
+
 #ifdef LIB_P11
 static int search_play(int view, int idx, bool shuffle);
 #endif
+
+/* A list of music: an album's songs are of any class (classify()), a book's
+ * tracks or a show's episodes are listed the same way */
+static bool music_view(const struct view *v)
+{
+    int32_t flag;
+    const int32_t *t;
+
+    if (!v || v->cls == C_MUSIC)
+        return v != NULL;
+    if (v->cls != C_ANY || v->cat != LIB_SONGS || v->group != G_NONE
+        || v->count <= 0)
+        return false;
+    t = tagcache_ui_seeks(v->rows[0], &flag);
+    return t && class_ok(C_MUSIC, flag, t);
+}
 
 static int lib_play_held(int view, int idx, bool shuffle)
 {
@@ -4536,7 +4610,7 @@ static int lib_play_held(int view, int idx, bool shuffle)
 
     /* what the queue is made of: lib_queue_around() can build it again */
     org.ok = false;
-    if (v && v->cls == C_MUSIC)
+    if (music_view(v))
     {
         org.f = view_f[view - 1];
         org.gen = tagcache_ui_generation();
@@ -4677,7 +4751,7 @@ static enum np_shuffle list_mode(int view, int idx)
                ? lib_shuffle_lists(kind == SRCH_ALBUM) : NP_SHUFFLE_OFF;
     }
 #endif
-    if (v->cls != C_MUSIC)
+    if (!music_view(v))
         return NP_SHUFFLE_OFF;
     return lib_shuffle_lists(v->group == G_ALBUM
                              || (v->group == G_NONE
@@ -4698,6 +4772,13 @@ int lib_play(int view, int idx, bool shuffle)
         lib_shuffle_started(mode, shuffle);
     tagcache_context_release(held);
     return result;
+}
+
+bool lib_queue_is_album(void)
+{
+    /* (an update of the library meanwhile changes nothing of that) */
+    return org.ok && org.f.album != LIB_ANY
+           && playlist_get_current()->created_tick == grp_tick;
 }
 
 int lib_queue_around(enum lib_around what, int idx)
@@ -7993,7 +8074,8 @@ static bool mix_has(struct tagcache_context *ctx, const struct mix_of *o,
             || (m->kind == LIB_MIX_GENRE && s[tag_genre] != o->genre)
             || (m->kind == LIB_MIX_DECADE
                 && mix_decade(s) != (m->value - MIX_FROM) / 10)
-            || (m->kind == LIB_MIX_LIKE && !mix_like(ctx, o->r, s, m->value)));
+            || (m->kind >= LIB_MIX_LIKE && !mix_like(ctx, o->r, s, m->value))
+            || (m->kind == LIB_MIX_AFTER && i == m->rep));
 }
 
 /* The mix's songs into rows (NULL: only counts them) */
@@ -8122,10 +8204,11 @@ int lib_mix_play(const struct lib_mix *m)
     return result;
 }
 
-int lib_mix_like(int idx, unsigned long elapsed, unsigned long offset)
+static int mix_of_song(int kind, int idx, unsigned long elapsed,
+                       unsigned long offset)
 {
     struct tagcache_context *held = tagcache_context_acquire();
-    struct lib_mix m = { LIB_MIX_LIKE, 0, 1, idx };
+    struct lib_mix m = { kind, 0, 1, idx };
     int result = -1;
 
     if (lib_state() == LIB_READY && idx >= 0 && idx < tagcache_ui_count())
@@ -8133,11 +8216,21 @@ int lib_mix_like(int idx, unsigned long elapsed, unsigned long offset)
         struct tagcache_context *ctx = tagcache_context_active();
 
         m.value = mix_rows(ctx, &m, NULL, LIB_MIX_LEAST) >= LIB_MIX_LEAST;
-        if (mix_rows(ctx, &m, NULL, 2) > 1)
+        if (mix_rows(ctx, &m, NULL, 2) > (kind == LIB_MIX_LIKE))
             result = lib_mix_play_held(&m, elapsed, offset);
     }
     tagcache_context_release(held);
     return result;
+}
+
+int lib_mix_like(int idx, unsigned long elapsed, unsigned long offset)
+{
+    return mix_of_song(LIB_MIX_LIKE, idx, elapsed, offset);
+}
+
+int lib_mix_after(int idx)
+{
+    return mix_of_song(LIB_MIX_AFTER, idx, 0, 0);
 }
 
 /* -- Listening History, smart playlists -- */
@@ -8396,10 +8489,13 @@ static int smart_rows(struct tagcache_context *ctx, const struct lib_smart *m,
         lately = s[tag_playcount] > 0
                  && s[tag_lastplayed] > plays - LIB_MIX_RECENT;
         if ((m->decade && (s[tag_year] < m->decade
-                           || s[tag_year] > m->decade + 9))
+                           || s[tag_year] > m->decade
+                                            + (m->one_year ? 0 : 9)))
             || s[tag_rating] < 2 * m->stars
             || (m->plays == 255 ? s[tag_playcount] != 0
-                                : s[tag_playcount] < m->plays)
+                : m->plays > LIB_SMART_FEWER
+                ? s[tag_playcount] >= m->plays - LIB_SMART_FEWER
+                : s[tag_playcount] < m->plays)
             || (m->last && lately != (m->last == LIB_SMART_LATELY))
             || (m->days && now > (uint32_t)s[tag_mtime]
                 && now - (uint32_t)s[tag_mtime] > m->days * 86400u))
@@ -8439,6 +8535,9 @@ static int smart_rows(struct tagcache_context *ctx, const struct lib_smart *m,
         case LIB_SMART_LEAST:   r = ~(uint32_t)s[tag_lastplayed]; break;
         case LIB_SMART_NEWEST:  r = s[tag_mtime]; break;
         case LIB_SMART_RATED:   r = s[tag_rating]; break;
+        case LIB_SMART_OLDEST:  r = ~(uint32_t)s[tag_mtime]; break;
+        case LIB_SMART_LOWEST:  r = ~(uint32_t)s[tag_rating]; break;
+        case LIB_SMART_FEWEST:  r = ~(uint32_t)s[tag_playcount]; break;
         default:                r = (i + seed) * 2654435761u;
                                 r ^= r >> 15; r *= 2246822519u; break;
         }

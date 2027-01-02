@@ -32,7 +32,9 @@ wait 1000
 wheel -40 20
 wait 1200
 shot listed
-hold SELECT 1000    # its songs
+hold SELECT 1000    # its menu
+wait 800
+key SELECT          # its songs
 wait 1200
 shot songs
 key MENU

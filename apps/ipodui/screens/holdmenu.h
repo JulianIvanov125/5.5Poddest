@@ -41,9 +41,13 @@ enum ui_hold_item { UI_HOLD_ADD_OTG, UI_HOLD_REMOVE_OTG, UI_HOLD_BROWSE_ALBUM,
                     UI_HOLD_ADD_PL,
                     UI_HOLD_REMOVE_PL, UI_HOLD_RENAME_PL, UI_HOLD_DELETE_PL,
                     UI_HOLD_DELETE_EP, UI_HOLD_DELETE_PLAYED,
+                    UI_HOLD_PLAYED, UI_HOLD_UNPLAYED, UI_HOLD_START,
+                    UI_HOLD_SONGS, UI_HOLD_HIDE_MIX, UI_HOLD_RESTORE,
                     UI_HOLD_ITEMS };
 enum ui_hold_ctx  { UI_HOLD_NP, UI_HOLD_SONG, UI_HOLD_GROUP, UI_HOLD_IN_OTG,
-                    UI_HOLD_MUSIC, UI_HOLD_PLAYLIST };
+                    UI_HOLD_MUSIC, UI_HOLD_PLAYLIST, UI_HOLD_A_MIX };
+/* otg_pos of a mix's: what its menu has */
+enum { UI_MIX_SONGS = 1, UI_MIX_HIDE = 2, UI_MIX_RESTORE = 4 };
 enum ui_hold_sort { UI_SORT_NONE, UI_SORT_ALBUMS, UI_SORT_SONGS, UI_SORT_SHOWS,
                     UI_SORT_PLAYLISTS };
 struct ui_hold_arg {                     /* copied by enter() */
@@ -66,7 +70,9 @@ struct ui_hold_arg {                     /* copied by enter() */
  * /Playlists Rename + Delete, its songs Remove. enter() adds
  * Start Mix to a song, Album Flow in Now Playing, and Play Next, Play Last and Up Next while music
  * plays; Speed in Now Playing for a book or an episode; Delete for an
- * episode copied by hand, and for a show that has played ones. Drops BROWSE_* when spoken (Rev 1 L-6) or tc_idx is 0. */
+ * episode copied by hand, and for a show that has played ones; Mark as
+ * Played or Unplayed and From Beginning for an episode. A page of Smart
+ * Mixes has Songs, Hide Mix and Restore Hidden Mixes. Drops BROWSE_* when spoken (Rev 1 L-6) or tc_idx is 0. */
 unsigned ui_hold_items(const struct ui_hold_arg *a);
 /* holdmenu.c enter() sets a swallow flag: the SELECT release of the hold
  * that opened it is dropped (Rev 1 L-6).

@@ -3572,6 +3572,8 @@ static inline char* single_mode_get_id3_tag(struct mp3entry *id3)
 
 #ifdef HAVE_IPOD_UI
 volatile bool audio_stop_after XCORE_BSS;
+volatile int audio_list_ended XCORE_BSS;
+volatile long audio_list_ended_at XCORE_BSS;
 #endif
 
 static bool single_mode_do_pause(int id3_hid)
@@ -3646,6 +3648,10 @@ static void audio_finalise_track_change(void)
         /* Fallthrough */
     case TRACK_SKIP_AUTO_END_PLAYLIST:
     default:            /* Invalid */
+#ifdef HAVE_IPOD_UI
+        audio_list_ended_at = current_tick;
+        audio_list_ended = id3_get(PLAYING_ID3)->tagcache_idx;
+#endif
         filling = STATE_ENDED;
         audio_stop_playback();
         return;
