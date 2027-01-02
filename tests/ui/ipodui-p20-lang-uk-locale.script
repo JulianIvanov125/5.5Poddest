@@ -18,7 +18,7 @@
 # log: ipodui: alarms panel row=2
 # log: ipodui: stopwatch log total=
 # log: eqedit name 4 x=
-# log: np mode speed -> info
+# log: np mode rating -> info
 # nolog: np mode info -> visualizer
 # Every text cut with "..." is traced ("ipodui: fit cut ..."): none may be.
 
@@ -150,14 +150,6 @@ wait 1200
 key SELECT           # Scrubber
 wait 400
 key SELECT           # Rating
-wait 400
-key SELECT           # Shuffle
-wait 400
-key SELECT           # Repeat
-wait 400
-key SELECT           # Brightness
-wait 400
-key SELECT           # Song Speed
 wait 400
 key SELECT           # Info
 wait 900

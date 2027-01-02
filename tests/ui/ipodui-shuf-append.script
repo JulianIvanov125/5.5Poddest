@@ -8,7 +8,7 @@
 # keeps them (filling, full, end of playlist, finished; no skip pending,
 # or an automatic change).
 # A frequency switch (STATE_STOPPED, fill=7) still flushes: the test
-# library mixes rates, so that one is allowed. Then a shelf mode change
+# library mixes rates, so that one is allowed. Then a mode change
 # (which does replace them) must still flush.
 #   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-shuf-append.script
 # needs: library
@@ -33,7 +33,7 @@ charger off
 repeat off
 sim_clock 15:08
 
-wheel +4                # "Shuffle Songs"
+wheel +5                # "Shuffle Songs"
 wait 500
 ab_mark start
 key SELECT              # 4 queued, plays; the backfill appends 46
@@ -47,15 +47,13 @@ shot playing
 ab_mark modechg
 key PLAY                # paused: the 2 s tracks would change track
 wait 300
-key SELECT
-wait 500
-key SELECT
-wait 500
-key SELECT              # Shuffle shelf
-wait 700
-wheel +2 300            # Albums
+chord SELECT+MENU 200   # the Control Center
+wait 900
+wheel +2 300            # Shuffle
 wait 300
-key SELECT              # replaces what is queued: a flush
+key SELECT              # Albums (Songs was on)
+wait 600
+key MENU
 wait 3000
 shot albums
 shuf_expect_settled

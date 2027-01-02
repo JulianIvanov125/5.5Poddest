@@ -116,6 +116,8 @@ Run `ipodpatcher` again only if the release notes say the start-up program chang
 
 The first time you start, and again after each new version, you see a short notice. It says ProkBox is independent software, who to ask for help, and where the licence and source code are. Read it, then press **Select**. The button does nothing for the first 3 seconds, so you can't skip past it by accident. You can read it again later in **Settings › Legal**.
 
+Then seven short pages show what the buttons do, one page at a time: turn the wheel or press **Select** for the next, or **Menu** to leave. They come once; all the shortcuts are in **Settings › Button Shortcuts**.
+
 Then you see the main menu. Move with the wheel, press **Select** to choose, and press **Menu** to go back.
 
 ![First-start notice](../images/getting-started-legal-notice.png)

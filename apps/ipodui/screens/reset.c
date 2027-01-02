@@ -113,7 +113,6 @@ static void *const reset_vars[] = {
     &global_settings.crossfeed,
     &global_settings.channel_config,
     &global_settings.ipodui_song_speed,
-    &global_settings.ipodui_np_speed,
     &global_settings.ipodui_history,
     &global_settings.ipodui_dark,
     &global_settings.ipodui_tone,

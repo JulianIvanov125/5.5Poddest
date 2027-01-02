@@ -40,16 +40,15 @@ Start a song and you land on **Now Playing**. It shows the cover, title, artist,
 - **Select:** step through extra controls, in this order:
   1. **Scrubber.** Turn the wheel to slide to another point in the song. It jumps there when you stop turning.
   2. **Rating.** Turn the wheel clockwise to give 1 to 5 stars, or counter-clockwise to remove them. With **Settings › Appearance › Half Stars** on, each click is half a star.
-  3. **Shuffle.** Choose **Off**, **Songs** or **Albums**.
-  4. **Repeat.** Choose **Off**, **One**, **All** or **Album**.
-  5. **Brightness** of the screen. Turn the wheel.
-  6. **Song Speed**, from 50% to 200%; the middle of the bar is the song's own speed. To leave this page out, turn off **Settings › Effects › Speed Page**.
-  7. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
-  8. **Notes**, only if the file has a comment: the same page, with the comment. To leave it out, turn off **Settings › Appearance › Song Notes**.
-  9. **Visualiser** (see below).
-  10. Back to normal.
+  3. **Lyrics**, only if the song has lyrics. Turn the wheel to scroll. If the lyrics have the time of each line, they are shown in large letters: the line being sung is black, at the top, and the page follows the song. After you turn the wheel, the page stays where you left it for 4 seconds, then follows again.
+  4. **Notes**, only if the file has a comment: the same page, with the comment. To leave it out, turn off **Settings › Appearance › Song Notes**.
+  5. **Info**: the format and quality of the song, and what the headphones get.
+  6. **Visualiser** (see below).
+  7. Back to normal.
 
   If you do nothing for a few seconds, it returns to the normal view by itself.
+
+Shuffle, repeat, song speed and brightness are in the **Control Center**: press **Select** and **Menu** together (see [Settings](settings.md)).
 
 A small **E** after the title marks a song its publisher calls explicit.
 
@@ -129,4 +128,4 @@ The same hold menu also has **Browse Album** and **Browse Artist**, to jump stra
 
 ## Shuffle and repeat
 
-Set them on Now Playing (**Select**, shuffle step), or any time in **Settings** (see [Settings](settings.md)). Shuffle can be **Off**, **Songs** or **Albums**.
+Press **Select** and **Menu** together, in Now Playing or almost anywhere else: the **Control Center** has a tile for each, and every press of **Select** is the next choice, heard at once by the list that plays. They are in **Settings** too (see [Settings](settings.md)). Repeat can be **Off**, **One**, **All** or, while music plays, **Album**: the album of the song that plays.

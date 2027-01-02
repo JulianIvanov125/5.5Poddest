@@ -60,14 +60,6 @@ key SELECT          # Scrubber
 wait 400
 key SELECT          # Rating
 wait 600
-key SELECT          # Shuffle
-wait 600
-key SELECT          # Repeat
-wait 400
-key SELECT          # Brightness
-wait 400
-key SELECT          # Song Speed
-wait 400
 heap_tight          # no slack left: the view must not need a new allocation
 ab_mark v_in
 key SELECT          # Info (#277)

@@ -57,9 +57,9 @@ static const struct np_scrub_ctx book = {
 
 /* #277: the Info page is 0.9.0's (IPODUI_NP_INFO); every cycle test
  * below runs with the screen offering it, test_info_off() the 0.8.3 one */
-static void np_init_info(struct np_state *s, long hz, enum np_shuffle sh)
+static void np_init_info(struct np_state *s, long hz)
 {
-    np_init(s, hz, sh);
+    np_init(s, hz);
     np_set_info(s, true);
 }
 
@@ -72,23 +72,22 @@ static void test_cycles(void)
 {
     struct np_result r = { 0 };
 
-    /* music, no lyrics: N -> S -> R -> Sh -> N */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    /* music, no lyrics: N -> S -> R -> N */
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     r = SELECT();
     CHECK_EQ(r.mode, NP_SCRUBBER);
     CHECK(r.mode_changed);
     CHECK(r.dirty & NP_DIRTY_ROW);
     CHECK_EQ(SELECT().mode, NP_RATING);
-    CHECK_EQ(SELECT().mode, NP_SHUFFLE);
     CHECK_EQ(SELECT().mode, NP_INFO);           /* #277 */
     r = SELECT();
     CHECK_EQ(r.mode, NP_NORMAL);
     CHECK(!(r.dirty & NP_DIRTY_FULL));
 
-    /* music with lyrics: ... -> Sh -> L -> N; lyrics redraw everything */
+    /* music with lyrics: ... -> R -> L -> N; lyrics redraw everything */
     track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT();
     r = SELECT();
     CHECK_EQ(r.mode, NP_LYRICS);
     CHECK(r.dirty & NP_DIRTY_FULL);
@@ -97,7 +96,7 @@ static void test_cycles(void)
     CHECK(r.dirty & NP_DIRTY_FULL);             /* leaving Lyrics */
     CHECK_EQ(SELECT().mode, NP_NORMAL);
 
-    /* audiobook: N -> S -> R -> N (no Shuffle) */
+    /* audiobook: N -> S -> R -> N */
     track(true, false, 0, &book);
     CHECK_EQ(SELECT().mode, NP_SCRUBBER);
     CHECK_EQ(SELECT().mode, NP_RATING);
@@ -117,7 +116,6 @@ static void test_cycles(void)
         z.length_ms = 0;
         track(false, false, 0, &z);
         CHECK_EQ(SELECT().mode, NP_RATING);
-        CHECK_EQ(SELECT().mode, NP_SHUFFLE);
         CHECK_EQ(SELECT().mode, NP_INFO);
         CHECK_EQ(SELECT().mode, NP_NORMAL);
     }
@@ -128,7 +126,7 @@ static void test_timeout(void)
     struct np_result r = { 0 };
     int m;
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, true, 0, &music);
     for (m = NP_SCRUBBER; m < NP_LYRICS; m++)     /* they stay: below */
     {
@@ -161,7 +159,7 @@ static void test_timeout(void)
     CHECK(!r.mode_changed);
 
     /* tick wrap-around */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 0x7fffffffL - 10;
     SELECT();
@@ -173,7 +171,7 @@ static void test_volume(void)
 {
     struct np_result r = { 0 };
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 5000;
     r = WHEEL(-3);
@@ -202,7 +200,7 @@ static void test_rating(void)
 {
     struct np_result r = { 0 };
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 4, &music);
     now = 100;
     SELECT();
@@ -229,7 +227,7 @@ static void test_rating(void)
     CHECK(r.dirty & NP_DIRTY_INFO);
 
     /* unchanged visit: no write */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 6, &music);
     SELECT(); SELECT();
     WHEEL(1); WHEEL(-1);
@@ -237,7 +235,7 @@ static void test_rating(void)
     CHECK(!r.rating_commit);
 
     /* timeout commits */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 100;
     SELECT(); SELECT();
@@ -250,7 +248,7 @@ static void test_rating(void)
 
     /* track change in Rating: old track's rating is committed, the new
      * track's rating is loaded, and the mode drops to Normal (owner) */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 2, &music);
     SELECT(); SELECT();
     WHEEL(2);
@@ -264,7 +262,7 @@ static void test_rating(void)
     CHECK(!r.rating_commit);
 
     /* np_leave() commits */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     SELECT(); SELECT();
     WHEEL(1);
@@ -280,7 +278,7 @@ static void test_rating(void)
     CHECK_EQ(st.rating, 0);
 
     /* by half stars; whole steps from a half one go to the next whole */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     st.rating_half = true;
     track(false, false, 4, &music);
     SELECT(); SELECT();
@@ -300,44 +298,14 @@ static void test_rating(void)
     CHECK_EQ(st.rating, 6);
 }
 
-static void test_shuffle(void)
+static void test_lyrics_gone(void)
 {
     struct np_result r = { 0 };
 
-    np_init_info(&st, HZ, NP_SHUFFLE_SONGS);
-    track(false, false, 0, &music);
-    SELECT(); SELECT();
-    r = SELECT();
-    CHECK_EQ(r.mode, NP_SHUFFLE);
-    CHECK_EQ(st.shuffle, NP_SHUFFLE_SONGS);
-    WHEEL(1);
-    CHECK_EQ(st.shuffle, NP_SHUFFLE_ALBUMS);
-    r = WHEEL(1);
-    CHECK_EQ(st.shuffle, NP_SHUFFLE_ALBUMS);     /* clamp, no wrap */
-    CHECK_EQ(r.dirty, 0);
-    WHEEL(-5);
-    CHECK_EQ(st.shuffle, NP_SHUFFLE_OFF);
-    r = SELECT();
-    CHECK(r.shuffle_commit);
-    CHECK_EQ(r.shuffle_value, NP_SHUFFLE_OFF);
-    CHECK_EQ(r.mode, NP_NORMAL);
-
-    /* switching to an audiobook while on the shelf: commit, back to
-     * Normal (books have no Shuffle step) */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
-    track(false, false, 0, &music);
-    SELECT(); SELECT(); SELECT();
-    WHEEL(1);
-    r = np_set_track(&st, true, false, 0, 0, &book, now);
-    CHECK(r.shuffle_commit);
-    CHECK_EQ(r.shuffle_value, NP_SHUFFLE_SONGS);
-    CHECK_EQ(r.mode, NP_NORMAL);
-    CHECK(r.mode_changed);
-
     /* a track without lyrics while in Lyrics: Normal */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     r = np_set_track(&st, false, false, 0, 0, &music, now);
     CHECK_EQ(r.mode, NP_NORMAL);
@@ -348,9 +316,9 @@ static void test_lyrics(void)
 {
     struct np_result r = { 0 };
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     np_set_track(&st, false, true, 3, 0, &music, now);
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     r = WHEEL(2);
     CHECK_EQ(st.lyrics_top, 2);
@@ -364,7 +332,7 @@ static void test_lyrics(void)
     /* re-entering starts at the top */
     WHEEL(2);
     SELECT(); SELECT();                         /* Info, Normal */
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     CHECK_EQ(st.lyrics_top, 0);
 }
@@ -374,9 +342,9 @@ static void test_lyrics_stay(void)
 {
     struct np_result r = { 0 };
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     now += 50 * TO;
     r = TICK();
@@ -401,20 +369,20 @@ static void test_lyrics_stay(void)
     r = np_set_track(&st, false, true, 9, 0, &music, now);
     CHECK_EQ(r.mode, NP_NORMAL);
     /* so does SELECT on a track without, and leaving the screen */
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     np_set_track(&st, false, false, 0, 0, &music, now);
     SELECT();
     r = np_set_track(&st, false, true, 9, 0, &music, now);
     CHECK_EQ(r.mode, NP_NORMAL);
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     CHECK_EQ(st.mode, NP_LYRICS);
     np_set_track(&st, false, false, 0, 0, &music, now);
     np_leave(&st);
     r = np_set_track(&st, false, true, 9, 0, &music, now);
     CHECK_EQ(r.mode, NP_NORMAL);
     /* unreadable lyrics have no page to stay on */
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     np_set_lyrics(&st, -1);
     now += TO;
     CHECK_EQ(TICK().mode, NP_NORMAL);
@@ -424,7 +392,7 @@ static void test_scrubber(void)
 {
     struct np_result r = { 0 };
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 100;
     elapsed = 30000;
@@ -462,7 +430,7 @@ static void test_scrubber(void)
     CHECK_EQ(np_shown_pos(&st, 1), 1);
 
     /* timeout with a seek pending: emitted with the drop to Normal */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 100;
     SELECT();
@@ -473,7 +441,7 @@ static void test_scrubber(void)
     CHECK_EQ(r.mode, NP_NORMAL);
 
     /* track change with a seek pending: dropped (old track's position) */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     SELECT();
     WHEEL(3);
@@ -483,7 +451,7 @@ static void test_scrubber(void)
     CHECK_EQ(np_shown_pos(&st, 7), 7);
 
     /* audiobook: fast wheel snaps to chapter starts */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(true, false, 0, &book);
     elapsed = 100000;
     SELECT();
@@ -497,7 +465,7 @@ static void test_scrubber(void)
     CHECK_EQ(np_shown_pos(&st, elapsed), 601000);
 
     /* entering past the end clamps the marker */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     elapsed = 999999;
     SELECT();
@@ -519,7 +487,7 @@ static void test_select_after_change(void)
     struct np_result r = { 0 };
 
     /* Scrubber: scrubbed -> Normal, with the seek emitted */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 100;
     elapsed = 30000;
@@ -547,12 +515,12 @@ static void test_select_after_change(void)
     CHECK_EQ(SELECT().mode, NP_RATING);
     elapsed = 30000;
 
-    /* Rating: rated -> Normal (one commit); untouched -> Shuffle */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    /* Rating: rated -> Normal (one commit); untouched -> Info */
+    np_init_info(&st, HZ);
     track(false, false, 4, &music);
     SELECT(); SELECT();
     r = SELECT();
-    CHECK_EQ(r.mode, NP_SHUFFLE);   /* Rating untouched: advance */
+    CHECK_EQ(r.mode, NP_INFO);      /* Rating untouched: advance */
     np_leave(&st);
     SELECT(); SELECT();
     WHEEL(1);
@@ -571,29 +539,15 @@ static void test_select_after_change(void)
     track(false, false, 10, &music);
     SELECT(); SELECT();
     WHEEL(2);
-    CHECK_EQ(SELECT().mode, NP_SHUFFLE);
-
-    /* Shuffle: toggled -> Normal; untouched -> Lyrics (when present) */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
-    track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT();
-    CHECK_EQ(st.mode, NP_SHUFFLE);
-    CHECK_EQ(SELECT().mode, NP_LYRICS);
-    SELECT(); SELECT();                         /* Info, Normal */
-    SELECT(); SELECT(); SELECT();
-    WHEEL(1);
-    r = SELECT();
-    CHECK_EQ(r.mode, NP_NORMAL);
-    CHECK(r.shuffle_commit);
+    CHECK_EQ(SELECT().mode, NP_INFO);
 
     /* the flag is per visit: the next page starts untouched */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     SELECT();
     CHECK_EQ(SELECT().mode, NP_RATING);
-    CHECK_EQ(SELECT().mode, NP_SHUFFLE);
     /* a timeout after a change clears it too */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     now = 100;
     SELECT(); SELECT();
@@ -603,7 +557,7 @@ static void test_select_after_change(void)
     CHECK_EQ(SELECT().mode, NP_SCRUBBER);
     CHECK_EQ(SELECT().mode, NP_RATING);
     /* Normal's volume wheel never counts */
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     WHEEL(2);
     CHECK_EQ(SELECT().mode, NP_SCRUBBER);
@@ -616,10 +570,10 @@ static void test_viz(void)
     struct np_result r;
     int i;
 
-    np_init_info(&st, HZ, NP_SHUFFLE_OFF);
+    np_init_info(&st, HZ);
     track(false, false, 0, &music);
     np_set_viz(&st, true);
-    SELECT(); SELECT(); SELECT(); SELECT();     /* S, R, Sh, Info */
+    SELECT(); SELECT(); SELECT();     /* S, R, Info */
     r = SELECT();
     CHECK(r.mode == NP_VIZ && r.mode_changed && (r.dirty & NP_DIRTY_FULL));
     for (i = 0; i < 100; i++)                   /* 10 s, no input */
@@ -644,7 +598,7 @@ static void test_viz(void)
     CHECK(st.mode == NP_NORMAL);
     /* music again: VIZ -> SELECT -> Normal */
     track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT(); SELECT();     /* S R Sh Lyrics */
+    SELECT(); SELECT(); SELECT();     /* S R Lyrics */
     CHECK(st.mode == NP_LYRICS);
     SELECT();                                   /* Info */
     r = SELECT();
@@ -653,134 +607,29 @@ static void test_viz(void)
     CHECK(st.mode == NP_NORMAL && (r.dirty & NP_DIRTY_FULL));
     /* not offered: skipped */
     np_set_viz(&st, false);
-    SELECT(); SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT(); SELECT();
     r = SELECT();
     CHECK(st.mode == NP_NORMAL);
 }
 
 /* 0.8.3 (IPODUI_NP_INFO off): np_init() alone offers no Info page; the
- * cycle is the stock one, Shuffle (or Lyrics) straight to the Visualizer
+ * cycle is the stock one, Rating (or Lyrics) straight to the Visualizer
  * or Normal */
 static void test_info_off(void)
 {
-    np_init(&st, HZ, NP_SHUFFLE_OFF);
+    np_init(&st, HZ);
     track(false, false, 0, &music);
     CHECK_EQ(SELECT().mode, NP_SCRUBBER);
     CHECK_EQ(SELECT().mode, NP_RATING);
-    CHECK_EQ(SELECT().mode, NP_SHUFFLE);
     CHECK_EQ(SELECT().mode, NP_NORMAL);
     np_set_viz(&st, true);
     track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT();
     CHECK_EQ(SELECT().mode, NP_LYRICS);
     CHECK_EQ(SELECT().mode, NP_VIZ);
     CHECK_EQ(SELECT().mode, NP_NORMAL);
     track(true, false, 0, &book);       /* a book: S, R, Normal */
     SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_NORMAL);
-}
-
-/* The Repeat shelf: after Shuffle once the screen offers it, never for a
- * book; clamped; one commit per visit; the other shelf follows */
-static void test_repeat(void)
-{
-    struct np_result r;
-    int i;
-
-    np_init_info(&st, HZ, NP_SHUFFLE_SONGS);
-    np_set_repeat(&st, true);
-    np_set_shelves(&st, NP_SHUFFLE_SONGS, NP_REPEAT_ONE);
-    track(false, false, 0, &music);
-    SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_SHUFFLE);
-    CHECK_EQ(SELECT().mode, NP_REPEAT);
-    CHECK_EQ(st.repeat, NP_REPEAT_ONE);
-    r = WHEEL(1);
-    CHECK_EQ(st.repeat, NP_REPEAT_ALL);
-    CHECK(!r.repeat_commit);
-    WHEEL(9);
-    CHECK_EQ(st.repeat, NP_REPEAT_ALBUM);       /* clamp, no wrap */
-    CHECK_EQ(st.shuffle, NP_SHUFFLE_SONGS);
-    r = SELECT();
-    CHECK(r.repeat_commit);
-    CHECK(!r.shuffle_commit);
-    CHECK_EQ(r.repeat_value, NP_REPEAT_ALBUM);
-    CHECK_EQ(r.mode, NP_NORMAL);
-    np_set_shelves(&st, NP_SHUFFLE_OFF, NP_REPEAT_ALBUM);
-    for (i = 0; i < 4; i++)
-        r = SELECT();
-    CHECK_EQ(r.mode, NP_REPEAT);
-    r = SELECT();                               /* untouched: goes on */
-    CHECK(!r.repeat_commit && !r.shuffle_commit);
-    CHECK(r.mode != NP_NORMAL && r.mode != NP_REPEAT);
-
-    /* the track ends on the shelf: applied, back to Normal */
-    np_init(&st, HZ, NP_SHUFFLE_OFF);
-    np_set_repeat(&st, true);
-    track(false, false, 0, &music);
-    SELECT(); SELECT(); SELECT(); SELECT();
-    WHEEL(1);
-    r = np_set_track(&st, true, false, 0, 0, &book, now);
-    CHECK(r.repeat_commit);
-    CHECK_EQ(r.repeat_value, NP_REPEAT_ONE);
-    CHECK_EQ(r.mode, NP_NORMAL);
-    SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_NORMAL);         /* a book: no shelf */
-}
-
-/* Brightness: after Repeat, for a book too; each click goes to the screen,
- * the save when the page is left, only after a change */
-static void test_bright(void)
-{
-    struct np_result r;
-
-    np_init(&st, HZ, NP_SHUFFLE_OFF);
-    np_set_repeat(&st, true);
-    np_set_bright(&st, true);
-    track(false, false, 0, &music);
-    SELECT(); SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_REPEAT);
-    CHECK_EQ(SELECT().mode, NP_BRIGHT);
-    r = WHEEL(-3);
-    CHECK_EQ(r.bright_clicks, -3);
-    CHECK_EQ(r.volume_clicks, 0);
-    CHECK(!r.bright_commit);
-    r = SELECT();
-    CHECK(r.bright_commit);
-    CHECK_EQ(r.mode, NP_NORMAL);
-    CHECK_EQ(WHEEL(1).bright_clicks, 0);
-    track(true, false, 0, &book);
-    SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_BRIGHT);
-    CHECK(!SELECT().bright_commit);             /* untouched: no save */
-}
-
-/* Song Speed: after Brightness, for music only */
-static void test_speed(void)
-{
-    struct np_result r;
-
-    np_init(&st, HZ, NP_SHUFFLE_OFF);
-    np_set_bright(&st, true);
-    np_set_speed(&st, true);
-    track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_BRIGHT);
-    r = SELECT();
-    CHECK_EQ(r.mode, NP_SPEED);
-    CHECK_EQ(SELECT().mode, NP_LYRICS);         /* untouched: no save */
-    np_set_track(&st, false, true, 0, 0, &music, 0);
-    np_leave(&st);
-    SELECT(); SELECT(); SELECT(); SELECT(); SELECT();
-    r = WHEEL(7);
-    CHECK_EQ(r.speed_clicks, 7);
-    CHECK_EQ(r.volume_clicks, 0);
-    r = SELECT();
-    CHECK(r.speed_commit);
-    CHECK_EQ(r.mode, NP_NORMAL);
-    track(true, false, 0, &book);
-    SELECT(); SELECT();
-    CHECK_EQ(SELECT().mode, NP_BRIGHT);
     CHECK_EQ(SELECT().mode, NP_NORMAL);
 }
 
@@ -790,10 +639,10 @@ static void test_notes(void)
 {
     struct np_result r;
 
-    np_init(&st, HZ, NP_SHUFFLE_OFF);
+    np_init(&st, HZ);
     np_set_notes(&st, true);
     track(false, true, 0, &music);
-    SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT();
     CHECK_EQ(SELECT().mode, NP_LYRICS);
     CHECK(!st.notes);
     r = SELECT();
@@ -802,7 +651,7 @@ static void test_notes(void)
     CHECK(st.notes);
     track(false, true, 0, &music);
     CHECK_EQ(st.mode, NP_NORMAL);
-    SELECT(); SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT(); SELECT();
     track(false, true, 0, &music);
     CHECK_EQ(st.mode, NP_LYRICS);
     CHECK(!st.notes);
@@ -810,7 +659,7 @@ static void test_notes(void)
     CHECK(st.notes);
     CHECK_EQ(SELECT().mode, NP_NORMAL);
     track(false, false, 0, &music);
-    SELECT(); SELECT(); SELECT();
+    SELECT(); SELECT();
     CHECK_EQ(SELECT().mode, NP_LYRICS);
     CHECK(st.notes);
     np_set_lyrics(&st, -1);             /* it was no page after all */
@@ -819,15 +668,12 @@ static void test_notes(void)
 
 int main(void)
 {
-    test_speed();
     test_notes();
     test_cycles();
     test_timeout();
     test_volume();
     test_rating();
-    test_shuffle();
-    test_repeat();
-    test_bright();
+    test_lyrics_gone();
     test_lyrics();
     test_lyrics_stay();
     test_scrubber();

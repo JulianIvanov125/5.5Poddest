@@ -222,7 +222,7 @@ static void test_set_lyrics(void)
 
     memset(&sc, 0, sizeof(sc));
     sc.length_ms = 200000;
-    np_init(&st, 100, NP_SHUFFLE_OFF);
+    np_init(&st, 100);
     np_set_track(&st, false, true, 0, 0, &sc, 0);
     CHECK(st.has_lyrics);
     np_set_lyrics(&st, 30);

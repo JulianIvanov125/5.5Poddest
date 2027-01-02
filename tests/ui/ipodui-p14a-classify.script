@@ -110,17 +110,15 @@ wait 800
 key NEXT
 wait 800
 expect_video 0 none
-key PLAY            # pause; Now Playing's shelf: Shuffle > Albums
+key PLAY            # pause; the Control Center: Shuffle > Albums
 wait 300
-key SELECT
-wait 500
-key SELECT
-wait 500
-key SELECT
-wait 700
-wheel +2 300        # Albums
+chord SELECT+MENU 200
+wait 900
+wheel +2 300
 wait 300
-key SELECT          # commit
+key SELECT          # Albums (Songs was on)
+wait 600
+key MENU
 wait 2500
 shot shuffle_albums
 key PLAY

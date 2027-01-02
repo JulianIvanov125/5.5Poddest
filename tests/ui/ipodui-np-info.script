@@ -1,5 +1,5 @@
 # #277 (owner, 2026-11-10, option a): Now Playing's SELECT cycle gains an
-# info page after Scrubber, Rating and Shuffle: the format and quality of
+# info page after Scrubber and Rating: the format and quality of
 # the playing file, then what the output runs at. Three generated files
 # (tests/fixtures/npinfo/make_npinfo_fixtures.sh; "# needs: npinfo" makes them):
 #   cd16.mp3 -> "MP3  256 kbps  44.1 kHz"
@@ -13,7 +13,7 @@
 # needs: npinfo
 # trace: np
 # golden: skip
-# log: np mode speed -> info ev=0
+# log: np mode rating -> info ev=0
 # log: np mode info -> visualizer ev=0
 # fulls-extra: 1
 # timeout: 240
@@ -42,14 +42,6 @@ key SELECT          # Scrubber
 wait 400
 key SELECT          # Rating
 wait 400
-key SELECT          # Shuffle
-wait 400
-key SELECT          # Repeat
-wait 400
-key SELECT          # Brightness
-wait 400
-key SELECT          # Song Speed
-wait 400
 key SELECT          # Info
 wait 900
 shot mp3_info
@@ -71,8 +63,6 @@ wait 400
 key SELECT
 wait 400
 key SELECT
-wait 400
-key SELECT
 wait 900
 shot flac_info
 key MENU
@@ -84,8 +74,6 @@ wheel +10
 wait 500
 key SELECT
 wait 1200
-key SELECT
-wait 400
 key SELECT
 wait 400
 key SELECT

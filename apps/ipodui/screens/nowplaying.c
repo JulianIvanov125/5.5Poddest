@@ -160,18 +160,6 @@ NP_STATIC_ASSERT(sizeof(fb_data) == sizeof(np_px));
 #define RATE_PITCH      21              /* 19 px stars, tips ~2 px apart */
 #define RATE_Y          203             /* stars y 203-221 (photo `np-rating-4stars-b`) */
 #define STAR_REFL       4               /* flat reflection rows */
-#define SHELF_X         70              /* the sunken channel x 70-269 */
-#define SHELF_W         200
-#define SHELF_Y         204             /* y 204-229 */
-#define SHELF_H         26
-#define SHELF_R         4
-#define BTN_Y           (SHELF_Y + 1)   /* the raised button y 205-224 */
-#define BTN_H           20
-#define BTN_R           3
-#define BTN_SHADOW      3               /* soft shadow rows under it */
-#define SHUF_ICON_X     30              /* ink x 32-52 */
-#define SHUF_ICON_Y     208             /* ink y 209-225 */
-#define SHELF_CAP_TOP   212             /* option text, as photo `np-shuffle-b` */
 /* lyrics page (owner, 2026-10-08, lyrics-screenshot.png) */
 #define LYR_X           10              /* lines left-aligned, ~x 11 */
 #define LYR_TITLE_CAP   31              /* centred title, Bold 12 */
@@ -241,7 +229,6 @@ static bool pal_cover(np_px c)
 #define C_SPEAKER_DARK LCD_RGBPACK(0xd8, 0xe0, 0xea) /* #126: over the dark Visualizer */
 #define C_STAR_S    pal.speaker
 #define C_DOT       pal.speaker
-#define C_SEL_TXT   pal.sel
 #define C_LYRICS    pal.dim
 #define C_LYR_DIM   pal.lyr_dim                     /* not sung now */
 
@@ -272,8 +259,6 @@ struct np_styles {
     np_px star[STAR_H];         /* the azure gloss, per row */
     np_px star_col[STAR_W * STAR_TILE_H];   /* the star + reflection ... */
     uint8_t star_a[STAR_W * STAR_TILE_H];   /* ... and its alpha, 0..32 */
-    np_px shelf[SHELF_H];       /* the sunken channel, per row */
-    np_px btn[BTN_H];           /* the raised button, per row */
 };
 NP_STATIC_ASSERT(sizeof(struct np_styles) <= NP_BLK_GLYPHS_SIZE);
 
@@ -656,39 +641,6 @@ static void build_styles(struct np_styles *s)
             s->star_a[(STAR_H + r) * STAR_W + i] =
                 (uint8_t)((s->star_a[src] * a + 128) >> 8);
         }
-    }
-
-    /* the shuffle shelf: a sunken channel (dark inner top edge, light
-     * inner bottom edge, a floor a touch darker than the page) */
-    for (i = 0; i < SHELF_H; i++)
-    {
-        int g = 0xd2 + (i * 0x10) / SHELF_H;    /* floor, lighter down */
-        if (i == 0)
-            g = 0x96;
-        else if (i == 1)
-            g = 0xb2;
-        else if (i == 2)
-            g = 0xc6;
-        else if (i == SHELF_H - 1)
-            g = 0xf2;
-        if (pal.dark)           /* the same steps, near black */
-            g = (g - 0x80) * 5 / 8;
-        s->shelf[i] = (np_px)LCD_RGBPACK(g, g, g + 2 > 255 ? 255 : g + 2);
-    }
-    /* ... and the raised satin button: a light top edge, a body from a
-     * lighter top to a slightly darker bottom, a darker bottom edge */
-    for (i = 0; i < BTN_H; i++)
-    {
-        int g = 0xfc - (i * 0x1e) / BTN_H;
-        if (i == 0)
-            g = 0xff;
-        else if (i == BTN_H - 1)
-            g = 0xa6;
-        else if (i == BTN_H - 2)
-            g = 0xc8;
-        if (pal.dark)
-            g = (g - 0x80) * 3 / 4 + 0x18;
-        s->btn[i] = (np_px)LCD_RGBPACK(g, g, g);
     }
 }
 
@@ -1670,8 +1622,7 @@ static void draw_volume(struct np_mem *m, bool full)
 {
     struct np_scr *sc = m->sc;
     struct np_canvas cv = lcd_canvas();
-    bool sun = m->st->mode == NP_BRIGHT;    /* the brightness, same bar */
-    int px = (sun ? ui_brightness_pct() : np_pb_volume_pct()) * VOL_W / 100;
+    int px = np_pb_volume_pct() * VOL_W / 100;
     int w, h;
 
     if (full)
@@ -1686,20 +1637,6 @@ static void draw_volume(struct np_mem *m, bool full)
                     (fb_data)viz_bg());
         else
             bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
-        if (sun)
-        {
-            lcd_set_viewport(NULL);
-            h = ui_sys_glyph_h(UI_SYS_MOON);
-            ui_sys_glyph(UI_SYS_MOON, VOL_X - 8 - ui_sys_glyph_w(UI_SYS_MOON),
-                         BAR_Y + (NP_BAR_H - h + 1) / 2, spk);
-            h = ui_sys_glyph_h(UI_SYS_SUN);
-            ui_sys_glyph(UI_SYS_SUN, VOL_X + VOL_W + 7,
-                         BAR_Y + (NP_BAR_H - h + 1) / 2, spk);
-            np_bar_cols(&cv, VOL_X, BAR_Y, VOL_W, 0, VOL_W, px, NULL,
-                        &m->sty->bar);
-            sc->vol_px = px;
-            return;
-        }
         np_glyph_size(NPG_SPEAKER, &w, &h);
         np_glyph_draw(&cv, NPG_SPEAKER, SPK_X, BAR_Y + (NP_BAR_H - h + 1) / 2,
                       NULL, spk, spk);
@@ -1715,42 +1652,6 @@ static void draw_volume(struct np_mem *m, bool full)
                     MAX(px, sc->vol_px) + 1, px, NULL, &m->sty->bar);
     sc->vol_px = px;
 }
-
-#ifdef HAVE_PITCHCONTROL
-/* Song Speed: its name and the per cent, then the bar, whose middle is the
- * song's own speed: 50 % at the left end, 200 % at the right */
-#define SPEED_CAP       200
-#define SPEED_BAR_Y     212
-static void draw_speed(struct np_mem *m)
-{
-    struct np_canvas cv = lcd_canvas();
-    int v = global_settings.ipodui_song_speed, font = font_bold12(), tw, px;
-    char pct[16], buf[64];
-    struct viewport vp;
-
-    px = v < 100 ? (v - 50) * VOL_W / 100 : v * VOL_W / 200;
-    snprintf(pct, sizeof(pct), str(LANG_IPODUI_PERCENT), v);
-    snprintf(buf, sizeof(buf), "%s: %s", str(LANG_IPODUI_SONG_SPEED), pct);
-    bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
-    font_getstringsize((const unsigned char *)buf, &tw, NULL, font);
-    text_vp(&vp, font, C_TITLE, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
-    lcd_set_viewport(&vp);
-    lcd_putsxy((LCD_WIDTH - tw) / 2,
-               cell_y(font, SPEED_CAP, CAP_SMALL) - NP_ROW_Y,
-               (const unsigned char *)buf);
-    lcd_set_viewport(NULL);
-    np_bar_cols(&cv, VOL_X, SPEED_BAR_Y, VOL_W, 0, VOL_W, px, NULL,
-                &m->sty->bar);
-}
-
-static void speed_step(int clicks)
-{
-    int v = global_settings.ipodui_song_speed + clicks;
-
-    global_settings.ipodui_song_speed = MIN(MAX(v, 50), 200);
-    ab_speed_changed();                 /* heard at once */
-}
-#endif
 
 /* One cell of the rating row: a glossy star with its flat reflection
  * (a pre-composed tile copy, i < n / 2), its left half if n is odd, or a
@@ -1806,75 +1707,9 @@ static void rating_delta(struct np_mem *m)
     sc->row_rating = n;
 }
 
-/* The shelf (owner photo `np-shuffle-b`), for Shuffle and, with its own
- * icon and four choices, for Repeat: a sunken rounded channel; the
- * options sit flat inside it in near-black; the selection is a raised
- * satin button with a soft drop shadow and blue text, no outline. The
- * channel never changes; the button moves. */
-static void draw_shelf(struct np_mem *m)
-{
-    struct np_styles *s = m->sty;
-    struct np_canvas cv = lcd_canvas();
-    bool rep = m->st->mode == NP_REPEAT;
-    int n = rep ? 4 : 3, cur = rep ? (int)m->st->repeat
-                                   : (int)m->st->shuffle;
-    enum np_glyph_id icon = rep ? NPG_REPEAT_BIG : NPG_SHUFFLE_BIG;
-    const char *opt[4];
-    int tw[4], i, sum = 0, pad, x, w, h;
-    int font = font_bold12();
-    struct viewport vp;
-
-    opt[0] = str(LANG_OFF);
-    opt[1] = rep ? str(LANG_IPODUI_ONE) : str(LANG_NP_SHUFFLE_SONGS);
-    opt[2] = rep ? str(LANG_ALL) : str(LANG_NP_SHUFFLE_ALBUMS);
-    opt[3] = str(LANG_ID3_ALBUM);
-    for (i = 0; i < n; i++)
-    {
-        font_getstringsize((const unsigned char *)opt[i], &tw[i], NULL, font);
-        sum += tw[i];
-    }
-    pad = MAX((SHELF_W - sum) / (2 * n), 4);
-
-    bg_fill(m, 0, NP_ROW_Y, LCD_WIDTH, NP_ROW_H);
-    np_glyph_size(icon, &w, &h);
-    np_glyph_draw(&cv, icon, SHUF_ICON_X, SHUF_ICON_Y, NULL,
-                  C_GLYPH, C_GLYPH);
-    np_rrect(&cv, SHELF_X, SHELF_Y, SHELF_W, SHELF_H, SHELF_R, s->shelf);
-
-    x = SHELF_X;
-    for (i = 0; i < n; i++)
-    {
-        int cw = tw[i] + 2 * pad;
-        bool sel = cur == i;
-
-        if (i == n - 1)
-            cw = SHELF_X + SHELF_W - x;
-        if (sel)
-        {
-            int bx = x + 1, bw = cw - 2, k;
-
-            /* the soft shadow on the channel floor, then the button */
-            for (k = 0; k < BTN_SHADOW; k++)
-                np_blend_rect(&cv, bx + 1 + (k == 0), BTN_Y + BTN_H + k,
-                              bw - 2 - 2 * (k == 0), 1,
-                              LCD_RGBPACK(0, 0, 0), 64 - k * 15);
-            np_blend_rect(&cv, bx + bw, BTN_Y + 2, 1, BTN_H - 1,
-                          LCD_RGBPACK(0, 0, 0), 40);
-            np_rrect(&cv, bx, BTN_Y, bw, BTN_H, BTN_R, s->btn);
-        }
-        text_vp(&vp, font, sel ? C_SEL_TXT : C_TITLE, x, BTN_Y, cw, BTN_H);
-        lcd_set_viewport(&vp);
-        lcd_putsxy((cw - tw[i]) / 2,
-                   cell_y(font, SHELF_CAP_TOP, CAP_SMALL) - BTN_Y,
-                   (const unsigned char *)opt[i]);
-        lcd_set_viewport(NULL);
-        x += cw;
-    }
-}
-
 #ifdef IPODUI_NP_INFO      /* 0.9.0 (ipodvideo.h scope switch) */
 /* Info (#277): the format and quality, then the output; two centred
- * lines in the bar row's place (Bold 12, as the shelf's labels) */
+ * lines in the bar row's place (Bold 12) */
 #define INFO_CAP1       204
 #define INFO_CAP2       219
 static void draw_info_row(struct np_mem *m)
@@ -1963,18 +1798,6 @@ static void draw_row(struct np_mem *m)
     case NP_RATING:
         draw_rating_row(m);
         break;
-    case NP_SHUFFLE:
-    case NP_REPEAT:
-        draw_shelf(m);
-        break;
-    case NP_BRIGHT:
-        draw_volume(m, true);
-        break;
-#ifdef HAVE_PITCHCONTROL
-    case NP_SPEED:
-        draw_speed(m);
-        break;
-#endif
 #ifdef IPODUI_NP_INFO
     case NP_INFO:
         draw_info_row(m);
@@ -3188,16 +3011,6 @@ static void apply(struct np_mem *m, const struct np_result *r,
         np_pb_volume_step(r->volume_clicks);
         sc->dirty |= NPD_ROW;
     }
-    if (r->bright_clicks)
-        ui_brightness_step(r->bright_clicks);
-    if (r->bright_commit)
-        ui_brightness_save();
-#ifdef HAVE_PITCHCONTROL
-    if (r->speed_clicks)
-        speed_step(r->speed_clicks);
-    if (r->speed_commit)
-        fe_settings_save();
-#endif
     if (r->seek)
     {
         if (!book_on(m))
@@ -3214,22 +3027,6 @@ static void apply(struct np_mem *m, const struct np_result *r,
                              r->rating_value))
             np_rating_ovr_set(&sc->ovr, rate_tc, rate_gen, r->rating_value);
         sc->dirty |= NPD_STARS;
-    }
-    if (r->shuffle_commit)
-    {
-        np_pb_set_shuffle(r->shuffle_value);
-        sc->dirty |= NPD_GLYPHS;
-    }
-    if (r->repeat_commit)
-    {
-        np_pb_set_repeat(r->repeat_value);
-        sc->dirty |= NPD_GLYPHS;
-    }
-    if (r->shuffle_commit || r->repeat_commit)
-    {
-        np_set_shelves(m->st, np_pb_shuffle(), np_pb_repeat_shelf());
-        np_pb_queue_pos(m->t);  /* the same song, another place */
-        sc->dirty |= NPD_CHAPTER;
     }
     if (r->mode_changed)
         request_mode_visual(m, from, r->mode);
@@ -3252,9 +3049,8 @@ static void np_feed(struct np_mem *m, const struct np_event *ev)
     if (r.mode_changed)
     {
         static const char * const names[] = {
-            "normal", "scrubber", "rating", "shuffle", "lyrics",
-            "visualizer", "info", "repeat", "bright",
-            "speed" };
+            "normal", "scrubber", "rating", "lyrics", "visualizer",
+            "info" };
         /* "np mode <from> -> <to> ev=<np_event_type>" (#58: SELECT
          * after a change returns to Normal; tests/ui) */
         UPDATE_TRACE("np mode %s -> %s ev=%d", names[was], names[r.mode],
@@ -3367,9 +3163,6 @@ static bool track_sync(struct np_mem *m)
     else
     {
         m->st->rating_half = global_settings.ipodui_half_stars;
-#ifdef HAVE_PITCHCONTROL
-        np_set_speed(m->st, global_settings.ipodui_np_speed);
-#endif
         np_set_notes(m->st, t->has_notes);
         r = np_set_track(m->st, t->is_audiobook, t->has_lyrics, 0, 0,
                          scrub_ctx(m), current_tick);
@@ -3420,12 +3213,7 @@ static int np_enter(struct ui_screen *s, const void *arg)
 #ifdef SIMULATOR
     sim_slow_pass = file_exists(ROCKBOX_DIR "/.sim_np_slowpass");
 #endif
-    np_init(m.st, HZ, np_pb_shuffle());
-    np_set_repeat(m.st, true);
-#ifdef HAVE_BACKLIGHT_BRIGHTNESS
-    np_set_bright(m.st, true);
-#endif
-    np_set_shelves(m.st, np_pb_shuffle(), np_pb_repeat_shelf());
+    np_init(m.st, HZ);
     np_set_viz(m.st, true);         /* #126: music offers the Visualizer */
 #ifdef IPODUI_NP_INFO
     np_set_info(m.st, true);        /* #277 (0.9.0): the Info page */
@@ -3991,8 +3779,6 @@ static int np_tick(struct ui_screen *s)
         {
             bool vol = rm == NP_NORMAL && m.st->volume_shown;
             if (vol && sc->row_volume && sc->row_mode == NP_NORMAL)
-                draw_volume(&m, false);
-            else if (m.st->mode == NP_BRIGHT && sc->row_mode == NP_BRIGHT)
                 draw_volume(&m, false);
             else if (m.st->mode == NP_RATING && sc->row_mode == NP_RATING)
                 rating_delta(&m);

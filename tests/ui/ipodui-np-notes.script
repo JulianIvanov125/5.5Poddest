@@ -4,7 +4,7 @@
 # needs: library
 # golden: skip
 # add-file: tests/fixtures/notes/noted.m4a Music/noted.m4a
-# log: np mode speed -> lyrics
+# log: np mode rating -> lyrics
 # log: np notes len=
 wait 4000
 wait_db 45000
@@ -23,14 +23,6 @@ wait_pos 800 20000
 key SELECT          # Scrubber
 wait 300
 key SELECT          # Rating
-wait 300
-key SELECT          # Shuffle
-wait 300
-key SELECT          # Repeat
-wait 300
-key SELECT          # Brightness
-wait 300
-key SELECT          # Song Speed
 wait 300
 key SELECT          # the notes
 wait 1500

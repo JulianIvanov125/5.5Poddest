@@ -798,6 +798,19 @@ static void scrub_apply(void)
         land(vs.scrub_ms);
 }
 
+/* SELECT and MENU together: no Control Center over the picture, but its
+ * brightness on the strip; again, or SELECT, and it is gone */
+void ui_video_quick(void)
+{
+    if (!vs.owned || vs.err || vs.hold_dir)
+        return;
+    if (vs.strip == ST_SCRUB)
+        scrub_apply();
+    vs.ov_until = current_tick + OV_SHOW;
+    strip_show(vs.strip == ST_BRIGHT ? ST_OVERLAY : ST_BRIGHT);
+    UPDATE_TRACE("video quick strip=%d", vs.strip);
+}
+
 /* #262: what a Hold change asks of playback, logged with its time in ms
  * (a bench log ties a stall to the switch). What playback buffered after
  * this video was picked under the old rule (the wrap of Repeat One /
@@ -1135,7 +1148,7 @@ static enum ui_result video_input(struct ui_screen *s,
             else if (vs.strip == ST_SCRUB)
             {
                 scrub_apply();
-                strip_show(ST_BRIGHT);
+                strip_show(ST_OVERLAY);
             }
             else
                 strip_show(ST_OVERLAY);

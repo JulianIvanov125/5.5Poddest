@@ -17464,40 +17464,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_NP_SHUFFLE_SONGS
-  desc: iPod UI shell, Now Playing: shuffle shelf choice (with LANG_OFF)
-  user: core
-  <source>
-    *: none
-    ipodui: "Songs"
-  </source>
-  <dest>
-    *: none
-    ipodui: "曲"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "曲"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_NP_SHUFFLE_ALBUMS
-  desc: iPod UI shell, Now Playing: shuffle shelf choice (with LANG_OFF)
-  user: core
-  <source>
-    *: none
-    ipodui: "Albums"
-  </source>
-  <dest>
-    *: none
-    ipodui: "アルバム"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "アルバム"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IPODUI_RESUME
   desc: iPod UI shell, Audiobooks: book page row that continues at the saved spot
   user: core
@@ -30524,23 +30490,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_IPODUI_NP_SPEED
-  desc: iPod UI shell, the switch of the Song Speed page in Now Playing (Settings > Effects)
-  user: core
-  <source>
-    *: none
-    ipodui: "Speed Page"
-  </source>
-  <dest>
-    *: none
-    ipodui: "再生画面の速度"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "再生画面の速度"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IPODUI_HISTORY_KEEP
   desc: iPod UI shell, the switch of the Listening History
   user: core
@@ -32425,5 +32374,481 @@
   <voice>
     *: none
     ipodui: "この名前は使われています。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIPS
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Button Shortcuts"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ボタン操作"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ボタン操作"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TIPS
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </source>
+  <dest>
+    *: none
+    ipodui: "長押しや同時押しの操作です。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "長押しや同時押しの操作です。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_HOLD
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold"
+  </source>
+  <dest>
+    *: none
+    ipodui: "長押し"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "長押し"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_BOTH
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Together"
+  </source>
+  <dest>
+    *: none
+    ipodui: "同時に"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "同時に"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_NEXT
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央: 次へ    Menu: スキップ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央: 次へ    Menu: スキップ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DONE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: done"
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央: 完了"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央: 完了"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_HOME
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </source>
+  <dest>
+    *: none
+    ipodui: "どの画面でもMenuを長押しするとメインメニューに戻ります。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "どの画面でもMenuを長押しするとメインメニューに戻ります。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_CONTROL
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央とMenuを短く同時に押すと、音量、明るさ、設定が開きます。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央とMenuを短く同時に押すと、音量、明るさ、設定が開きます。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_MORE_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "More Actions"
+  </source>
+  <dest>
+    *: none
+    ipodui: "その他の操作"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "その他の操作"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_MORE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </source>
+  <dest>
+    *: none
+    ipodui: "曲、アルバム、プレイリストや再生中の画面で中央を長押しするとメニューが開きます。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "曲、アルバム、プレイリストや再生中の画面で中央を長押しするとメニューが開きます。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_NP
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </source>
+  <dest>
+    *: none
+    ipodui: "ホイールは音量です。中央を押すたびに、位置、評価、歌詞に変わります。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ホイールは音量です。中央を押すたびに、位置、評価、歌詞に変わります。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SEEK_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Fast-Forward"
+  </source>
+  <dest>
+    *: none
+    ipodui: "早送り"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "早送り"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SEEK
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </source>
+  <dest>
+    *: none
+    ipodui: "次へ／前へを長押しすると早送り、巻き戻しします。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "次へ／前へを長押しすると早送り、巻き戻しします。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SLEEP_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Sleep"
+  </source>
+  <dest>
+    *: none
+    ipodui: "スリープ"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "スリープ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SLEEP
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Playを長押しするとスリープします。どのボタンでも戻ります。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Playを長押しするとスリープします。どのボタンでも戻ります。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_FLOW_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Album Flow、並べ替え"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Album Flow、並べ替え"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_FLOW
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央とPlayを同時に押すと、再生中はカバー、アルバムとプレイリストでは並べ替えが開きます。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央とPlayを同時に押すと、再生中はカバー、アルバムとプレイリストでは並べ替えが開きます。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_TEXT_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Letters"
+  </source>
+  <dest>
+    *: none
+    ipodui: "文字入力"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "文字入力"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_TEXT
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </source>
+  <dest>
+    *: none
+    ipodui: "検索や名前では、次へが空白、前へが削除、Playが完了です。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "検索や名前では、次へが空白、前へが削除、Playが完了です。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_VIDEO
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央で時間を表示し、もう一度押すとホイールで移動します。中央とMenuの同時押しで明るさです。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央で時間を表示し、もう一度押すとホイールで移動します。中央とMenuの同時押しで明るさです。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_GAMES
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menuで一時停止、2048では中央です。中央と前へを長押しすると終了します。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menuで一時停止、2048では中央です。中央と前へを長押しすると終了します。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_USB
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </source>
+  <dest>
+    *: none
+    ipodui: "中央を押したままケーブルをつなぐと、接続方法を選べます。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "中央を押したままケーブルをつなぐと、接続方法を選べます。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_RESTART
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </source>
+  <dest>
+    *: none
+    ipodui: "動かないときは、Menuと中央を約8秒長押しします。音楽は消えません。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "動かないときは、Menuと中央を約8秒長押しします。音楽は消えません。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DISK_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Disk Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "ディスクモード"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "ディスクモード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DISK
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </source>
+  <dest>
+    *: none
+    ipodui: "再起動してすぐ中央とPlayを長押しすると、ディスクになります。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "再起動してすぐ中央とPlayを長押しすると、ディスクになります。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_APPLE_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Apple's Software"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Appleのソフトウェア"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Appleのソフトウェア"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_APPLE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </source>
+  <dest>
+    *: none
+    ipodui: "起動中にMenuを長押しするか、Holdで起動します。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "起動中にMenuを長押しするか、Holdで起動します。"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_END
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
+  </source>
+  <dest>
+    *: none
+    ipodui: "すべての操作は設定の「ボタン操作」にあります。"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "すべての操作は設定の「ボタン操作」にあります。"
   </voice>
 </phrase>

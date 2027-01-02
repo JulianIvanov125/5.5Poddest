@@ -790,6 +790,7 @@ struct user_settings
     /* the first-boot legal notice (ipodui/notice.h): the hash of the
      * build it was last dismissed on, 0 never (hidden; kept by Reset) */
     int ipodui_notice_ack;
+    bool ipodui_tips_seen;      /* the first start's tour (screens/tips.c) */
     int ipodui_viz_style;       /* #126: the visualizer's style (viz_core.h) */
     /* Settings > Appearance (ipodui/theme.h): the dark palette, the
      * selection's colour (UI_ACCENT_*), Now Playing in the cover's */
@@ -820,7 +821,6 @@ struct user_settings
     bool ipodui_lastfm;         /* a line a song in /.scrobbler.log */
     int ipodui_night;           /* Night Mode (ipodui/night.h): UI_NIGHT_*, */
     int ipodui_night_from, ipodui_night_until;      /* its hours, 0..23 */
-    bool ipodui_np_speed;       /* ... has its page in Now Playing */
     bool ipodui_history;        /* Listening History notes the plays */
     int ipodui_song_speed;      /* Settings > Effects: per cent, music */
     int ipodui_charge_face;     /* #126: on a charger, 0 Clock, 1 Visualizer */

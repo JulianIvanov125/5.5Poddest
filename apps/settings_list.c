@@ -1347,6 +1347,8 @@ const struct settings_list settings[] = {
     INT_SETTING(0, ipodui_notice_ack, LANG_IPODUI_LEGAL, 0,
                 "ipodui notice ack", UNIT_INT, 0, 0x7fffffff, 1,
                 NULL, NULL, NULL),
+    OFFON_SETTING(0, ipodui_tips_seen, LANG_IPODUI_TIPS, false,
+                  "ipodui tips seen", NULL),
     /* #126: the Now Playing visualizer's style (ipodui/viz_core.h) and
      * the face on a charger while music plays (0 Clock, 1 Visualizer) */
     INT_SETTING(0, ipodui_viz_style, LANG_IPODUI_VISUALIZER, 0,
@@ -1416,8 +1418,6 @@ const struct settings_list settings[] = {
     INT_SETTING(0, ipodui_night_until, LANG_IPODUI_NIGHT_UNTIL, 7,
                 "ipodui night until", UNIT_INT, 0, 23, 1, NULL, NULL, NULL),
     /* Settings > Effects > Song Speed (ipodui/ab_speed.c) */
-    OFFON_SETTING(0, ipodui_np_speed, LANG_IPODUI_NP_SPEED, true,
-                  "ipodui speed page", NULL),
     OFFON_SETTING(0, ipodui_history, LANG_IPODUI_HISTORY_KEEP, true,
                   "ipodui history", NULL),
     INT_SETTING(0, ipodui_song_speed, LANG_IPODUI_SONG_SPEED, 100,

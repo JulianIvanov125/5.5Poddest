@@ -18168,40 +18168,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_NP_SHUFFLE_SONGS
-  desc: iPod UI shell, Now Playing: shuffle shelf choice (with LANG_OFF)
-  user: core
-  <source>
-    *: none
-    ipodui: "Songs"
-  </source>
-  <dest>
-    *: none
-    ipodui: "Songs"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "Songs"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_NP_SHUFFLE_ALBUMS
-  desc: iPod UI shell, Now Playing: shuffle shelf choice (with LANG_OFF)
-  user: core
-  <source>
-    *: none
-    ipodui: "Albums"
-  </source>
-  <dest>
-    *: none
-    ipodui: "Albums"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "Albums"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_NP_INFO_LOSSLESS
   desc: iPod UI shell, Now Playing info page: format, bit depth, sample rate (%s %d %s)
   user: core
@@ -31261,23 +31227,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_IPODUI_NP_SPEED
-  desc: iPod UI shell, the switch of the Song Speed page in Now Playing (Settings > Effects)
-  user: core
-  <source>
-    *: none
-    ipodui: "Speed Page"
-  </source>
-  <dest>
-    *: none
-    ipodui: "Speed Page"
-  </dest>
-  <voice>
-    *: none
-    ipodui: "Speed Page"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IPODUI_HISTORY_KEEP
   desc: iPod UI shell, the switch of the Listening History
   user: core
@@ -33162,5 +33111,481 @@
   <voice>
     *: none
     ipodui: "This name is taken."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIPS
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Button Shortcuts"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Button Shortcuts"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Button Shortcuts"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TIPS
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </source>
+  <dest>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "What the buttons do when held or pressed together."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_HOLD
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_BOTH
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Together"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Together"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Together"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_NEXT
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select: next    Menu: skip"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DONE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select: done"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select: done"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select: done"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_HOME
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Menu on any screen to go straight to the main menu."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_CONTROL
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Press Select and Menu together, briefly: volume, brightness and your quick settings. Hold Select on a tile to change it."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_MORE_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "More Actions"
+  </source>
+  <dest>
+    *: none
+    ipodui: "More Actions"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "More Actions"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_MORE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Select on a song, album or playlist, or in Now Playing, for its menu: queue, playlists, sorting."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_NP
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </source>
+  <dest>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "The wheel is the volume. Press Select again and again: position, rating, lyrics, visualiser. Shuffle, repeat and speed: Control Center."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SEEK_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Fast-Forward"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Fast-Forward"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Fast-Forward"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SEEK
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Next or Previous to wind through the song or video. A short press skips."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SLEEP_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Sleep"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Sleep"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Sleep"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_SLEEP
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Play to put the player to sleep. Any button wakes it. Leave Hold off when you switch it on."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_FLOW_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Album Flow, Sort By"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_FLOW
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select and Play together: in Now Playing the covers of your albums; in Albums and Playlists, how they are sorted."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_TEXT_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Letters"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Letters"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Letters"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_TEXT
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </source>
+  <dest>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "In Search and names: the wheel picks a letter, Next is a space, Previous deletes, Play is done."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_VIDEO
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Select shows the time, then lets the wheel move through the film. Select and Menu together: brightness."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_GAMES
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Menu pauses a game; in 2048 Select does, and the four buttons move. Hold Select and Previous to leave any game."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_USB
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Select while you plug the cable in to choose: sync, disk or USB DAC."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_RESTART
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Is the player stuck? Hold Menu and Select for about 8 seconds. Your music stays."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DISK_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Disk Mode"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Disk Mode"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Disk Mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_DISK
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Restart, then hold Select and Play at once: the player is a plain disk, whatever software is on it."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_APPLE_T
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Apple's Software"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Apple's Software"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Apple's Software"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_APPLE
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Hold Menu while the player starts, or start it with Hold on. Restart with Hold off to come back."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TIP_END
+  desc: ipodui shortcuts
+  user: core
+  <source>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
+  </source>
+  <dest>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "All shortcuts are in Settings, under Button Shortcuts."
   </voice>
 </phrase>

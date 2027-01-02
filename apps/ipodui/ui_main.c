@@ -1899,6 +1899,7 @@ static void shell_main(void)
      * menu and a locked screen; the boot work above is already done */
     /* one-build WP3: the battery question once, under the notice (so
      * the notice comes first); nothing stored until it is answered */
+    ui_tips_boot();             /* under both: it comes last */
     battcell_ask();
     ui_notice_boot();
     /* #237: no library yet: the library page over all of it until the

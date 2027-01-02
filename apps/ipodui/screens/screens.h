@@ -54,6 +54,9 @@ extern const struct ui_screen_ops ui_playlists_screen; /* arg: title */
 /* Quick Menu (SELECT and MENU together), over screen 's' */
 struct ui_screen;
 void ui_quick_open(const struct ui_screen *s);
+/* tips.c: Settings > Button Shortcuts, and the tour on the first start */
+void ui_tips_list(void);
+void ui_tips_boot(void);
 extern const struct ui_screen_ops ui_mixes_screen;  /* Smart Mixes */
 extern const struct ui_screen_ops ui_mixsongs_screen;   /* ... one's songs */
 extern const struct ui_screen_ops ui_history_screen;    /* Listening History */

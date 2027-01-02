@@ -28,20 +28,18 @@
 /* Pure C: no kernel calls, no statics, no Rockbox headers (host-tested by
  * tests/nowplaying/). The screen feeds events with the current tick and
  * applies the result: it owns drawing, volume, seeking, the rating write
- * and the shuffle change. One struct np_state per Now Playing screen,
- * used from the UI thread only.
+ * (shuffle, repeat, speed and brightness are the Control Center's). One
+ * struct np_state per Now Playing screen, used from the UI thread only.
  *
  * Cycle (docs/design/7g-spec.md, Now Playing, owner 2026-10-06):
- *   Normal -> Scrubber -> Rating -> Shuffle (music only)
- *          -> Repeat (music only, when the screen offers it: a second
- *             shelf, Off / One / All / Album; np_set_repeat())
+ *   Normal -> Scrubber -> Rating
  *          -> Lyrics (only if the track has lyrics)
  *          -> Info (format / quality / output; #277, a deliberate extra,
  *             only when the screen offers it: np_set_info(), 0.9.0)
  *          -> Visualizer (music only, when the screen offers it; #126)
  *          -> Normal
  * Scrubber is skipped when the length is unknown (0). SELECT after a
- * change on a mode page (scrubbed, rated, shuffle moved: the shown value
+ * change on a mode page (scrubbed, rated: the shown value
  * moved at least once during the visit) returns to Normal instead of
  * advancing (owner, 2026-10-09, #58). Every non-Normal
  * mode but Lyrics and the Visualizer drops back to Normal after
@@ -55,9 +53,8 @@
  *
  * Writes are deferred to the moment a mode is left (SELECT, timeout,
  * track change, np_leave()): one seek per scrub gesture (after
- * NP_SEEK_SETTLE_MS of wheel rest, or on leaving), one rating write and
- * one shuffle or repeat change per visit, so a wheel spin never queues a database
- * write or a playlist rebuild per click. */
+ * NP_SEEK_SETTLE_MS of wheel rest, or on leaving), one rating write
+ * per visit, so a wheel spin never queues a database write per click. */
 
 #include <stdbool.h>
 #include "np_scrub.h"
@@ -72,23 +69,19 @@ enum np_mode {
     NP_NORMAL = 0,
     NP_SCRUBBER,
     NP_RATING,
-    NP_SHUFFLE,
     NP_LYRICS,
     NP_VIZ,                 /* #126: the visualizer view */
     NP_INFO,                /* #277: format and output; cycle order is
                              * Lyrics, Info, Visualizer (np_state.c) */
-    NP_REPEAT,              /* right after Shuffle in the cycle */
-    NP_BRIGHT,              /* the screen's brightness, after Repeat */
-    NP_SPEED,               /* the song speed, after Brightness */
 };
 
-enum np_shuffle {           /* the shelf, left to right */
+enum np_shuffle {           /* of the list that plays */
     NP_SHUFFLE_OFF = 0,
     NP_SHUFFLE_SONGS,
     NP_SHUFFLE_ALBUMS,
 };
 
-enum np_repeat {            /* the second shelf, left to right */
+enum np_repeat {            /* the same */
     NP_REPEAT_OFF = 0,
     NP_REPEAT_ONE,
     NP_REPEAT_ALL,          /* the whole queue */
@@ -127,14 +120,6 @@ struct np_result {
     unsigned long seek_ms;
     bool rating_commit;         /* write rating_value to the track */
     int rating_value;
-    bool shuffle_commit;        /* apply shuffle_value */
-    enum np_shuffle shuffle_value;
-    bool repeat_commit;         /* apply repeat_value */
-    enum np_repeat repeat_value;
-    int bright_clicks;          /* Brightness: apply this many steps */
-    bool bright_commit;         /* the page is left: save the level */
-    int speed_clicks;           /* Song Speed: the same */
-    bool speed_commit;
 };
 
 struct np_state {
@@ -162,14 +147,7 @@ struct np_state {
     bool rating_half;           /* a click is half a star, else a whole */
     int rating_entry;           /* value when Rating was entered */
     /* Shuffle */
-    enum np_shuffle shuffle;
-    enum np_shuffle shuffle_entry;
     /* Repeat */
-    bool repeat_ok;             /* the screen offers the Repeat shelf */
-    enum np_repeat repeat;
-    enum np_repeat repeat_entry;
-    bool bright_ok;             /* the screen offers Brightness */
-    bool speed_ok;              /* ... and Song Speed (music only) */
     /* Lyrics */
     int lyrics_top;             /* first line shown */
     int lyrics_max;             /* max(0, lines - visible lines) */
@@ -180,8 +158,8 @@ struct np_state {
     bool notes;
 };
 
-/* hz: ticks per second (HZ). shuffle: the current setting. */
-void np_init(struct np_state *st, long hz, enum np_shuffle shuffle);
+/* hz: ticks per second (HZ). */
+void np_init(struct np_state *st, long hz);
 
 /* A (new) track is current. Commits what the old track still had pending
  * (call it before switching the screen's own track data), then always
@@ -201,22 +179,8 @@ void np_set_viz(struct np_state *st, bool ok);
  * one) */
 void np_set_info(struct np_state *st, bool ok);
 
-/* The screen offers the Repeat shelf (off after np_init()) */
-void np_set_repeat(struct np_state *st, bool ok);
-
-/* The screen offers the Brightness page (off after np_init()) */
-void np_set_bright(struct np_state *st, bool ok);
-
-/* The screen offers the Song Speed page (off after np_init()) */
-void np_set_speed(struct np_state *st, bool ok);
-
 /* The track has notes: before np_set_track() (off after np_init()) */
 void np_set_notes(struct np_state *st, bool ok);
-
-/* The settings as they are now: at the start, and after a commit (one
- * shelf's choice can change the other: a repeated album plays in order) */
-void np_set_shelves(struct np_state *st, enum np_shuffle shuffle,
-                    enum np_repeat repeat);
 
 /* Straight to the Visualizer (the charger's Visualizer face, #126):
  * commits what the current mode has pending; nothing if it isn't
