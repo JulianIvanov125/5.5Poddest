@@ -207,7 +207,7 @@ Owner decisions of 2026-10-23 (brief §2A.4, Q21, Q22, Q26, Q29). **A reserved i
 | **Hold SELECT + MENU** | **the hardware reset**: never input; works even when the firmware is hung | same | same |
 | **Hold switch** | **firmware**: all input blocked; `suspend`, and `resume` when released | same | same |
 | **Volume** | none: a Class A game never changes the volume | none (music volume stays the firmware's) | the game's own audio gain (§7.3) |
-| **Music control** | the firmware's buttons keep working | the game may offer pause/resume (§7.2); no skip, no volume | paused at entry, left paused |
+| **Music control** | the firmware's buttons keep working (with `SDK_LONGMENU_KEYS`: only while the game's menu is open) | the game may offer pause/resume (§7.2); no skip, no volume | paused at entry, left paused |
 | Alarm ring | `suspend`, the ring screen on top, `resume` after Snooze/Dismiss | same | same (its own audio paused) |
 | USB data | `exit` (graceful deadline), then the USB screen | same | same |
 | Charger in/out | no effect in play | same | same |
@@ -1511,6 +1511,7 @@ exports  = beatwheel
 
 - **rev 0.3** (2026-10-25, Chess, #132): `sdk_wheel_pos()` built for every class (Q30's default, owner 2026-10-24), with the SDK's idle poll for a game that reads it; `SDK_INF_PRESSED`, `SDK_INF_LIT` and `SDK_INF_DARK` appended (§3.3); Chess (§13.5). No table change; ABI stays 0.1.
 
+- **rev 0.3** (2027-01-02, 2048): `SDK_LONGMENU_KEYS`, a third value of `sdk_long_menu()`: while its menu is closed a Class A game gets one `SDK_IN_PRESS` for each of MENU, PLAY, NEXT and PREV (and the long MENU event), and `back()` is not called; the hold and release of such a press never reach the firmware. With the menu open the buttons are the firmware's. Hold PLAY and the exit chord are unchanged. ABI stays 0.1.
 - **rev 0.2** (2026-10-24, Quadrus's controls): `sdk_long_menu()` appended (table entry 43, §3.2a): a Class A game may take the long MENU as its pause; the `SDK_STR_EXIT` row is the SDK's graceful exit (§5.4), and every game's pause menu ends with it; Quadrus's new controls (§13.2). ABI stays 0.1.
 
 - **rev 0.1** (2026-10-24, P12 integration): covering screens, USB (Class A) and soft sleep suspend; the deferred record write; `SDK_IN_LONG` once per hold; `SDK_INF_SETTINGS` set; the value list for CHOICE rows over 3 values; `sdk_num_width()` and `SDK_WHEEL_REL_RAW` appended (table entry 42; `tests/sdk/check_sym.py` keeps `sdk.sym` append only); `SDK_WHY_SYSTEM` appended; the accountant's attribution; the games file's min() read. ABI stays 0.1 (nothing shipped).

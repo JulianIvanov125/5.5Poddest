@@ -20,9 +20,10 @@
  * KIND, either express or implied.
  *
  ****************************************************************************/
-/* 2048 on the SDK (Class A). The ring has no four directions, so the wheel
- * turns an arrow and the centre button pushes the tiles its way. MENU: the
- * pause menu. Nothing is drawn while nothing is pressed. */
+/* 2048 on the SDK (Class A). MENU, PLAY, PREV and NEXT push the tiles up,
+ * down, left and right (SDK_LONGMENU_KEYS); SELECT opens the pause menu,
+ * and under it, or over a finished game, the buttons are the firmware's.
+ * Nothing is drawn while nothing is pressed. */
 #include "ipodui/games/board.h"
 #include "lang.h"
 #include "tiles_core.h"
@@ -37,14 +38,14 @@ static const struct sdk_strings ts_strings = { TS__N, ts_lang };
 #define STEP    48
 #define BX      120
 #define BY      40
-#define DIAL_X  52                      /* the arrow's middle */
+#define DIAL_X  52                      /* the cross's middle */
 #define DIAL_Y  172
-#define CLICKS  3                       /* of the wheel, a quarter turn */
+#define C_ARROW SDK_RGB(0x58, 0x62, 0x74)
 
 struct ts_save { uint8_t ver, dir, pad[2]; uint32_t best; struct tl_game g; };
 
 static struct ts_save *sv;
-static int ay, clicks;
+static int ay;
 
 static const uint8_t tile_rgb[12][3] = {
     { 0x38, 0x40, 0x50 }, { 0xe6, 0xe0, 0xd4 }, { 0xe8, 0xd4, 0xa8 },
@@ -53,25 +54,32 @@ static const uint8_t tile_rgb[12][3] = {
     { 0xe4, 0xb4, 0x28 }, { 0x58, 0xb8, 0x70 }, { 0x38, 0x90, 0xe0 },
 };
 
+/* the four buttons as they lie on the wheel, the last move lit */
 static void draw_arrow(struct sdk_ctx *c)
 {
-    int i, d = sv->dir;
+    int i, d;
 
-    sdk_fill(c, DIAL_X - 34, DIAL_Y - 34, 68, 68, C_BACK);
-    for (i = 0; i < 28; i++)            /* the point first */
+    for (d = 0; d < 4; d++)
     {
-        int w = 2 * i + 1;
+        sdk_px col = d == sv->dir ? C_GOLD : C_ARROW;
 
-        if (d == TL_UP)
-            sdk_fill(c, DIAL_X - i, DIAL_Y - 14 + i, w, 1, C_GOLD);
-        else if (d == TL_DOWN)
-            sdk_fill(c, DIAL_X - i, DIAL_Y + 14 - i, w, 1, C_GOLD);
-        else if (d == TL_LEFT)
-            sdk_fill(c, DIAL_X - 14 + i, DIAL_Y - i, 1, w, C_GOLD);
-        else
-            sdk_fill(c, DIAL_X + 14 - i, DIAL_Y - i, 1, w, C_GOLD);
+        for (i = 0; i < 10; i++)        /* the point first */
+        {
+            int w = 2 * i + 1;
+
+            if (d == TL_UP)
+                sdk_fill(c, DIAL_X - i, DIAL_Y - 30 + i, w, 1, col);
+            else if (d == TL_DOWN)
+                sdk_fill(c, DIAL_X - i, DIAL_Y + 30 - i, w, 1, col);
+            else if (d == TL_LEFT)
+                sdk_fill(c, DIAL_X - 30 + i, DIAL_Y - i, 1, w, col);
+            else
+                sdk_fill(c, DIAL_X + 30 - i, DIAL_Y - i, 1, w, col);
+        }
     }
-    sdk_dirty(c, DIAL_Y - 34, 68);
+    sdk_fill(c, DIAL_X - 5, DIAL_Y - 6, 4, 13, C_ARROW);    /* pause */
+    sdk_fill(c, DIAL_X + 2, DIAL_Y - 6, 4, 13, C_ARROW);
+    sdk_dirty(c, DIAL_Y - 30, 61);
 }
 
 static void draw_board(struct sdk_ctx *c)
@@ -122,6 +130,12 @@ static void new_game(struct sdk_ctx *c)
     sdk_log(c, "new%s", "");
 }
 
+/* the four buttons are the moves, but not over a finished game */
+static void set_keys(struct sdk_ctx *c)
+{
+    sdk_long_menu(c, tl_over(&sv->g) ? SDK_LONGMENU_EXIT : SDK_LONGMENU_KEYS);
+}
+
 static int ts_init(struct sdk_ctx *c)
 {
     int x, w, h;
@@ -131,8 +145,6 @@ static int ts_init(struct sdk_ctx *c)
     sv = sdk_state(c, &len);
     if (!sv)
         return SDK_E_NOMEM;
-    sdk_wheel_mode(c, SDK_WHEEL_REL_RAW);
-    clicks = 0;
     if (len != sizeof(*sv) || sv->ver != 1 || !tl_valid(&sv->g)
         || sv->dir > TL_LEFT)
     {
@@ -140,13 +152,34 @@ static int ts_init(struct sdk_ctx *c)
         sv->ver = 1;
         new_game(c);
     }
+    set_keys(c);
     return SDK_OK;
+}
+
+static void move(struct sdk_ctx *c, int dir)
+{
+    if (tl_over(&sv->g))
+        return;
+    if (sv->dir != dir)
+    {
+        sv->dir = (uint8_t)dir;
+        draw_arrow(c);
+    }
+    if (!tl_move(&sv->g, dir))
+        return;
+    tl_spawn(&sv->g, sdk_rand32(c));
+    if (sv->g.score > sv->best)
+        sv->best = sv->g.score;
+    sdk_state_commit(c, sizeof(*sv));
+    if (tl_over(&sv->g))
+        sdk_log(c, "over score=%u", (unsigned)sv->g.score);
+    draw_board(c);
 }
 
 static int ts_step(struct sdk_ctx *c, const struct sdk_input *in,
                    uint32_t now_ms)
 {
-    int i, turn;
+    int i;
 
     (void)now_ms;
     if (in->menu_pick == BD_NEW)
@@ -154,39 +187,27 @@ static int ts_step(struct sdk_ctx *c, const struct sdk_input *in,
         new_game(c);
         draw_all(c);
     }
-    if (sdk_menu_is_open(c))
-        return SDK_IDLE;
-    clicks += tl_over(&sv->g) ? 0 : in->steps;
-    turn = clicks / CLICKS;
-    if (turn)
+    for (i = 0; i < in->n && !sdk_menu_is_open(c); i++)
     {
-        clicks -= turn * CLICKS;
-        sv->dir = (uint8_t)((sv->dir + turn) & 3);
-        draw_arrow(c);
-    }
-    for (i = 0; i < in->n; i++)
-    {
-        if (in->ev[i].btn != SDK_BTN_SELECT || in->ev[i].kind != SDK_IN_PRESS)
+        const struct sdk_btn_ev *e = &in->ev[i];
+
+        if (e->kind == SDK_IN_PRESS && e->btn != SDK_BTN_SELECT)
+            move(c, e->btn == SDK_BTN_MENU ? TL_UP
+                  : e->btn == SDK_BTN_PLAY ? TL_DOWN
+                  : e->btn == SDK_BTN_PREV ? TL_LEFT : TL_RIGHT);
+        else if (e->kind == SDK_IN_LONG && e->btn == SDK_BTN_MENU)
+            sdk_menu_open(c, &bd_pause_plain);
+        else if (e->kind != SDK_IN_RELEASE)     /* its press would pick */
             continue;
-        if (tl_over(&sv->g))
+        else if (tl_over(&sv->g))
         {
             new_game(c);
             draw_all(c);                /* the panel lay over it all */
-            continue;
-        }
-        if (tl_move(&sv->g, sv->dir))
-        {
-            tl_spawn(&sv->g, sdk_rand32(c));
-            if (sv->g.score > sv->best)
-                sv->best = sv->g.score;
-            sdk_state_commit(c, sizeof(*sv));
-            if (tl_over(&sv->g))
-                sdk_log(c, "over score=%u", (unsigned)sv->g.score);
         }
         else
-            continue;
-        draw_board(c);
+            sdk_menu_open(c, &bd_pause_plain);
     }
+    set_keys(c);
     return SDK_IDLE;
 }
 

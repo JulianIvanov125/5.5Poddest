@@ -885,9 +885,10 @@ int sdk_long_menu(struct sdk_ctx *c, enum sdk_longmenu m)
     int rc = SDK_E_ARG;
 
     API(c, SDK_E_ARG);
-    if (m == SDK_LONGMENU_EXIT || m == SDK_LONGMENU_PAUSE)
+    if ((unsigned)m <= SDK_LONGMENU_KEYS)
     {
-        c->long_pause = m == SDK_LONGMENU_PAUSE;
+        c->long_pause = m != SDK_LONGMENU_EXIT;
+        c->keys = m == SDK_LONGMENU_KEYS;
         rc = SDK_OK;
     }
     sdki_leave_api(c);
@@ -1031,6 +1032,43 @@ void sdki_ev_add(struct sdk_ctx *c, int kind)
     sdki_ev_add_btn(c, SDK_BTN_SELECT, kind);
 }
 
+/* SDK_LONGMENU_KEYS: true if this button is the game's. A press that was
+ * the game's keeps its hold and its release from the firmware, also when
+ * the menu opened meanwhile. */
+static bool game_key(struct sdk_ctx *c, const struct ui_input *in)
+{
+    int b = in->key == UI_KEY_MENU ? SDK_BTN_MENU
+          : in->key == UI_KEY_PLAY ? SDK_BTN_PLAY
+          : in->key == UI_KEY_NEXT ? SDK_BTN_NEXT
+          : in->key == UI_KEY_PREV ? SDK_BTN_PREV : 0;
+
+    if (!b)
+        return false;
+    if (!in->release && !in->repeat && !in->long_press)
+    {
+        c->keys_down &= (uint8_t)~b;
+        if (!c->keys || c->menu_open)
+            return false;
+        c->keys_down |= (uint8_t)b;
+        sdki_ev_add_btn(c, b, SDK_IN_PRESS);
+        return true;
+    }
+    if (!(c->keys_down & b))
+        return false;
+    if (in->release)
+    {
+        c->keys_down &= (uint8_t)~b;
+        if (b == SDK_BTN_MENU)
+            c->menu_long = false;
+    }
+    else if (b == SDK_BTN_MENU && in->long_press && !c->menu_long)
+    {
+        c->menu_long = true;
+        sdki_ev_add_btn(c, SDK_BTN_MENU, SDK_IN_LONG);
+    }
+    return true;
+}
+
 enum ui_result sdki_game_input(struct ui_screen *s,
                                  const struct ui_input *in)
 {
@@ -1052,6 +1090,8 @@ enum ui_result sdki_game_input(struct ui_screen *s,
     if (in->key != UI_KEY_WHEEL && in->key != UI_KEY_NONE && !in->release
         && !in->repeat)
         c->in_flags |= SDK_INF_PRESSED;
+    if (game_key(c, in))
+        return UI_HANDLED;
     switch (in->key)
     {
         case UI_KEY_MENU:

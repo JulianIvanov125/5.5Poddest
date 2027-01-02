@@ -9,6 +9,7 @@
 # log: sdk snake new
 # log: sdk snake over
 # nolog: sdk viol
+# nolog: sdk long menu tiles
 # nolog: sdk kill
 wait 5000
 wait_db 30000
@@ -29,20 +30,16 @@ wait 800
 shot b_cover
 key SELECT          # 2048
 wait 1500
-key SELECT
+key MENU            # up
 wait 400
-wheel +3 60
-wait 300
-key SELECT
-wait 300
-wheel +3 60
-wait 300
-key SELECT
-wait 300
-key SELECT
+key LEFT
+wait 400
+key PLAY            # down
+wait 400
+key RIGHT
 wait 500
 shot c_tiles
-key MENU
+key SELECT          # the pause; MENU leaves from there
 wait 800
 shot d_pause
 key MENU

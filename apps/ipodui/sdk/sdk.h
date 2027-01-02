@@ -195,7 +195,12 @@ int sdk_wheel_pos(struct sdk_ctx *c, int *pos, bool *touched);
  * ignore it). Short MENU stays back(). The reserved inputs stay the
  * firmware's either way. At init or any time; B/C: SDK_E_CLASS (they own
  * MENU outright). Append only. */
-enum sdk_longmenu { SDK_LONGMENU_EXIT, SDK_LONGMENU_PAUSE };
+/* KEYS: as PAUSE, and MENU, PLAY, NEXT and PREV are the game's own four
+ * keys while its menu is closed: one SDK_IN_PRESS each, no release, and no
+ * back() (so the game opens its menu on SELECT). With the menu open they
+ * are the firmware's again. Holding PLAY still sleeps the player. */
+enum sdk_longmenu { SDK_LONGMENU_EXIT, SDK_LONGMENU_PAUSE,
+                    SDK_LONGMENU_KEYS };
 int sdk_long_menu(struct sdk_ctx *c, enum sdk_longmenu m);
 
 /* -- drawing, Class A (section 5.2) -------------------------------------- */
