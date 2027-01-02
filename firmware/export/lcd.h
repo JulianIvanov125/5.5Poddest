@@ -256,6 +256,18 @@ extern bool lcd_putsxy_scroll_func(int x, int y, const unsigned char *string,
 /* update a fraction of the screen */
 extern void lcd_update_rect(int x, int y, int width, int height);
 
+#ifdef HAVE_LCD_TINT
+/* The framebuffer goes to the panel with its green and blue multiplied by
+ * green/256 and blue/256 (256: as it is); the framebuffer itself keeps its
+ * colours. True when that is a change: the caller sends the whole screen.
+ * What the BCM draws by itself is not tinted. */
+#define LCD_TINT_ON (1u << 16)
+extern volatile unsigned int lcd_tint;  /* LCD_TINT_ON | green << 8 | blue,
+                                         * or 0 */
+extern bool lcd_set_tint(unsigned int green, unsigned int blue);
+extern fb_data lcd_tint_pixel(fb_data pixel);
+#endif
+
 #ifdef HAVE_REMOTE_LCD
     extern void lcd_remote_update(void);
     /* update a fraction of the screen */

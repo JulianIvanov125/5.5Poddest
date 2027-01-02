@@ -106,6 +106,74 @@ lcd_write_data_burst8:
     ldmpc   regs=r4-r9
     .size   lcd_write_data_burst8, .-lcd_write_data_burst8
 
+#ifdef HAVE_LCD_TINT
+/****************************************************************************
+ * void lcd_write_data_tint(const fb_data *addr, int pixelcount,
+ *                          unsigned int tint);
+ *
+ * As lcd_write_data, each pixel's green and blue multiplied by the tint's
+ * green/256 and blue/256 (lcd_set_tint()).  Two pixels at once: a field
+ * times a gain under 256 stays within its halfword (63 * 255 < 65536).
+ * From RockWheel (Sergei Sarkisian).
+ */
+/* r2, r3: green's and blue's gain; r4-r6: the fields' masks; r11, r12 lost */
+.macro tint_word w
+    and     r11, \w, r4               /* the blues */
+    mul     r12, r11, r3
+    and     r11, r5, \w, lsr #5       /* the greens */
+    and     \w, \w, r6                /* the reds */
+    and     r12, r4, r12, lsr #8
+    orr     \w, \w, r12
+    mul     r12, r11, r2
+    and     r12, r5, r12, lsr #8
+    orr     \w, \w, r12, lsl #5
+.endm
+
+    .align  2
+    .global lcd_write_data_tint
+    .type   lcd_write_data_tint, %function
+lcd_write_data_tint:
+    stmfd   sp!, {r4-r11, lr}
+    and     r3, r2, #0xff
+    mov     r2, r2, lsr #8
+    and     r2, r2, #0xff
+    ldr     r4, =0x001f001f
+    ldr     r5, =0x003f003f
+    ldr     r6, =0xf800f800
+    mov     lr, #0x30000000           /* LCD data port */
+
+    subs    r1, r1, #8
+    blt     .tint_rest
+.tint_loop:
+    ldmia   r0!, {r7-r10}
+    tint_word r7
+    tint_word r8
+    tint_word r9
+    tint_word r10
+    stmia   lr, {r7-r10}
+    subs    r1, r1, #8
+    bge     .tint_loop
+
+.tint_rest:                           /* 0 to 6 pixels: r1's low bits tell */
+    tst     r1, #4
+    beq     .tint_two
+    ldmia   r0!, {r7-r8}
+    tint_word r7
+    tint_word r8
+    stmia   lr, {r7-r8}
+.tint_two:
+    tst     r1, #2
+    beq     .tint_done
+    ldr     r7, [r0], #4
+    tint_word r7
+    str     r7, [lr]
+.tint_done:
+    ldmpc   regs=r4-r11
+
+    .ltorg
+    .size   lcd_write_data_tint, .-lcd_write_data_tint
+#endif /* HAVE_LCD_TINT */
+
     .section .icode, "ax", %progbits
 #endif /* HAVE_BCMFW || HAVE_BCMFW_DEVTEST */
 

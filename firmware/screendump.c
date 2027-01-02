@@ -234,6 +234,8 @@ bool screen_dump_to(const char *filename)
 #if (LCD_PIXELFORMAT == RGB565SWAPPED)
                 /* iPod LCD data is big endian although the CPU is not */
                 *dst++ = htobe16(*src++);
+#elif defined(HAVE_LCD_TINT)
+                *dst++ = htole16(lcd_tint_pixel(*src++));
 #else
                 *dst++ = htole16(*src++);
 #endif

@@ -115,6 +115,7 @@ extern const struct ui_screen_ops ui_book_page_screen;
 extern const struct ui_screen_ops ui_search_screen, ui_otg_screen,
     ui_checklist_screen, ui_datetime_menu_screen, ui_brightness_screen,
     ui_legal_screen, ui_reset_screen, ui_language_screen, ui_eq_screen,
+    ui_turnoff_screen,   /* newsw.c: Settings > Turn Off */
     ui_restart_screen,   /* newsw.c: Settings > Restart */
     ui_newsw_screen;     /* newsw.c: #68, pushed by ui_bootfile_changed() */
 
@@ -167,6 +168,8 @@ void  ui_row_text(const char *text, int x, int h, unsigned fg);
 #define UI_PL_ITDIR ROCKBOX_DIR "/itpl"
 /* the name to show for a file name of that list */
 void  ui_pl_label(const char *file, char *buf, size_t len);
+/* "12 Songs", and how long they last if that is known */
+const char *ui_songs_label(int n, uint32_t secs, char *buf, size_t len);
 /* (sig: room for 'max' too, or NULL: a number that is another one once the
  * file is changed) */
 int   ui_pl_read_dir(short *off, char *names, uint32_t *when,
@@ -177,6 +180,14 @@ enum { UI_PL_BY_TITLE, UI_PL_BY_NEWEST, UI_PL_ORDERS };  /* ipodui_pl_order */
  * (plname.c; arg: its file name, which has to outlast the screen) */
 void  ui_pl_edit_open(bool del);
 extern const struct ui_screen_ops ui_plname_screen, ui_pldel_screen;
+/* ui_plname_screen for something else than the file it is given: 'what' is
+ * for the next push */
+enum { UI_NAME_PL, UI_NAME_NEW_PL, UI_NAME_FOLDER, UI_NAME_NEW_FOLDER };
+void  ui_plname_open(int what, const char *file, int folder);
+/* The hold menu's New Playlist, New Folder ... on the Playlists list
+ * (enum ui_hold_item), and what became of a name */
+void  ui_pl_folder_act(int item);
+void  ui_pl_named(int what, const char *name, int folder);
 /* Podcast episodes deleted on the player (epdelete.c): how many could be, of
  * row idx of a view: that episode, or a show's played ones; the question */
 int  ui_ep_deletable(int view, int idx, bool played);
@@ -239,6 +250,7 @@ extern const struct ui_screen_ops ui_upnext_screen;
 bool ui_queue_can_add(void);
 bool ui_queue_has_end(void);
 int  ui_queue_add(int view, int idx, bool next);
+int  ui_queue_drop(int row);            /* out of Up Next; -1: all of it */
 
 /* otglist.c: the On-The-Go store changed under the On-The-Go list (the
  * hold menu's Add or Remove): an open list reopens its view when it

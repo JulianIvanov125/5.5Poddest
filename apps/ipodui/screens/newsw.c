@@ -61,9 +61,17 @@ static const short seg_lang[SEG_COUNT] = { LANG_IPODUI_NEWSW_RESTART,
 static const short ask_lang[SEG_COUNT] = { LANG_IPODUI_NEWSW_RESTART,
                                            LANG_CANCEL_0 };
 
+static const short off_lang[SEG_COUNT] = { LANG_IPODUI_TURN_OFF,
+                                           LANG_CANCEL_0 };
+
 static bool asked(const struct ui_screen *s)
 {
-    return s->ops == &ui_restart_screen;
+    return s->ops != &ui_newsw_screen;
+}
+
+static bool is_off(const struct ui_screen *s)
+{
+    return s->ops == &ui_turnoff_screen;
 }
 
 static int seg(const struct ui_screen *s)
@@ -71,12 +79,17 @@ static int seg(const struct ui_screen *s)
     return (int)(intptr_t)s->priv;
 }
 
-static void newsw_restart(void)
+static void newsw_restart(bool off)
 {
     /* on the disk before anything stops (input.c flushes the ring again
      * with the SYS_REBOOT's own lines) */
-    ui_log("boot", "restart chosen");
+    ui_log("boot", off ? "off chosen" : "restart chosen");
     ui_log_flush();
+    if (off)
+    {
+        sys_poweroff();
+        return;
+    }
     sys_reboot();                   /* broadcasts SYS_REBOOT */
 }
 
@@ -91,25 +104,30 @@ static int newsw_enter(struct ui_screen *s, const void *arg)
 static int restart_enter(struct ui_screen *s, const void *arg)
 {
     (void)arg;
-    s->title = str(LANG_IPODUI_NEWSW_RESTART);
+    s->title = str(is_off(s) ? LANG_IPODUI_TURN_OFF
+                             : LANG_IPODUI_NEWSW_RESTART);
     s->priv = (void *)(intptr_t)SEG_LATER;
     return 0;
 }
 
 static void newsw_choice(const struct ui_screen *s, const char *choice)
 {
-    UPDATE_TRACE("%s choice=%s", asked(s) ? "restart" : "bootfile changed",
+    UPDATE_TRACE("%s choice=%s", is_off(s) ? "off"
+                 : asked(s) ? "restart" : "bootfile changed",
                  choice);
     (void)s; (void)choice;              /* trace only */
 }
 
 static void newsw_draw(struct ui_screen *s, unsigned dirty)
 {
-    const short *lang = asked(s) ? ask_lang : seg_lang;
+    const short *lang = is_off(s) ? off_lang
+                        : asked(s) ? ask_lang : seg_lang;
 
     if (dirty & UI_DIRTY_BODY)
     {
-        ui_prompt_draw(LANG_IPODUI_NEWSW_HEADING,
+        ui_prompt_draw(is_off(s) ? LANG_IPODUI_TURN_OFF_ASK
+                                 : LANG_IPODUI_NEWSW_HEADING,
+                       is_off(s) ? LANG_IPODUI_TURN_OFF_BODY :
                        asked(s) ? LANG_IPODUI_RESTART_BODY
                                 : LANG_IPODUI_NEWSW_BODY);
         ui_seg_draw(lang, SEG_COUNT, seg(s), true);
@@ -139,7 +157,7 @@ static enum ui_result newsw_input(struct ui_screen *s,
                 return UI_HANDLED;
             newsw_choice(s, v == SEG_RESTART ? "restart" : "later");
             if (v == SEG_RESTART)
-                newsw_restart();
+                newsw_restart(is_off(s));
             return UI_POP;          /* back here only if the restart failed */
         case UI_KEY_MENU:
             if (!in->release || in->long_press)
@@ -170,6 +188,16 @@ const struct ui_screen_ops ui_newsw_screen = {
 
 const struct ui_screen_ops ui_restart_screen = {
     .name    = "restart",
+    .enter   = restart_enter,
+    .leave   = NULL,
+    .draw    = newsw_draw,
+    .input   = newsw_input,
+    .timeout = NULL,
+    .tick    = NULL,
+};
+
+const struct ui_screen_ops ui_turnoff_screen = {
+    .name    = "turn-off",
     .enter   = restart_enter,
     .leave   = NULL,
     .draw    = newsw_draw,

@@ -1,0 +1,51 @@
+# An album's page: a heading over each disc, and under the songs the year,
+# the length and the copyright; an artist's songs under their albums' names
+#   SIM_BUILD=build/sim-ui scripts/shots.sh tests/ui/ipodui-album-page.script
+# disk: bare
+# disk-file: build/albfix/a1.m4a Music/a1.m4a
+# disk-file: build/albfix/a2.m4a Music/a2.m4a
+# disk-file: build/albfix/a3.m4a Music/a3.m4a
+# disk-file: build/albfix/a4.m4a Music/a4.m4a
+# disk-file: build/albfix/a5.m4a Music/a5.m4a
+# disk-file: build/albfix/a6.m4a Music/a6.m4a
+# disk-file: build/albfix/b1.mp3 Music/b1.mp3
+# golden: skip
+# timeout: 150
+# log: album copyright (P) 2009 Test Records
+
+wait 4000
+wait_db 60000
+wheel -40 20
+key SELECT
+wait 1000
+shot a_music
+wheel -40 20
+wheel +1 200
+wait 400
+key SELECT
+wait 1200
+key SELECT
+wait 1500
+shot b_albums
+key SELECT
+wait 1500
+shot c_all
+key MENU
+wait 1000
+wheel +2 200
+wait 400
+key SELECT
+wait 2500
+shot d_album
+wheel +5 200        # Disc 2
+wait 300
+shot e_disc2
+wheel +20 60
+wait 1500
+shot f_foot
+wheel -5 200
+wait 300
+key SELECT
+wait 2500
+shot g_np
+quit

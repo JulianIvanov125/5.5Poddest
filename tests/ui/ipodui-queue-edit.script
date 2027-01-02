@@ -1,0 +1,42 @@
+# Up Next's hold menu: one song out of it, then all of them; Recently Added
+#   SIM_BUILD=build/sim-ui-video scripts/shots.sh tests/ui/ipodui-queue-edit.script
+# needs: library
+# golden: skip
+# log: queue drop row=1 
+# log: queue drop row=-1 amount=1 rc=
+# timeout: 150
+wait 5000
+wait_db 30000
+key SELECT
+wait 1000
+wheel +10 100
+wait 300
+shot a_music
+key SELECT          # Recently Added
+wait 1500
+shot b_recent
+wheel +2 200
+key SELECT
+wait 1500
+key SELECT
+wait 2500
+hold SELECT 900
+wait 800
+shot c_np
+key SELECT          # Up Next
+wait 1500
+shot d_queue
+wheel +1 200
+hold SELECT 900
+wait 800
+shot e_menu
+key SELECT
+wait 1200
+shot f_removed
+hold SELECT 900
+wait 800
+wheel +1 200
+key SELECT
+wait 1200
+shot g_cleared
+quit

@@ -174,14 +174,17 @@ struct lib_filter {             /* ids from lib_id() of a parent view */
 #ifdef HAVE_BCMFW_VIDEO
     int season;                 /* LIB_TVEPISODES; LIB_ANY = all */
 #endif
+    int recent;                 /* LIB_ALBUMS: the LIB_RECENT_MAX with the
+                                   newest files, newest first */
 };
+#define LIB_RECENT_MAX 100
 /* An unfiltered filter. Every initialiser of a whole struct lib_filter
  * uses it, so the video build's extra field is never left out (the five
  * 4-value initialisers in library.c become this: V3). */
 #ifdef HAVE_BCMFW_VIDEO
-#define LIB_FILTER_ANY { LIB_ANY, LIB_ANY, LIB_ANY, LIB_ANY, LIB_ANY }
+#define LIB_FILTER_ANY { LIB_ANY, LIB_ANY, LIB_ANY, LIB_ANY, LIB_ANY, 0 }
 #else
-#define LIB_FILTER_ANY { LIB_ANY, LIB_ANY, LIB_ANY, LIB_ANY }
+#define LIB_FILTER_ANY { LIB_ANY, LIB_ANY, LIB_ANY, LIB_ANY, 0 }
 #endif
 enum lib_state { LIB_READY, LIB_UPDATING, LIB_UNAVAILABLE };
 
@@ -340,17 +343,25 @@ bool lib_queue_is_album(void);
  * the most plays first. Returns how many rows, 0 with nothing, < 0 without
  * memory or a library; tot counts every play, of songs gone since too.
  * May block (reads the year's file). */
+/* Genres; the songs not heard in a year before; decades (of the songs'
+ * years, 'when' the first year of one); the songs that were the 1st,
+ * 100th, 500th ... played (of every year, 'plays' the number). */
 enum lib_played_kind { LIB_PLAYED_SONGS, LIB_PLAYED_ARTISTS,
-                       LIB_PLAYED_ALBUMS };
+                       LIB_PLAYED_ALBUMS, LIB_PLAYED_GENRES,
+                       LIB_PLAYED_NEW, LIB_PLAYED_DECADES,
+                       LIB_PLAYED_MARKS };
 #define LIB_PLAYED_MAX  50
 struct lib_played {
     int idx;                            /* a song of it, played most */
     int plays;
+    uint32_t when;                      /* of a decade, or a milestone: the
+                                           time as history.h's records */
 };
 struct lib_played_total {
     int  plays;
     long secs;
     int  hour[24];                      /* the plays begun in each */
+    int  month[12];
 };
 int  lib_history(int year, enum lib_played_kind kind, struct lib_played *row,
                  int max, struct lib_played_total *tot);
@@ -652,8 +663,15 @@ bool lib_is_video(int view, int idx);
  * the UI thread, no lock, no I/O). false before any precompute. */
 bool lib_vstats(struct libfile_vstats *out);
 /* A film's or episode's minutes to its end (rounded up) if it was left
- * part-way, the rule of LIB_VCONTINUE; else -1. As lib_progress(). */
+ * part-way, the rule of LIB_VCONTINUE; a row of the Audiobooks list: of a
+ * book begun and not finished (they are on top); else -1. As
+ * lib_progress(). */
 int  lib_minutes_left(int view, int idx);
+int  lib_minutes(int view, int idx);    /* a track's length, or -1 */
+int  lib_unplayed_count(int view, int idx);     /* a show's, up to 255 */
+/* A row of the Audiobooks list, not the book that plays: as if heard to
+ * its end */
+bool lib_book_finish(int view, int idx);
 #endif
 
 /* #286: why row idx of a view can't play (enum unplayable_reason,

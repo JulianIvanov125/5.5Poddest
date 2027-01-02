@@ -548,6 +548,7 @@ void ui_theme_cjk_poll(void)
 void ui_theme_init(void)
 {
     ui_theme_colours();
+    ui_night_tint();
     theme.font_ui    = load_font("15-ShellSans-Bold", theme.font_ui, 0);
     theme.font_title = load_font("12-ShellSans-Bold", theme.font_title, 0);
     theme.font_small = load_font("12-ShellSans", theme.font_small, 0);

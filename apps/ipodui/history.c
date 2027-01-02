@@ -302,3 +302,20 @@ int history_year_before(int year)
     }
     return 0;
 }
+
+bool history_clear(int year)
+{
+    char path[MAX_PATH];
+    int one = year;
+    bool ok = true;
+
+    history_flush();                    /* what waits belongs to it, too */
+    for (year = year ? year : history_year_before(2100); year && ok;
+         year = one ? 0 : history_year_before(year))
+    {
+        path_of(year, path, sizeof(path));
+        ok = !file_exists(path) || remove(path) == 0;
+    }
+    UPDATE_TRACE("history clear year=%d ok=%d", one, ok);
+    return ok;
+}

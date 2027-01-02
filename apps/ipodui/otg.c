@@ -811,6 +811,19 @@ int otg_file_remove(const char *name, int pos, int n)
     return ok ? 0 : -1;
 }
 
+int otg_file_new(const char *name)
+{
+    char path[MAX_PATH];
+    int fd;
+
+    otg_mkdir(OTG_PL_DIR);
+    snprintf(path, sizeof(path), OTG_PL_DIR "/%s", name);
+    if (file_exists(path))
+        return 1;
+    fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    return fd >= 0 && close(fd) == 0 ? 0 : -1;
+}
+
 int otg_file_rename(const char *from, const char *to)
 {
     char path[MAX_PATH], dest[MAX_PATH], tmp[MAX_PATH], *sb;

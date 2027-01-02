@@ -131,6 +131,10 @@ static void go_cpu(const char *why)
 /* The developer switch (also the Now Playing marquee's, mq_jobs.c) */
 bool dj_jobs_wanted(void)
 {
+#ifdef HAVE_LCD_TINT
+    if (lcd_tint)
+        return false;           /* the chip knows no tint (night.c) */
+#endif
     switch (bcmjob_drift_mode())
     {
         case BCMJOB_DRIFT_ON:

@@ -65,6 +65,7 @@
 #include "logf.h"
 #include "ipodui/ipodui.h"
 #include "ipodui/theme.h"
+#include "ipodui/paint.h"
 #include "ipodui/list.h"
 #include "ipodui/anim.h"
 #include "ipodui/screens/screens.h"
@@ -75,6 +76,7 @@
 #include "ipodui/sortkey.h"
 #include "ipodui/library.h"
 #include "ipodui/otg.h"
+#include "ipodui/plfolder.h"
 #include "ipodui/rowart.h"
 #include "tagcache.h"
 #include "crc32.h"
@@ -83,6 +85,8 @@
 
 #define PL_MAX      64          /* files listed */
 #define PL_BYTES    2048        /* their names */
+
+static int folder;              /* the open one, -1: the list itself */
 
 struct playlists {
     struct ui_list list;
@@ -97,6 +101,7 @@ struct playlists {
     int  gen;                   /* lib_generation() of the keys */
     long next_art_poll;         /* tick of the next art builder check */
 };
+static unsigned char in_folder[PLF_MAX];        /* the lists in each */
 static struct playlists *shown; /* the open list (pl_picture_path()) */
 
 /* What a playlist's songs come to (otg_file_sum()), kept on the disk */
@@ -135,11 +140,19 @@ static char page_name[MAX_PATH];        /* the file the page is of, or
                                            Rename or Delete (plname.c) */
 static char go_to[MAX_PATH];            /* ui_pl_renamed(), or "" */
 static int  page_songs;                 /* the open page's (-1: no page) */
-static const struct ui_screen_ops ui_plsongs_screen;
+static const struct ui_screen_ops ui_plsongs_screen, ui_plmove_screen;
+static bool moving;                     /* page_name goes into the folder
+                                           that is being named */
 
 static struct playlists *state(struct ui_screen *s)
 {
     return s->priv;
+}
+
+/* Rows: On-The-Go, the folders, the playlists in none; or a folder's. */
+static int first_row(void)
+{
+    return folder < 0 ? 1 + ui_plf_count() : 0;
 }
 
 static bool is_playlist(const char *name)
@@ -279,9 +292,11 @@ static const char *pl_label(int row, void *data, char *buf, size_t len)
 {
     struct playlists *p = data;
 
-    if (row == 0)
-        return str(LANG_IPODUI_ON_THE_GO);
-    ui_pl_label(p->names + p->off[row - 1], buf, len);
+    row -= first_row();
+    if (row < 0)
+        return row == -first_row() ? (const char *)str(LANG_IPODUI_ON_THE_GO)
+                                   : ui_plf_name(row + ui_plf_count());
+    ui_pl_label(p->names + p->off[row], buf, len);
     return buf;
 }
 
@@ -514,6 +529,7 @@ static bool look_at(struct playlists *p, int i)
 static bool pl_look(struct playlists *p)
 {
     int i, y, h, end = p->list.top + ui_theme->list_rows_art;
+    int first = first_row();
 
     if (ui_list_gliding(&p->list) || ui_anim_active()
         || lib_state() != LIB_READY)
@@ -530,8 +546,8 @@ static bool pl_look(struct playlists *p)
         sums.sel = p->list.selected;
         sums.at = current_tick + HZ / 2;
     }
-    for (i = MAX(p->list.top, 1); i <= end && i <= p->n; i++)
-        if (look_at(p, i - 1))
+    for (i = MAX(p->list.top, first); i <= end && i < first + p->n; i++)
+        if (look_at(p, i - first))
         {
             if (ui_list_row_band(&p->list, i, &y, &h))
                 ui_invalidate_band(y, h);
@@ -539,10 +555,10 @@ static bool pl_look(struct playlists *p)
         }
     if (TIME_BEFORE(current_tick, sums.at))
         return false;
-    for (i = MAX(p->list.top, 1); i <= end && i <= p->n; i++)
-        if (sum_wanted(i - 1))
+    for (i = MAX(p->list.top, first); i <= end && i < first + p->n; i++)
+        if (sum_wanted(i - first))
         {
-            sum_make(p, i - 1);
+            sum_make(p, i - first);
             if (ui_list_row_band(&p->list, i, &y, &h))
                 ui_invalidate_band(y, h);
             sums.at = current_tick + HZ / 10;   /* the keys first */
@@ -551,8 +567,7 @@ static bool pl_look(struct playlists *p)
     return false;
 }
 
-/* "12 Songs", and how long they last if that is known */
-static const char *songs_label(int n, uint32_t secs, char *buf, size_t len)
+const char *ui_songs_label(int n, uint32_t secs, char *buf, size_t len)
 {
     char c[32], t[24];
 
@@ -573,10 +588,16 @@ static const char *songs_label(int n, uint32_t secs, char *buf, size_t len)
 static const char *pl_sublabel(int row, void *data, char *buf, size_t len)
 {
     struct playlists *p = data;
-    int n = row == 0 ? otg_count() : p->look[row - 1].songs;
-    const struct pl_sum *s = row == 0 ? NULL : sum_of(row - 1);
+    int i = row - first_row();
+    int n = i >= 0 ? p->look[i].songs : otg_count();
+    const struct pl_sum *s = i < 0 ? NULL : sum_of(i);
 
-    return n < 0 ? NULL : songs_label(n, s ? s->secs : 0, buf, len);
+    if (i < 0 && row > 0)
+    {
+        snprintf(buf, len, str(LANG_IPODUI_PL_COUNT), in_folder[row - 1]);
+        return buf;
+    }
+    return n < 0 ? NULL : ui_songs_label(n, s ? s->secs : 0, buf, len);
 }
 
 /* Playlist i's box: its own picture, its albums', or its first song's */
@@ -602,9 +623,26 @@ static bool pl_box(struct playlists *p, int i, int size, bool fetch)
 static bool pl_thumb(int row, void *data, int size, bool fetch)
 {
     struct playlists *p = data;
+    int i = row - first_row();
 
-    return row ? pl_box(p, row - 1, size, fetch)
-               : ui_rowart_draw(0, UI_GLYPH_NOTE, 0, 0, size, fetch);
+    if (i < 0 && row > 0)
+    {
+        int w = size * 5 / 8, h = size * 7 / 16;
+        int x = (size - w) / 2, y = (size - h) / 2 + size / 24;
+
+        /* a folder in the selection's colour, its front lighter */
+        lcd_set_foreground(ui_theme->list_sep);
+        lcd_fillrect(0, 0, size, size);
+        lcd_set_foreground(ui_paint_blend(ui_theme->sel_bg,
+                                          LCD_RGBPACK(0, 0, 0), 4));
+        lcd_fillrect(x, y - size / 12, w * 2 / 5, size / 12);
+        lcd_fillrect(x, y, w, h);
+        lcd_set_foreground(ui_theme->sel_bg);
+        lcd_fillrect(x, y + size / 12, w, h - size / 12);
+        return true;
+    }
+    return i >= 0 ? pl_box(p, i, size, fetch)
+                  : ui_rowart_draw(0, UI_GLYPH_NOTE, 0, 0, size, fetch);
 }
 
 /* -- for Album Flow over this list (coverflow.c) -- */
@@ -641,18 +679,30 @@ void ui_pl_flow_left(int i)
 {
     if (!shown || i < 0 || i >= shown->n)
         return;
-    shown->list.selected = i + 1;
-    ui_list_set_count(&shown->list, shown->n + 1);  /* keeps it visible */
+    shown->list.selected = i + first_row();
+    ui_list_set_count(&shown->list, shown->n + first_row());  /* keeps it visible */
 }
 
 static void pl_read(struct playlists *p)
 {
     uint32_t when[PL_MAX];
-    int i;
+    int i, k, n;
 
     p->n = ui_pl_read_dir(p->off, p->names,
                           global_settings.ipodui_pl_order == UI_PL_BY_NEWEST
                           ? when : NULL, sums.sig, PL_MAX, PL_BYTES);
+    memset(in_folder, 0, sizeof(in_folder));
+    for (i = n = 0; i < p->n; i++)      /* this folder's, or those in none */
+    {
+        k = ui_plf_of(p->names + p->off[i]);
+        if (k >= 0)
+            in_folder[k]++;
+        if (k != folder)
+            continue;
+        p->off[n] = p->off[i];
+        sums.sig[n++] = sums.sig[i];
+    }
+    p->n = n;
     for (i = 0; i < PL_MAX; i++)
     {
         p->look[i].key = 0;
@@ -668,6 +718,32 @@ static void pl_read(struct playlists *p)
             look_at(p, i);
 }
 
+/* A row's playlist, -1: it is none */
+static int pl_row(const struct playlists *p, int row)
+{
+    int i = row - first_row();
+
+    return i >= 0 && i < p->n ? i : -1;
+}
+
+/* Into folder k, or (-1) back out of it: the same list with other rows */
+static void pl_goto(struct playlists *p, int k)
+{
+    struct ui_screen *s = ui_top();
+    int back = k < 0 ? folder + 1 : 0;
+
+    folder = k;
+    p->list.top = 0;
+    pl_read(p);
+    sums.sel = -1;
+    p->list.selected = back;
+    ui_list_set_count(&p->list, p->n + first_row());
+    if (s && s->priv == p)
+        s->title = k < 0 ? (const char *)str(LANG_PLAYLISTS) : ui_plf_name(k);
+    UPDATE_TRACE("playlists folder=%d n=%d", k, p->n);
+    ui_invalidate(UI_DIRTY_ALL);
+}
+
 /* The files again: a list was saved, or the order changed. The row chosen
  * stays on its playlist. */
 static void pl_again(struct playlists *p)
@@ -679,14 +755,14 @@ static void pl_again(struct playlists *p)
     name[0] = '\0';
     if (go_to[0])
         strlcpy(name, go_to, sizeof(name));
-    else if (sel > 0 && sel <= p->n)
-        strlcpy(name, p->names + p->off[sel - 1], sizeof(name));
+    else if (pl_row(p, sel) >= 0)
+        strlcpy(name, p->names + p->off[pl_row(p, sel)], sizeof(name));
     go_to[0] = '\0';
     pl_read(p);
     for (i = 0; name[0] && i < p->n; i++)
         if (!strcmp(name, p->names + p->off[i]))
-            p->list.selected = i + 1;
-    ui_list_set_count(&p->list, p->n + 1);      /* keeps it visible */
+            p->list.selected = i + first_row();
+    ui_list_set_count(&p->list, p->n + first_row());    /* keeps it visible */
 }
 
 void ui_pl_flow_open(void)
@@ -695,20 +771,70 @@ void ui_pl_flow_open(void)
         return;
     if (pl_stale)
         pl_again(shown);
-    if (shown->list.selected > 0)
+    if (pl_row(shown, shown->list.selected) >= 0)
         ui_push(&ui_plflow_screen,
-                (void *)(intptr_t)(shown->list.selected - 1));
+                (void *)(intptr_t)pl_row(shown, shown->list.selected));
 }
 
 void ui_pl_edit_open(bool del)
 {
-    int i = shown ? shown->list.selected - 1 : -1;
+    int i = shown ? pl_row(shown, shown->list.selected) : -1;
 
-    if (i < 0 || i >= shown->n)
+    if (i < 0)
         return;
     strlcpy(page_name, shown->names + shown->off[i], sizeof(page_name));
     if (!is_synced(page_name))
-        ui_push(del ? &ui_pldel_screen : &ui_plname_screen, page_name);
+    {
+        if (del)
+            ui_push(&ui_pldel_screen, page_name);
+        else
+            ui_plname_open(UI_NAME_PL, page_name, -1);
+    }
+}
+
+void ui_pl_folder_act(int item)
+{
+    int row = shown ? shown->list.selected : 0;
+    int k = folder >= 0 ? folder : row - 1, i = shown ? pl_row(shown, row) : -1;
+
+    if (!shown)
+        return;
+    switch (item)
+    {
+    case UI_HOLD_NEW_PL:
+        ui_plname_open(UI_NAME_NEW_PL, "", folder);
+        break;
+    case UI_HOLD_NEW_FOLDER:
+        moving = false;
+        ui_plname_open(UI_NAME_NEW_FOLDER, "", -1);
+        break;
+    case UI_HOLD_RENAME_FOLDER:
+        ui_plname_open(UI_NAME_FOLDER, ui_plf_name(k), k);
+        break;
+    case UI_HOLD_DELETE_FOLDER:         /* its playlists stay */
+        ui_plf_delete(k);
+        pl_goto(shown, -1);
+        break;
+    case UI_HOLD_MOVE_FOLDER:
+        if (i < 0)
+            break;
+        strlcpy(page_name, shown->names + shown->off[i], sizeof(page_name));
+        ui_push(&ui_plmove_screen, NULL);
+        break;
+    }
+}
+
+void ui_pl_named(int what, const char *name, int k)
+{
+    if (what == UI_NAME_NEW_PL && k >= 0)
+        ui_plf_move(name, k);
+    if (what == UI_NAME_PL || what == UI_NAME_NEW_PL)
+        ui_pl_renamed(name);
+    else
+        ui_pl_changed();
+    if (what == UI_NAME_NEW_FOLDER && page_name[0] && moving)
+        ui_plf_move(page_name, k);
+    moving = false;
 }
 
 void ui_pl_renamed(const char *name)
@@ -741,6 +867,8 @@ static int pl_enter(struct ui_screen *s, const void *arg)
     }
     s->title = arg;
     pl_stale = false;
+    moving = false;
+    folder = -1;
     go_to[0] = '\0';
     pl_read(p);
     p->gen = lib_generation();
@@ -753,7 +881,7 @@ static int pl_enter(struct ui_screen *s, const void *arg)
     vp.y = t->header_h;
     vp.width = LCD_WIDTH;
     vp.height = LCD_HEIGHT - t->header_h;
-    ui_list_init(&p->list, &vp, p->n + 1, pl_label, p);
+    ui_list_init(&p->list, &vp, p->n + first_row(), pl_label, p);
     memset(&st, 0, sizeof(st));
     st.rows = t->list_rows_art;
     st.thumb = t->art_box;
@@ -837,7 +965,10 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
                 memset(&a, 0, sizeof(a));
                 a.ctx = UI_HOLD_PLAYLIST;
                 a.view = -1;
-                a.idx = p->list.selected - 1;
+                a.idx = pl_row(p, p->list.selected);
+                a.otg_pos = (a.idx >= 0 ? UI_PLH_PLAYLIST : 0)
+                            | (folder < 0 && a.idx < 0 && p->list.selected > 0
+                               ? UI_PLH_FOLDER : 0);
                 a.sort = UI_SORT_PLAYLISTS;
                 a.to_sort = in->key == UI_KEY_GO;
                 a.own_pl = a.idx >= 0
@@ -846,17 +977,26 @@ static enum ui_result pl_input(struct ui_screen *s, const struct ui_input *in)
             }
             if (!in->release || in->long_press)
                 return UI_HANDLED;
-            if (p->list.selected == 0)
+            i = pl_row(p, p->list.selected);
+            if (i < 0 && folder < 0 && p->list.selected == 0)
                 ui_push(&ui_otg_screen, str(LANG_IPODUI_ON_THE_GO));
-            else
+            else if (i < 0 && folder < 0)
+                pl_goto(p, p->list.selected - 1);
+            else if (i >= 0)
             {
                 /* copy out: opening it allocates and yields */
-                strlcpy(name, p->names + p->off[p->list.selected - 1],
-                        sizeof(name));
+                strlcpy(name, p->names + p->off[i], sizeof(name));
                 strlcpy(page_name, name, sizeof(page_name));
                 ui_push(&ui_plsongs_screen, NULL);
             }
             return UI_HANDLED;
+
+        case UI_KEY_MENU:               /* out of a folder first */
+            if (folder < 0)
+                return UI_IGNORED;
+            if (in->release && !in->long_press)
+                pl_goto(p, -1);
+            return in->long_press ? UI_IGNORED : UI_HANDLED;
 
         default:
             return UI_IGNORED;
@@ -906,7 +1046,7 @@ static const char *ps_sublabel(int row, void *data, char *buf, size_t len)
         return !s ? NULL : s[0] ? s
                          : (const char *)str(LANG_IPODUI_UNKNOWN_ARTIST);
     }
-    return songs_label(p->n, p->secs, buf, len);
+    return ui_songs_label(p->n, p->secs, buf, len);
 }
 
 static bool ps_thumb(int row, void *data, int size, bool fetch)
@@ -1222,6 +1362,67 @@ static const struct ui_screen_ops ui_pladd_screen = {
     .leave   = pa_leave,
     .draw    = pa_draw,
     .input   = pa_input,
+    .timeout = NULL,
+    .tick    = pa_tick,
+};
+
+/* -- Move to Folder: none, one of them, or a new one */
+
+static const char *pm_label(int row, void *data, char *buf, size_t len)
+{
+    (void)data; (void)buf; (void)len;
+    if (row == 0)
+        return str(LANG_IPODUI_NO_FOLDER);
+    return row <= ui_plf_count() ? ui_plf_name(row - 1)
+                                 : (const char *)str(LANG_IPODUI_NEW_FOLDER);
+}
+
+static int pm_enter(struct ui_screen *s, const void *arg)
+{
+    struct ui_list *l = ui_screen_alloc(s, sizeof(struct ui_list));
+    struct viewport vp;
+
+    (void)arg;
+    if (!l)
+        return -1;
+    s->title = str(LANG_IPODUI_MOVE_FOLDER);
+    memset(&vp, 0, sizeof(vp));
+    vp.y = ui_theme->header_h;
+    vp.width = LCD_WIDTH;
+    vp.height = LCD_HEIGHT - vp.y;
+    ui_list_init(l, &vp, ui_plf_count() + 2, pm_label, NULL);
+    l->selected = ui_plf_of(page_name) + 1;
+    ui_list_set_count(l, ui_plf_count() + 2);
+    return 0;
+}
+
+static enum ui_result pm_input(struct ui_screen *s, const struct ui_input *in)
+{
+    struct ui_list *l = s->priv;
+    int row = l->selected;
+
+    if (in->key != UI_KEY_SELECT)
+        return pa_input(s, in);         /* the wheel */
+    if (!in->release || in->long_press)
+        return UI_HANDLED;
+    if (row <= ui_plf_count())
+    {
+        ui_plf_move(page_name, row - 1);
+        ui_pl_changed();
+        return UI_POP;
+    }
+    ui_pop();                           /* l is gone: the list is on top */
+    moving = true;
+    ui_plname_open(UI_NAME_NEW_FOLDER, "", -1);
+    return UI_HANDLED;
+}
+
+static const struct ui_screen_ops ui_plmove_screen = {
+    .name    = "playlist-move",
+    .enter   = pm_enter,
+    .leave   = pa_leave,
+    .draw    = pa_draw,
+    .input   = pm_input,
     .timeout = NULL,
     .tick    = pa_tick,
 };

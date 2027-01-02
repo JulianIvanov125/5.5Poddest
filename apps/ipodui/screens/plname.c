@@ -51,6 +51,7 @@
 #include "ipodui/theme.h"
 #include "ipodui/paint.h"
 #include "ipodui/otg.h"
+#include "ipodui/plfolder.h"
 #include "ipodui/screens/screens.h"
 #include "ipodui/screens/setwidgets.h"
 
@@ -96,6 +97,8 @@ static const unsigned short cyr[CYR_ROWS * COLS] = {
 static const unsigned short figures[COLS] = {
     '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '#', '@', '=', '_', '~',
 };
+
+static int name_what, name_folder;      /* ui_plname_open()'s */
 
 struct plname {
     const char *file;           /* as it is now */
@@ -281,7 +284,7 @@ static void field_changed(struct plname *p, bool was_empty)
 {
     p->taken = false;
     if (was_empty != (p->len == 0))     /* the letters' case, too */
-        ui_invalidate_band(FIELD_Y, LCD_HEIGHT - FIELD_Y);
+        ui_invalidate(UI_DIRTY_BODY);
     else
         ui_invalidate_band(FIELD_Y, CELL_Y - FIELD_Y);
 }
@@ -318,8 +321,27 @@ static enum ui_result done(struct plname *p)
         n--;                            /* FAT drops them */
     if (n == 0)
         return UI_HANDLED;
-    snprintf(to, sizeof(to), "%.*s%s", n, p->name, strrchr(p->file, '.'));
-    rc = otg_file_rename(p->file, to);
+    if (name_what == UI_NAME_FOLDER || name_what == UI_NAME_NEW_FOLDER)
+    {
+        n = MIN(n, PLF_NAME - 1);
+        while (n > 0 && (p->name[n] & 0xc0) == 0x80)
+            n--;                        /* never half a letter */
+        snprintf(to, sizeof(to), "%.*s", n, p->name);
+        rc = name_what == UI_NAME_FOLDER ? ui_plf_rename(name_folder, to)
+                                         : ui_plf_add(to, &name_folder);
+    }
+    else if (name_what == UI_NAME_NEW_PL)
+    {
+        snprintf(to, sizeof(to), "%.*s.m3u8", n, p->name);
+        rc = otg_file_new(to);
+    }
+    else
+    {
+        snprintf(to, sizeof(to), "%.*s%s", n, p->name, strrchr(p->file, '.'));
+        rc = otg_file_rename(p->file, to);
+        if (rc == 0)
+            ui_plf_file_renamed(p->file, to);
+    }
     if (rc > 0)
     {
         p->taken = true;
@@ -327,7 +349,7 @@ static enum ui_result done(struct plname *p)
         return UI_HANDLED;
     }
     if (rc == 0)
-        ui_pl_renamed(to);
+        ui_pl_named(name_what, to, name_folder);
     else
         logf("ipodui: playlist rename failed");
     return UI_POP;
@@ -388,16 +410,27 @@ static enum ui_result pn_input(struct ui_screen *s, const struct ui_input *in)
     }
 }
 
+void ui_plname_open(int what, const char *file, int folder)
+{
+    name_what = what;
+    name_folder = folder;
+    ui_push(&ui_plname_screen, file);
+}
+
 static int pn_enter(struct ui_screen *s, const void *arg)
 {
     struct plname *p = ui_screen_alloc(s, sizeof(struct plname));
-    const unsigned char *l = str(LANG_IPODUI_RENAME_PL);
+    static const short titles[] = { LANG_IPODUI_RENAME_PL,
+        LANG_IPODUI_NEW_PLAYLIST, LANG_IPODUI_RENAME_FOLDER,
+        LANG_IPODUI_NEW_FOLDER };
+    const unsigned char *l = str(titles[name_what]);
     const char *dot;
 
     if (!p)
         return -1;
     p->file = arg;
-    dot = strrchr(p->file, '.');
+    dot = name_what == UI_NAME_PL ? strrchr(p->file, '.')
+                                  : p->file + strlen(p->file);
     p->len = MIN(dot - p->file, (int)sizeof(p->name) - 1);
     while (p->len > 0 && (p->file[p->len] & 0xc0) == 0x80)
         p->len--;                       /* never half a letter */
@@ -480,6 +513,8 @@ static enum ui_result pd_input(struct ui_screen *s, const struct ui_input *in)
         {
             if (otg_file_delete(p->file) < 0)
                 logf("ipodui: playlist delete failed");
+            else
+                ui_plf_move(p->file, -1);
             ui_pl_changed();
         }
         return UI_POP;

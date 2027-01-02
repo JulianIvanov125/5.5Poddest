@@ -31901,3 +31901,513 @@
     ipodui: "Світло на зарядці"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IPODUI_TINT
+  desc: iPod UI shell, Appearance and Night Mode, a screen with less blue, by strength
+  user: core
+  <source>
+    *: none
+    ipodui: "Warm Tint"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Теплий відтінок"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Теплий відтінок"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TINT
+  desc: iPod UI shell, what Warm Tint does (caption)
+  user: core
+  <source>
+    *: none
+    ipodui: "Less blue on the whole screen, covers too."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Менше синього на всьому екрані, і на обкладинках."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Менше синього на всьому екрані, і на обкладинках."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DISC_N
+  desc: iPod UI shell, the heading over a disc of an album
+  user: core
+  <source>
+    *: none
+    ipodui: "Disc %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Диск %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Диск %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NEW_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "New Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Нова папка"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Нова папка"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MOVE_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "Move to Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Перемістити в папку"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Перемістити в папку"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_NO_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "No Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Без папки"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Без папки"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RENAME_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "Rename Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Перейменувати папку"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Перейменувати папку"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_DELETE_FOLDER
+  desc: iPod UI shell, playlist folders
+  user: core
+  <source>
+    *: none
+    ipodui: "Delete Folder"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Видалити папку"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Видалити папку"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_PL_COUNT
+  desc: iPod UI shell, playlist folders, how many lists are in one
+  user: core
+  <source>
+    *: none
+    ipodui: "Playlists: %d"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Плейлисти: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Плейлисти: %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_N_NEW
+  desc: iPod UI shell, lists of podcasts and audiobooks, after the number of episodes: those not heard yet
+  user: core
+  <source>
+    *: none
+    ipodui: "%d new"
+  </source>
+  <dest>
+    *: none
+    ipodui: "нових: %d"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "нових: %d"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_MARK_FINISHED
+  desc: iPod UI shell, lists of podcasts and audiobooks, hold menu of a book
+  user: core
+  <source>
+    *: none
+    ipodui: "Mark as Finished"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Позначити дослуханою"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Позначити дослуханою"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_GENRES
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Top Genres"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Топ жанрів"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Топ жанрів"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_NEW
+  desc: iPod UI shell, Listening History, songs first heard in that year
+  user: core
+  <source>
+    *: none
+    ipodui: "Discoveries"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Відкриття"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Відкриття"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_MONTHS
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Months"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Місяці"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Місяці"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_YEARS
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Over the Years"
+  </source>
+  <dest>
+    *: none
+    ipodui: "За роками"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "За роками"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_DECADES
+  desc: iPod UI shell, Listening History, by the year of the songs
+  user: core
+  <source>
+    *: none
+    ipodui: "Decades"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Десятиліття"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Десятиліття"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLOCK
+  desc: iPod UI shell, Listening History, by the hour of the day
+  user: core
+  <source>
+    *: none
+    ipodui: "Hours of the Day"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Години доби"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Години доби"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_MARKS
+  desc: iPod UI shell, Listening History, the 100th, 1000th ... song played
+  user: core
+  <source>
+    *: none
+    ipodui: "Milestones"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Віхи"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Віхи"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_MIX
+  desc: iPod UI shell, Listening History, plays the top songs shuffled
+  user: core
+  <source>
+    *: none
+    ipodui: "Play Mix"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Увімкнути мікс"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Увімкнути мікс"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLEAR
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Clear History"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Очистити історію"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Очистити історію"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLEAR_ASK
+  desc: iPod UI shell, Listening History
+  user: core
+  <source>
+    *: none
+    ipodui: "Clear this history?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Очистити історію?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Очистити історію?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_HISTORY_CLEAR_BODY
+  desc: iPod UI shell, Listening History, the page before Clear History
+  user: core
+  <source>
+    *: none
+    ipodui: "The plays kept for this period will be deleted. Your songs stay."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Записи про прослухане за цей період буде видалено. Пісні залишаться."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Записи про прослухане за цей період буде видалено. Пісні залишаться."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_RECENT
+  desc: iPod UI shell, Music menu: the albums with the newest files
+  user: core
+  <source>
+    *: none
+    ipodui: "Recently Added"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Недавно додані"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Недавно додані"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TURN_OFF
+  desc: iPod UI shell, Settings: switches the player off
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn Off"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Вимкнути"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Вимкнути"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TURN_OFF_ASK
+  desc: iPod UI shell, Turn Off
+  user: core
+  <source>
+    *: none
+    ipodui: "Turn off the player?"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Вимкнути плеєр?"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Вимкнути плеєр?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_TURN_OFF_BODY
+  desc: iPod UI shell, Turn Off
+  user: core
+  <source>
+    *: none
+    ipodui: "What plays stops, and its place is kept. Hold the centre button to switch it on again."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Відтворення зупиниться, місце збережеться. Щоб увімкнути, потримайте центральну кнопку."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Відтворення зупиниться, місце збережеться. Щоб увімкнути, потримайте центральну кнопку."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_TURN_OFF
+  desc: iPod UI shell, Settings > Turn Off: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "The player goes off at once."
+  </source>
+  <dest>
+    *: none
+    ipodui: "Плеєр вимкнеться одразу."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Плеєр вимкнеться одразу."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_CAP_SLEEP
+  desc: iPod UI shell, Settings > Sleep Timer: caption
+  user: core
+  <source>
+    *: none
+    ipodui: "Pauses the music after a while and sleeps."
+  </source>
+  <dest>
+    *: none
+    ipodui: "За якийсь час зупинить музику й засне."
+  </dest>
+  <voice>
+    *: none
+    ipodui: "За якийсь час зупинить музику й засне."
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUEUE_REMOVE
+  desc: iPod UI shell, hold menu in Up Next
+  user: core
+  <source>
+    *: none
+    ipodui: "Remove from Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Прибрати з черги"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Прибрати з черги"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IPODUI_QUEUE_CLEAR
+  desc: iPod UI shell, hold menu in Up Next: every song that follows
+  user: core
+  <source>
+    *: none
+    ipodui: "Clear Up Next"
+  </source>
+  <dest>
+    *: none
+    ipodui: "Очистити чергу"
+  </dest>
+  <voice>
+    *: none
+    ipodui: "Очистити чергу"
+  </voice>
+</phrase>

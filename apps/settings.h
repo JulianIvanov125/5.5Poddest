@@ -801,6 +801,8 @@ struct user_settings
     int ipodui_song_order;      /* enum lib_song_order */
     int ipodui_show_order;      /* enum lib_show_order */
     int  ipodui_night_vol;      /* ... the most volume, % of the bar; 0 any */
+    int  ipodui_night_tint;     /* ... the Warm Tint, %; 0: as by day */
+    int  ipodui_tint;           /* Appearance > Warm Tint, %, 0 off */
     int  ipodui_wide;           /* Effects > Surround, enum wide_level */
     int  ipodui_tape;           /* Effects > Analog Sound, enum tape_kind */
     int ipodui_pl_order;        /* UI_PL_BY_*: screens/screens.h */

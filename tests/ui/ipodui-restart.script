@@ -13,7 +13,7 @@ wheel +4
 wait 400
 key SELECT
 wait 1200
-wheel +25 30
+wheel +40 30
 wait 400
 wheel -1
 wait 600

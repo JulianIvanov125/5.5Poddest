@@ -111,6 +111,8 @@ static unsigned long get_lcd_pixel(int x, int y)
 #if LCD_PIXELFORMAT == RGB565SWAPPED
     unsigned bits = *FBADDR(x, y);
     return (bits >> 8) | (bits << 8);
+#elif defined(HAVE_LCD_TINT)
+    return lcd_tint_pixel(*FBADDR(x, y));
 #else
     return *FBADDR(x, y);
 #endif

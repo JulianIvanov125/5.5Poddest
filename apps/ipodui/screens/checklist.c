@@ -110,6 +110,7 @@ static const short mu_lang[UI_MU_BITS] = {
     [UI_MU_SEARCH]       = LANG_IPODUI_SEARCH,
     [UI_MU_MIXES]        = LANG_IPODUI_SMART_MIXES,
     [UI_MU_HISTORY]      = LANG_IPODUI_HISTORY,
+    [UI_MU_RECENT]       = LANG_IPODUI_RECENT,
     [UI_MU_COVERFLOW]    = LANG_IPODUI_COVER_FLOW,
 };
 

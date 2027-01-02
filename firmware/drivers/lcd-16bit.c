@@ -57,6 +57,34 @@ static void ICODE_ATTR lcd_alpha_bitmap_part_mix(const fb_data* image,
 #include "lcd-bitmap-common.c"
 #include "lcd-16bit-common.c"
 
+#ifdef HAVE_LCD_TINT
+volatile unsigned int lcd_tint;
+
+bool lcd_set_tint(unsigned int green, unsigned int blue)
+{
+    unsigned int tint = 0;
+
+    /* gains under 256: lcd_write_data_tint()'s halves stay apart */
+    if (green < 256 || blue < 256)
+        tint = LCD_TINT_ON | MIN(green, 255u) << 8 | MIN(blue, 255u);
+    if (tint == lcd_tint)
+        return false;
+    lcd_tint = tint;
+    return true;
+}
+
+fb_data lcd_tint_pixel(fb_data pixel)
+{
+    unsigned int tint = lcd_tint, g, b;
+
+    if (!tint)
+        return pixel;
+    g = ((pixel >> 5) & 0x3f) * ((tint >> 8) & 0xff) >> 8;
+    b = (pixel & 0x1f) * (tint & 0xff) >> 8;
+    return (pixel & 0xf800) | g << 5 | b;
+}
+#endif /* HAVE_LCD_TINT */
+
 /*** drawing functions ***/
 
 /* Draw a horizontal line (optimised) */

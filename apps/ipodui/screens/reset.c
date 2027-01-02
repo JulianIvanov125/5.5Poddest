@@ -127,6 +127,8 @@ static void *const reset_vars[] = {
     &global_settings.ipodui_night_until,
     &global_settings.ipodui_night_warm,
     &global_settings.ipodui_night_vol,
+    &global_settings.ipodui_night_tint,
+    &global_settings.ipodui_tint,
     &global_settings.ipodui_format,
     &global_settings.ipodui_half_stars,
     &global_settings.ipodui_pl_order,
@@ -177,6 +179,7 @@ static void do_reset(void)
     lib_set_song_order(global_settings.ipodui_song_order);
     lib_set_show_order(global_settings.ipodui_show_order);
     ui_night_poll(true);
+    ui_night_tint();
     ui_theme_colours();                 /* Appearance; Reset ends in a push */
     ui_rowart_recolour();
     if (playing && was_shuffle != global_settings.playlist_shuffle)
